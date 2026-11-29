@@ -1,0 +1,93 @@
+{
+  "addendum_id": "e4_qim_model_xray_noise_robustness_execution_v1",
+  "parent_protocol_id": "e4_qim_model_xray_noise_robustness_v1",
+  "status": "frozen_before_detector_training",
+  "date": "2026-11-29",
+  "support_selection": {
+    "rng": "numpy.random.Generator(PCG64)",
+    "row_universe": "E4 TRAIN row_index sorted ascending",
+    "support_selection_seed": 2026,
+    "seed_rule": "support_selection_seed + repeat",
+    "operation": "choice(train_rows, size=3, replace=False)",
+    "repeat_range": [0, 9],
+    "without_replacement_within_fit": true,
+    "same_selected_rows_for_B_and_C": true,
+    "selection_order_preserved": true
+  },
+  "C_eta_assignment": {
+    "eta_values": [0.0, 0.0025, 0.005],
+    "rng": "numpy.random.Generator(PCG64)",
+    "seed_rule": "support_selection_seed + 10000 + repeat",
+    "operation": "permutation([0.0, 0.0025, 0.005])",
+    "assignment": "Assign permuted eta values to support rows in their selection order",
+    "one_distinct_eta_per_support_identity": true,
+    "same_eta_for_benign_and_stego_pair": true
+  },
+  "fit_randomness": {
+    "fit_seed_rule_B_C": "2026 + 1000 * repeat",
+    "seeded_rngs": ["Python random", "NumPy", "TensorFlow"],
+    "paired_B_C_fit_seeds": true,
+    "repeat_range": [0, 9]
+  },
+  "A_reproduction": {
+    "E1_train_rows": "manifests/e1_uniform_v1/splits.csv rows where split=train, sorted by row_index",
+    "support_selection_rng": "numpy.random.default_rng(42 + repeat)",
+    "support_selection_operation": "choice(train_rows, size=3, replace=False)",
+    "fit_seed_rule": "42 + 1000 * repeat + 23",
+    "embedding": "X-LSB",
+    "x": 23
+  },
+  "qim": {
+    "algorithm": "scalar-dithered-qim-v1",
+    "master_seed": 2026,
+    "repeat": 0,
+    "n_bits": 16,
+    "repetitions": 8,
+    "gamma": 0.05,
+    "reference_rms": 0.17732535733442825,
+    "delta_absolute": 0.008866267866721412,
+    "payload_keyed_by_source_row_index": true
+  },
+  "awgn": {
+    "implementation": "scripts.e4.run_qim_awgn_pilot.sample_awgn and apply_awgn",
+    "channel_model_id": "iid-awgn-train-rms-scaled-v1",
+    "master_seed": 2026,
+    "sigma_rule": "eta * reference_rms",
+    "seed_repeat_domains": {
+      "training": "fit repeat, 0 through 9",
+      "validation": 100,
+      "test": 200
+    },
+    "same_noise_for_benign_stego_pair": true,
+    "validation_noise_reused_across_fits_and_B_C": true,
+    "test_noise_reused_across_fits_and_A_B_C": true
+  },
+  "training_examples": {
+    "per_support_identity_order": ["benign", "stego"],
+    "labels": [0, 1],
+    "examples_per_fit": 6,
+    "support_identities_per_fit": 3,
+    "representation": "GF",
+    "image_size": 100,
+    "apply_qim_and_awgn_before_GF": true,
+    "normalization": "Learned by upstream train_fsl from the six training support images only"
+  },
+  "validation": {
+    "source": "E4 validation split only",
+    "n_source_identities": 767,
+    "eta_levels": [0.0, 0.005],
+    "same_validation_examples_across_fits_and_B_C": true,
+    "threshold_calibration_eta": 0.0,
+    "eta_0_005_is_diagnostic_only": true
+  },
+  "test_access": {
+    "allowed_during_data_preparation": false,
+    "allowed_during_detector_training": false,
+    "allowed_only_after": [
+      "all detector fits completed",
+      "inference artifacts exported",
+      "validation thresholds frozen",
+      "run manifests and configurations saved"
+    ]
+  }
+}
