@@ -1,0 +1,119 @@
+"""Unit tests for the TRAIN-only QIM + AWGN channel pilot."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import numpy as np
+import pandas as pd
+
+from scripts.e4.qim_embedding import embed_qim, generate_inert_payload
+from scripts.e4.run_qim_awgn_pilot import (
+    apply_awgn,
+    compute_train_reference_rms,
+    run,
+    sample_awgn,
+)
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class TestQimAwgnPilot(unittest.TestCase):
+    def _build_synthetic_e4_dataset(self, root: Path, n_models: int = 30) -> tuple[Path, Path, np.ndarray]:
+        rng = np.random.Generator(np.random.PCG64(7))
+        weights = rng.normal(loc=0.0, scale=0.08, size=(n_models, 2864)).astype(np.float32)
+
+        splits = ["train"] * 22 + ["val"] * 4 + ["test"] * 4
+        # Plant NaNs in val/test rows: if the runner ever accesses val/test, it will fail.
+        for idx, split in enumerate(splits):
+            if split != "train":
+                weights[idx, :] = np.nan
+
+        weights_path = root / "weights.npy"
+        np.save(weights_path, weights)
+
+        rows = []
+        for idx, split in enumerate(splits):
+            rows.append({
+                "row_index": idx,
+                "model_id": f"model_{idx:04d}",
+                "checkpoint_sha256": hashlib.sha256(f"ckpt-{idx}".encode()).hexdigest(),
+                "split": split,
+            })
+        manifest_path = root / "e4_source_manifest.csv"
+        pd.DataFrame(rows).to_csv(manifest_path, index=False)
+        return weights_path, manifest_path, weights
+
+    def test_train_only_rms_and_paired_noise_realization(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            weights_path, manifest_path, weights = self._build_synthetic_e4_dataset(root)
+            out_dir = root / "pilot_out"
+
+            args = argparse.Namespace(
+                weights=weights_path,
+                manifest=manifest_path,
+                out_dir=out_dir,
+                models=5,
+                bits=16,
+                repetitions=8,
+                delta_ratios="0.05,0.20",
+                noise_ratios="0.0,0.01",
+                seed=123,
+                repeat=0,
+            )
+            run(args)
+
+            per_model_path = out_dir / "qim_awgn_pilot_per_model.csv"
+            summary_path = out_dir / "qim_awgn_pilot_summary.csv"
+            config_path = out_dir / "qim_awgn_pilot_config.json"
+            self.assertTrue(per_model_path.is_file())
+            self.assertTrue(summary_path.is_file())
+            self.assertTrue(config_path.is_file())
+
+            config = json.loads(config_path.read_text(encoding="utf-8"))
+            self.assertEqual(config["weights_sha256"], _sha256_file(weights_path))
+            self.assertEqual(config["manifest_sha256"], _sha256_file(manifest_path))
+            self.assertTrue(config["same_noise_realization_per_pair"])
+            self.assertTrue(config["noisy_channel_applied"])
+            self.assertFalse(config["detector_trained"])
+            self.assertIn("git_commit", config["code_version"])
+
+            # Verify global TRAIN-only RMS matches exact float64 computation over all 22 train rows.
+            expected_rms = compute_train_reference_rms(weights, np.arange(22, dtype=np.int64))
+            self.assertAlmostEqual(config["reference_rms_train_only"], expected_rms, places=12)
+
+            df = pd.read_csv(per_model_path)
+            self.assertEqual(len(df), 5 * 2 * 2)
+            self.assertEqual(set(df["source_split"]), {"train"})
+            self.assertTrue(df["all_finite"].all())
+
+            # Clean channel (eta=0.0) must achieve 0 BER and exact recovery.
+            clean_rows = df[df["noise_ratio_eta"] == 0.0]
+            self.assertTrue((clean_rows["ber"] == 0.0).all())
+            self.assertTrue((clean_rows["exact_recovery"] == 1).all())
+
+            # Verify identical noise realization is applied to benign and stego pair.
+            row_idx = int(config["selected_train_row_indices"][0])
+            benign = weights[row_idx].copy()
+            bits = generate_inert_payload(16, master_seed=123, repeat=0, row_index=row_idx)
+            stego = embed_qim(benign, bits, delta=0.20 * expected_rms, repetitions=8, master_seed=123, repeat=0, row_index=row_idx)
+            noise = sample_awgn(benign.size, sigma=0.01 * expected_rms, master_seed=123, repeat=0, row_index=row_idx, noise_ratio=0.01)
+            benign_noisy = apply_awgn(benign, noise)
+            stego_noisy = apply_awgn(stego, noise)
+
+            # Original cover weights remain untouched.
+            self.assertTrue(np.array_equal(benign, weights[row_idx]))
+            # Both endpoints received the exact same noise realization before float32 cast.
+            self.assertTrue(np.array_equal(benign_noisy, (benign.astype(np.float64) + noise).astype(np.float32)))
+            self.assertTrue(np.array_equal(stego_noisy, (stego.astype(np.float64) + noise).astype(np.float32)))
+
+
+if __name__ == "__main__":
+    unittest.main()
