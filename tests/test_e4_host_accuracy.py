@@ -52,13 +52,14 @@ class TestE4HostAccuracy(unittest.TestCase):
             ckpt_path.parent.mkdir(parents=True, exist_ok=True)
 
             torch.manual_seed(1000 + idx)
-            net = SmallZooCNN(activation="relu", dropout=0.0)
+            dropout_val = 0.0 if idx % 2 == 0 else 0.5
+            net = SmallZooCNN(activation="relu", dropout=dropout_val)
             state = net.state_dict()
             if signature is None:
                 signature = [{"name": k, "shape": list(v.shape)} for k, v in state.items()]
             torch.save(state, ckpt_path)
             (src_root / model_id / "params.json").write_text(
-                json.dumps({"model::type": "CNN", "model::channels_in": 3, "model::nlin": "relu", "model::dropout": 0.0}),
+                json.dumps({"model::type": "CNN", "model::channels_in": 3, "model::nlin": "relu", "model::dropout": dropout_val}),
                 encoding="utf-8",
             )
 

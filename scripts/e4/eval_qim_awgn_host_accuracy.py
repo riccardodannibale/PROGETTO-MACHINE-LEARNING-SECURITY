@@ -71,22 +71,28 @@ class SmallZooCNN(nn.Module):
             raise ValueError(f"Unknown model::nlin {activation!r}")
         if not 0.0 <= dropout < 1.0:
             raise ValueError(f"Invalid model::dropout {dropout!r}")
+        self.dropout = float(dropout)
         act_cls = ACT[activation]
-        layers: list[nn.Module] = [nn.Conv2d(3, 8, 5), nn.MaxPool2d(2, 2), act_cls()]
-        if dropout > 0.0:
-            layers.append(nn.Dropout(dropout))
-        layers.extend([nn.Conv2d(8, 6, 5), nn.MaxPool2d(2, 2), act_cls()])
-        if dropout > 0.0:
-            layers.append(nn.Dropout(dropout))
-        layers.extend([nn.Conv2d(6, 4, 2), act_cls(), nn.Flatten(), nn.Linear(36, 20), act_cls()])
-        if dropout > 0.0:
-            layers.append(nn.Dropout(dropout))
-        layers.append(nn.Linear(20, 10))
-        self.module_list = nn.ModuleList(layers)
+        self.module_list = nn.ModuleList([
+            nn.Conv2d(3, 8, 5),
+            nn.MaxPool2d(2, 2),
+            act_cls(),
+            nn.Conv2d(8, 6, 5),
+            nn.MaxPool2d(2, 2),
+            act_cls(),
+            nn.Conv2d(6, 4, 2),
+            act_cls(),
+            nn.Flatten(),
+            nn.Linear(36, 20),
+            act_cls(),
+            nn.Linear(20, 10),
+        ])
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        for layer in self.module_list:
+        for idx, layer in enumerate(self.module_list):
             x = layer(x)
+            if self.dropout > 0.0 and idx in (2, 5, 10):
+                x = F.dropout(x, p=self.dropout, training=self.training)
         return x
 
 
