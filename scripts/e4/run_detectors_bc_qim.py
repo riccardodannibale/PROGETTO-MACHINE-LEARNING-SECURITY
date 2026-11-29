@@ -499,7 +499,22 @@ def build_run_config(
     addendum_path = manifest_dir / "e4_execution_addendum_v1.json"
     support_csv_path = manifest_dir / "e4_support_selection_v1.csv"
     generator_path = PROJECT_ROOT / "scripts/e4/e4_bc_data_generator.py"
+    a_runner_path = PROJECT_ROOT / "scripts/e4/run_detector_a_xlsb.py"
     runner_path = Path(__file__).resolve()
+    worktree_status = git_value("status", "--porcelain")
+    if worktree_status:
+        raise RuntimeError(
+            "Official B/C training requires a clean Git worktree; "
+            "commit or discard local changes before running."
+        )
+    upstream_commit = git_value(
+        "-C", "external/ModelXRay", "rev-parse", "HEAD"
+    )
+    expected_upstream = str(specs.protocol["upstream"]["commit"])
+    if upstream_commit != expected_upstream:
+        raise RuntimeError(
+            f"ModelXRay submodule commit mismatch: {upstream_commit} != {expected_upstream}"
+        )
     return {
         "run_id": "e4_detectors_bc_qim_training_v1",
         "run_type": "official_detector_training",
@@ -508,15 +523,17 @@ def build_run_config(
         "runner": str(runner_path.relative_to(PROJECT_ROOT)),
         "runner_sha256": sha256_file(runner_path),
         "data_generator_sha256": sha256_file(generator_path),
+        "a_scoring_runner_sha256": sha256_file(a_runner_path),
         "protocol_sha256": sha256_file(protocol_path),
         "execution_addendum_sha256": sha256_file(addendum_path),
         "support_selection_csv_sha256": sha256_file(support_csv_path),
+        "support_selection_json_sha256": sha256_file(manifest_dir / "e4_support_selection_v1.json"),
         "e4_source_manifest_sha256": pool.manifest_sha256,
         "e4_weights_sha256": pool.weights_sha256,
-        "upstream_submodule_commit": git_value(
-            "-C", "external/ModelXRay", "rev-parse", "HEAD"
-        ),
+        "upstream_submodule_commit": upstream_commit,
         "project_commit": git_value("rev-parse", "HEAD"),
+        "git_branch": git_value("branch", "--show-current"),
+        "git_worktree_dirty": False,
         "python_version": sys.version.split()[0],
         "numpy_version": np.__version__,
         "pandas_version": pd.__version__,
