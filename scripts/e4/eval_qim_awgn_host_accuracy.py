@@ -7,9 +7,11 @@ evaluates STL-10 image classification accuracy across four matched conditions:
 benign, stego (QIM), benign + AWGN, and stego + AWGN (using the identical noise
 realization per checkpoint and noise level).
 
-Does NOT modify RMS normalization, does NOT declare eta values definitive,
-does NOT access validation/test checkpoint vectors, and does NOT train or
-evaluate Model X-Ray.
+Supports either random TRAIN sampling (--models) or a stratified TRAIN
+selection manifest (--selection-manifest), producing stratified breakdowns by
+RMS band and source pool (all, fixed_seed, random_seed). Does NOT modify RMS
+normalization, does NOT declare eta values definitive, does NOT access
+validation/test checkpoint vectors, and does NOT train or evaluate Model X-Ray.
 """
 from __future__ import annotations
 
@@ -46,11 +48,15 @@ from scripts.e4.run_qim_awgn_pilot import (  # noqa: E402
     apply_awgn,
     compute_train_reference_rms,
     get_code_version,
+    load_selection_manifest,
     load_train_manifest,
+    normalize_pool_name,
+    ordered_pool_names,
     parse_nonnegative_ratios,
     parse_positive_ratios,
     sample_awgn,
     sha256_file,
+    summarize_selected_counts,
 )
 
 ACT: dict[str, type[nn.Module]] = {
@@ -223,9 +229,73 @@ def summarize_rms_distribution(values: np.ndarray) -> dict[str, float]:
     }
 
 
+def _aggregate_host_subset(
+    subset: list[dict],
+    *,
+    scale_mode: str,
+    delta_ratio: float,
+    noise_ratio: float,
+    reference_rms: float,
+    n_images: int,
+    rms_band: str | None = None,
+    source_pool: str | None = None,
+) -> dict:
+    row: dict[str, object] = {"scale_mode": scale_mode}
+    if rms_band is not None:
+        row["rms_band"] = rms_band
+    if source_pool is not None:
+        row["source_pool"] = source_pool
+    row.update({
+        "delta_ratio_gamma": delta_ratio,
+        "noise_ratio_eta": noise_ratio,
+        "delta_absolute": delta_ratio * reference_rms,
+        "noise_sigma_target": noise_ratio * reference_rms,
+        "n_models": len(subset),
+        "n_images_per_model": n_images,
+    })
+    if rms_band is not None:
+        row["mean_checkpoint_rms"] = float(np.mean([r["checkpoint_rms"] for r in subset]))
+        row["median_checkpoint_rms"] = float(np.median([r["checkpoint_rms"] for r in subset]))
+    row.update({
+        "mean_benign_accuracy": float(np.mean([r["benign_accuracy"] for r in subset])),
+        "mean_stego_accuracy": float(np.mean([r["stego_accuracy"] for r in subset])),
+        "mean_benign_awgn_accuracy": float(np.mean([r["benign_awgn_accuracy"] for r in subset])),
+        "mean_stego_awgn_accuracy": float(np.mean([r["stego_awgn_accuracy"] for r in subset])),
+        "mean_acc_delta_stego_vs_benign": float(np.mean([r["acc_delta_stego_vs_benign"] for r in subset])),
+        "mean_acc_delta_benign_awgn_vs_benign": float(
+            np.mean([r["acc_delta_benign_awgn_vs_benign"] for r in subset])
+        ),
+        "mean_acc_delta_stego_awgn_vs_benign": float(
+            np.mean([r["acc_delta_stego_awgn_vs_benign"] for r in subset])
+        ),
+        "mean_acc_delta_stego_awgn_vs_benign_awgn": float(
+            np.mean([r["acc_delta_stego_awgn_vs_benign_awgn"] for r in subset])
+        ),
+        "mean_ber": float(np.mean([r["ber"] for r in subset])),
+        "exact_recovery_rate": float(np.mean([r["exact_recovery"] for r in subset])),
+        "mean_stego_clean_relative_l2": float(np.mean([r["stego_clean_relative_l2"] for r in subset])),
+        "mean_benign_noisy_relative_l2": float(np.mean([r["benign_noisy_relative_l2"] for r in subset])),
+        "mean_stego_noisy_vs_stego_relative_l2": float(
+            np.mean([r["stego_noisy_vs_stego_relative_l2"] for r in subset])
+        ),
+        "mean_stego_noisy_vs_benign_relative_l2": float(
+            np.mean([r["stego_noisy_vs_benign_relative_l2"] for r in subset])
+        ),
+        "all_finite": bool(all(r["all_finite"] for r in subset)),
+    })
+    return row
+
+
 def run(args: argparse.Namespace) -> None:
     weights_path = args.weights.expanduser().resolve(strict=True)
     manifest_path = args.manifest.expanduser().resolve(strict=True)
+    selection_manifest_arg = getattr(args, "selection_manifest", None)
+    selection_manifest_path = (
+        Path(selection_manifest_arg).expanduser().resolve(strict=True)
+        if selection_manifest_arg is not None
+        else None
+    )
+    rms_band_column_arg = getattr(args, "rms_band_column", None)
     dataset_path = args.dataset.expanduser().resolve(strict=True)
     output = args.out_dir.expanduser().resolve()
     if output.exists() and any(output.iterdir()):
@@ -249,7 +319,7 @@ def run(args: argparse.Namespace) -> None:
         raise ValueError(f"manifest missing required columns for checkpoint reconstruction: {sorted(missing_extra)}")
 
     train_ids = train["row_index"].to_numpy(dtype=np.int64)
-    # Keep exact same TRAIN-only global RMS normalization as run_qim_awgn_pilot.py.
+    # Keep exact same TRAIN-only reference scale across all TRAIN checkpoints.
     scale_mode = str(getattr(args, "scale_mode", DEFAULT_SCALE_MODE))
     reference_rms = compute_train_reference_rms(weights, train_ids, scale_mode=scale_mode)
 
@@ -271,11 +341,25 @@ def run(args: argparse.Namespace) -> None:
         dataset_path, count=args.n_images, seed=args.image_seed
     )
 
-    selection_rng = np.random.Generator(np.random.PCG64(args.seed))
-    selected_positions = np.sort(
-        selection_rng.choice(len(train), size=min(args.models, len(train)), replace=False)
-    )
-    selected = train.iloc[selected_positions].copy()
+    if selection_manifest_path is not None:
+        selected, resolved_band_col = load_selection_manifest(
+            selection_manifest_path,
+            train,
+            rms_band_column=rms_band_column_arg,
+        )
+        selection_mode = "selection-manifest"
+    else:
+        n_models = 20 if getattr(args, "models", None) is None else int(args.models)
+        selection_rng = np.random.Generator(np.random.PCG64(args.seed))
+        selected_positions = np.sort(
+            selection_rng.choice(len(train), size=min(n_models, len(train)), replace=False)
+        )
+        selected = train.iloc[selected_positions].copy()
+        selected["rms_band"] = "unstratified"
+        selected["source_pool"] = [normalize_pool_name(v) for v in selected["source_pool"].tolist()]
+        resolved_band_col = None
+        selection_mode = "random-train-sample"
+
     delta_ratios = parse_positive_ratios(args.delta_ratios, label="delta-ratios")
     noise_ratios = parse_nonnegative_ratios(args.noise_ratios, label="noise-ratios")
 
@@ -285,6 +369,7 @@ def run(args: argparse.Namespace) -> None:
     for row in selected.itertuples(index=False):
         row_index = int(row.row_index)
         source_pool = str(row.source_pool)
+        rms_band = str(row.rms_band)
         if source_pool not in source_roots:
             raise ValueError(f"unknown source_pool {source_pool!r} at row_index={row_index}")
         root = source_roots[source_pool]
@@ -407,16 +492,15 @@ def run(args: argparse.Namespace) -> None:
                     "row_index": row_index,
                     "model_id": str(row.model_id),
                     "source_pool": source_pool,
+                    "rms_band": rms_band,
                     "checkpoint_sha256": str(row.checkpoint_sha256),
                     "source_split": "train",
                     "activation": nlin,
                     "dropout": dropout,
                     "checkpoint_rms": checkpoint_rms,
                     "scale_mode": scale_mode,
-                    "scale_mode": scale_mode,
-        "reference_rms_train_only": reference_rms,
-                    "scale_mode": scale_mode,
-                "delta_ratio_gamma": delta_ratio,
+                    "reference_rms_train_only": reference_rms,
+                    "delta_ratio_gamma": delta_ratio,
                     "noise_ratio_eta": noise_ratio,
                     "delta_absolute": delta,
                     "noise_sigma_target": sigma,
@@ -442,12 +526,14 @@ def run(args: argparse.Namespace) -> None:
                     "exact_recovery": int(bit_errors == 0),
                     "stego_clean_relative_l2": stego_clean_rel_l2,
                     "benign_noisy_relative_l2": relative_l2(benign, benign_noisy),
+                    "stego_noisy_vs_stego_relative_l2": relative_l2(stego, stego_noisy),
                     "stego_noisy_vs_benign_relative_l2": relative_l2(benign, stego_noisy),
                     "all_finite": all_finite,
                 })
 
     per_model_path = output / "host_accuracy_per_model.csv"
     summary_path = output / "host_accuracy_summary.csv"
+    stratified_summary_path = output / "host_accuracy_stratified_summary.csv"
     config_path = output / "host_accuracy_config.json"
 
     with per_model_path.open("w", newline="", encoding="utf-8") as stream:
@@ -462,40 +548,56 @@ def run(args: argparse.Namespace) -> None:
                 r for r in records
                 if r["delta_ratio_gamma"] == delta_ratio and r["noise_ratio_eta"] == noise_ratio
             ]
-            summary_records.append({
-                "scale_mode": scale_mode,
-                "delta_ratio_gamma": delta_ratio,
-                "noise_ratio_eta": noise_ratio,
-                "delta_absolute": delta_ratio * reference_rms,
-                "noise_sigma_target": noise_ratio * reference_rms,
-                "n_models": len(subset),
-                "n_images_per_model": args.n_images,
-                "mean_benign_accuracy": float(np.mean([r["benign_accuracy"] for r in subset])),
-                "mean_stego_accuracy": float(np.mean([r["stego_accuracy"] for r in subset])),
-                "mean_benign_awgn_accuracy": float(np.mean([r["benign_awgn_accuracy"] for r in subset])),
-                "mean_stego_awgn_accuracy": float(np.mean([r["stego_awgn_accuracy"] for r in subset])),
-                "mean_acc_delta_stego_vs_benign": float(np.mean([r["acc_delta_stego_vs_benign"] for r in subset])),
-                "mean_acc_delta_benign_awgn_vs_benign": float(
-                    np.mean([r["acc_delta_benign_awgn_vs_benign"] for r in subset])
-                ),
-                "mean_acc_delta_stego_awgn_vs_benign": float(
-                    np.mean([r["acc_delta_stego_awgn_vs_benign"] for r in subset])
-                ),
-                "mean_acc_delta_stego_awgn_vs_benign_awgn": float(
-                    np.mean([r["acc_delta_stego_awgn_vs_benign_awgn"] for r in subset])
-                ),
-                "mean_ber": float(np.mean([r["ber"] for r in subset])),
-                "exact_recovery_rate": float(np.mean([r["exact_recovery"] for r in subset])),
-                "mean_stego_noisy_vs_benign_relative_l2": float(
-                    np.mean([r["stego_noisy_vs_benign_relative_l2"] for r in subset])
-                ),
-                "all_finite": bool(all(r["all_finite"] for r in subset)),
-            })
+            summary_records.append(
+                _aggregate_host_subset(
+                    subset,
+                    scale_mode=scale_mode,
+                    delta_ratio=delta_ratio,
+                    noise_ratio=noise_ratio,
+                    reference_rms=reference_rms,
+                    n_images=args.n_images,
+                )
+            )
 
     with summary_path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(summary_records[0].keys()))
         writer.writeheader()
         writer.writerows(summary_records)
+
+    bands = sorted({str(r["rms_band"]) for r in records})
+    pools = ordered_pool_names({str(r["source_pool"]) for r in records})
+    pool_groups = ["all", *pools]
+    stratified_records = []
+    for band in bands:
+        for pool_group in pool_groups:
+            for delta_ratio in delta_ratios:
+                for noise_ratio in noise_ratios:
+                    subset = [
+                        r for r in records
+                        if r["rms_band"] == band
+                        and (pool_group == "all" or r["source_pool"] == pool_group)
+                        and r["delta_ratio_gamma"] == delta_ratio
+                        and r["noise_ratio_eta"] == noise_ratio
+                    ]
+                    if not subset:
+                        continue
+                    stratified_records.append(
+                        _aggregate_host_subset(
+                            subset,
+                            scale_mode=scale_mode,
+                            delta_ratio=delta_ratio,
+                            noise_ratio=noise_ratio,
+                            reference_rms=reference_rms,
+                            n_images=args.n_images,
+                            rms_band=band,
+                            source_pool=pool_group,
+                        )
+                    )
+
+    with stratified_summary_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(stratified_records[0].keys()))
+        writer.writeheader()
+        writer.writerows(stratified_records)
 
     config = {
         "purpose": "E4_QIM_AWGN exploratory host CNN task accuracy audit; TRAIN split only; normalization unchanged; eta provisional",
@@ -507,9 +609,20 @@ def run(args: argparse.Namespace) -> None:
         "code_version": get_code_version(PROJECT_ROOT),
         "weights_sha256": sha256_file(weights_path),
         "manifest_sha256": sha256_file(manifest_path),
+        "selection_mode": selection_mode,
+        "selection_manifest_path_local_only": (
+            str(selection_manifest_path) if selection_manifest_path is not None else None
+        ),
+        "selection_manifest_sha256": (
+            sha256_file(selection_manifest_path) if selection_manifest_path is not None else None
+        ),
+        "rms_band_column": resolved_band_col,
+        "selected_rms_bands": bands,
+        "selected_counts_by_band_and_pool": summarize_selected_counts(selected),
         "dataset_sha256": sha256_file(dataset_path),
         "script_sha256": sha256_file(Path(__file__).resolve()),
         "n_train_models_total": int(len(train)),
+        "n_selected_models": int(len(selected)),
         "selected_train_row_indices": [int(x) for x in selected["row_index"].tolist()],
         "seed": args.seed,
         "repeat": args.repeat,
@@ -530,7 +643,7 @@ def run(args: argparse.Namespace) -> None:
     config_path.write_text(json.dumps(config, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     print(
-        f"E4 HOST ACCURACY AUDIT OK: {len(selected)} TRAIN checkpoints × "
+        f"E4 HOST ACCURACY AUDIT OK ({selection_mode}): {len(selected)} TRAIN checkpoints × "
         f"{len(delta_ratios)} delta × {len(noise_ratios)} noise levels ({args.n_images} STL-10 images)"
     )
     print(
@@ -554,11 +667,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--selection-manifest", type=Path, default=None,
+                        help="Optional TRAIN-only stratified selection manifest with row_index and RMS band")
+    parser.add_argument("--rms-band-column", default=None,
+                        help="Optional RMS band column name in --selection-manifest")
     parser.add_argument("--fixed-extraction-dir", type=Path, required=True)
     parser.add_argument("--random-extraction-dir", type=Path, required=True)
     parser.add_argument("--dataset", type=Path, required=True, help="Path to preprocessed STL-10 dataset.pt")
     parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--models", type=int, default=20)
+    parser.add_argument("--models", type=int, default=None)
     parser.add_argument("--n-images", type=int, default=256)
     parser.add_argument("--bits", type=int, default=16)
     parser.add_argument("--repetitions", type=int, default=8)
@@ -569,8 +686,13 @@ def main() -> None:
     parser.add_argument("--image-seed", type=int, default=2026)
     parser.add_argument("--scale-mode", choices=SCALE_MODES, default=DEFAULT_SCALE_MODE)
     args = parser.parse_args()
-    if not 1 <= args.models <= 100:
-        parser.error("--models must be between 1 and 100")
+    if args.selection_manifest is not None and args.models is not None:
+        parser.error("--models cannot be combined with --selection-manifest")
+    if args.selection_manifest is None:
+        if args.models is None:
+            args.models = 20
+        if not 1 <= args.models <= 100:
+            parser.error("--models must be between 1 and 100")
     if not 16 <= args.n_images <= 2000:
         parser.error("--n-images must be between 16 and 2000")
     if not 1 <= args.bits <= 32 or args.repetitions < 1:

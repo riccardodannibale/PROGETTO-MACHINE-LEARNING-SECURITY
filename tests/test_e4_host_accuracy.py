@@ -181,5 +181,65 @@ class TestE4HostAccuracy(unittest.TestCase):
             self.assertEqual(set(summary["scale_mode"]), {"median-checkpoint-rms"})
 
 
+
+    def test_host_accuracy_selection_manifest_stratified_breakdown(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = self._build_synthetic_environment(root)
+            sel_path = root / "selection_manifest.csv"
+            pd.DataFrame([
+                {"row_index": 0, "rms_fascia": "band_a", "source_pool": "fixed"},
+                {"row_index": 1, "rms_fascia": "band_a", "source_pool": "random"},
+                {"row_index": 2, "rms_fascia": "band_b", "source_pool": "fixed"},
+                {"row_index": 3, "rms_fascia": "band_b", "source_pool": "random"},
+            ]).to_csv(sel_path, index=False)
+
+            out_dir = root / "host_acc_stratified_out"
+            args = argparse.Namespace(
+                weights=paths["weights"],
+                manifest=paths["manifest"],
+                selection_manifest=sel_path,
+                rms_band_column=None,
+                fixed_extraction_dir=paths["fixed_ext"],
+                random_extraction_dir=paths["random_ext"],
+                dataset=paths["dataset"],
+                out_dir=out_dir,
+                models=None,
+                n_images=16,
+                bits=16,
+                repetitions=8,
+                delta_ratios="0.10",
+                noise_ratios="0.01",
+                seed=77,
+                repeat=0,
+                image_seed=42,
+                scale_mode="median-checkpoint-rms",
+            )
+            run(args)
+
+            config = json.loads((out_dir / "host_accuracy_config.json").read_text(encoding="utf-8"))
+            self.assertEqual(config["selection_mode"], "selection-manifest")
+            self.assertEqual(config["rms_band_column"], "rms_fascia")
+            self.assertEqual(config["selected_rms_bands"], ["band_a", "band_b"])
+            self.assertEqual(config["n_selected_models"], 4)
+
+            strat = pd.read_csv(out_dir / "host_accuracy_stratified_summary.csv")
+            # 2 bands x 3 pool groups (all, fixed_seed, random_seed) x 1 gamma x 1 eta = 6 rows
+            self.assertEqual(len(strat), 6)
+            self.assertEqual(set(strat["source_pool"]), {"all", "fixed_seed", "random_seed"})
+            self.assertEqual(set(strat["rms_band"]), {"band_a", "band_b"})
+            for col in (
+                "mean_benign_accuracy",
+                "mean_stego_accuracy",
+                "mean_benign_awgn_accuracy",
+                "mean_stego_awgn_accuracy",
+                "mean_ber",
+                "exact_recovery_rate",
+                "mean_stego_clean_relative_l2",
+                "mean_stego_noisy_vs_benign_relative_l2",
+            ):
+                self.assertIn(col, strat.columns)
+
+
 if __name__ == "__main__":
     unittest.main()
