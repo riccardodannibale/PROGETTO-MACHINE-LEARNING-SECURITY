@@ -9,7 +9,7 @@ This project evaluates a few-shot detector inspired by Model X-Ray on X-LSB weig
 
 ## Scope of this delivery
 
-This delivery closes **Phase 1 (E1–E3)**: the X-LSB baseline, the project-specific synthetic spread-spectrum OOD experiment, and the retrospective matched controls. **Phase 2 (noisy-channel robustness and remediation) is future work and is not reported as completed.**
+This delivery publishes the completed **Phase 1 (E1–E3)** results and the implemented/trained **E4 QIM/AWGN extension**. E4 has a frozen protocol, cross-platform pilot artifacts, a deterministic data generator, official A/B/C detector runners, a successful 11/11 training preflight, and 30 exported training fits (10 per detector). The final E4 evaluation on the held-out TEST split has **not** been run or published; E4 is therefore a completed training/validation stage, not a completed confirmatory test study.
 
 The report includes the project workflow and a corrected system architecture separating the host CNN checkpoints, payload embedding in their weights, and the Model X-Ray detector.
 
@@ -44,11 +44,27 @@ AUPRC per-fit standard deviations are not present in the published E2 aggregate 
 
 The TPR falls from about 81-82% on ID to about 18% on spread alpha=0.24. The stable FPR is a structural check, not an independent result: benign scores are identical across ID/OOD by construction, and the validation threshold is held fixed.
 
+### E4 - QIM/AWGN extension (validation only)
+
+The E4 protocol freezes 5,119 source checkpoint identities (3,583 TRAIN, 767 VALIDATION, 769 TEST), scalar-dithered QIM (16 bits, 8 repetitions, gamma=0.05), and paired AWGN conditions. Detector A is the X-LSB X=23 transfer baseline; B is QIM clean; C is QIM noise-aware.
+
+The official training artifacts contain 10 fits each for A, B and C. Across the ten fits, the primary centroid validation AUROC is:
+
+| Detector | Validation condition | AUROC (mean ± SD) |
+|---|---|---:|
+| A | E1 validation, X-LSB X=23 | 0.8840 ± 0.0785 |
+| B | E4 validation, QIM, eta=0 | 0.5010 ± 0.0050 |
+| C | E4 validation, QIM, eta=0 | 0.4995 ± 0.0043 |
+
+B/C are near chance on validation; these values do not show a validation advantage for noise-aware training. A uses the E1 validation split, while B/C use E4 validation, so A is not a paired comparison with B/C. **No E4 TEST vectors have been accessed and no final E4 test metrics or test bootstrap intervals are claimed.** The 30 trained model bundles remain in local run directories and are not committed; the repository contains the code, frozen manifests, pilot summaries and validation-status documentation.
+
 ## Scientific scope
 
 The project reuses upstream Model X-Ray Siamese/X-LSB components but adapts the protocol; it is not a bit-for-bit reproduction. The paper's 2026 OOD transfer result concerns MaleficNet. This project tests `e2-keyed-orthogonal-spread-v0-educational`, a custom educational encoder rather than the original MaleficNet implementation. The E2 result therefore does not contradict the paper.
 
 X counts modified mantissa-bit positions and is not directly comparable to the paper's embedding-rate percentages. X-LSB X=23 and spread alpha=0.16/0.24 are not intensity- or capacity-matched. The possible role of relative L2 perturbation is discussed as an unverified hypothesis in the report.
+
+E4 is a separate QIM/AWGN robustness extension. Its protocol, pilots and training/validation status are published, but the held-out E4 TEST evaluation remains outstanding. The E4 validation AUROCs near 0.50 for B/C are reported as observed diagnostics, not as final test conclusions.
 
 ## Report
 
@@ -67,22 +83,18 @@ git clone --recurse-submodules https://github.com/riccardodannibale/PROGETTO-MAC
 cd PROGETTO-MACHINE-LEARNING-SECURITY
 
 python3 scripts/verify_published_results.py
-python3 tests/test_verify_published_results.py
-python3 tests/test_repository_layout.py
-python3 tests/test_e2_g5_preflight.py
-python3 tests/test_e2_g7_release_contract.py
+python3 -m pytest tests/ -q
 ```
 
-These checks validate the published aggregate summaries, repository layout and E2 integrity gates. They do not retrain the detector or recreate the full predictions. There is no active GitHub Actions workflow on `main`; run the checks manually.
+The published-results verifier checks the aggregate tables and hashes. The full test suite was run in the E4 Ubuntu 24.04 / Python 3.11.17 environment: 28 passed, 6 subtests passed (63 deprecation warnings, no failures). These checks do not retrain the detector or recreate the local E4 training bundles. There is no active GitHub Actions workflow on `main`; run the checks manually.
 
 ## Branch policy
 
-- **main** is the clean submission branch and the only branch needed to read the project and its final report.
-- **ricky** is retained as the frozen experiment-execution branch: E1/E2 wrappers explicitly check out or require this branch name and its recorded commit.
-- **chore/final-touches** and **submission-cleanup** are superseded historical branches; their final work is already incorporated into `main`.
-- **fabry** contains an earlier two-repeat E1 pilot and exploratory files that are not used in the final E1–E3 results or report. It is not required for the submission.
+- **main** is the sole canonical submission branch. The E4 training/pilot code, frozen manifests, stratified selection manifest, and Mac/Ubuntu pilot files are present on `main`.
+- The historical remote phase branches are superseded; their relevant files are already represented in `main`. After the authors have archived any local-only work, the following remote branches can be deleted: `phase2/e4-qim-pilot`, `phase2/fabrizio-awgn-pilot`, `phase2/fabrizio-support-replication`, `phase2/riccardo-awgn-replication`, and `phase2/riccardo-bc-training-runner`.
+- The historical E2 runner guard still expects the name `ricky` at commit `3ef84f73d994fc447b12bb99f265c203548480e4`. That commit is already an ancestor of `main`; no remote `ricky` branch is needed. For a local E2 reproduction only, create a temporary branch at that commit as described below, then delete the local alias and return to `main`.
 
-The obsolete working branches may be deleted after any local copies that the authors still need have been archived. Do not delete `ricky` while the frozen E1/E2 runner guards still require it.
+GitHub branch deletion is an administrative operation; use the commands in the repository-cleanup handoff after confirming local copies are no longer needed.
 
 ## Reproduction data and integrity
 
@@ -98,31 +110,31 @@ To recreate it, download the source data, extract the archive containing `tune_z
 
 ## Runner branch and protocol
 
-For the frozen experiment runners:
+The published delivery is on `main`. For the legacy E2 runner that enforces the historical branch label, recreate the alias locally (do not push it):
 
 ```bash
-git switch ricky
-git rev-parse HEAD
+git switch --create ricky 3ef84f73d994fc447b12bb99f265c203548480e4
+# Run only the frozen E2 procedure and its existing integrity gates.
+git switch main
+git branch -D ricky
 ```
 
-The experiment branch head recorded for this delivery is `3ef84f73d994fc447b12bb99f265c203548480e4`. E1 test and E2 wrappers enforce this branch name and check the frozen runner/protocol hashes. E2 additionally requires the recorded sequence of validation, audit and local test-release authorization. Do not remove these gates or modify `docs/E2_PROTOCOL_FROZEN.md`.
-
-The full command sequence, local paths and protocol constraints are documented in Appendix A of the report.
+The frozen commit is already contained in `main`. E2 still requires the recorded sequence of validation, audit and local test-release authorization. Do not remove these gates or modify `docs/E2_PROTOCOL_FROZEN.md`. The E4 training protocol and its remaining TEST limitation are documented in `report/final_report.md`.
 
 ## Repository map
 
 | Path | Purpose |
 |---|---|
-| `report/final_report.md` | Single canonical report source. |
-| `scripts/` | Data preparation, E1/E2 runners, audits, E3 controls and result verifier (23 scripts). |
-| `results/` | Published E1/E2/E3 tables, per-fit outputs, manifests and figures. |
-| `manifests/` | Frozen split and experiment protocol metadata. |
-| `tests/` | Four essential layout, results and E2-gate checks. |
-| `docs/` | Frozen E2 protocol, test-release record and two historical integrity pointers. |
+| `report/final_report.md` | Canonical report for E1-E4 status and limitations. |
+| `scripts/` | E1/E2/E3 runners and audits, E4 data preparation, QIM/AWGN pilots, detector A/B/C training and preflight, published-results verifier. |
+| `results/` | Published E1-E3 results plus E4 QIM/AWGN pilot and platform-comparison tables. No final E4 TEST results are present. |
+| `manifests/` | Frozen E1/E4 splits, protocols, execution addendum and E4 support-selection manifests. |
+| `tests/` | Repository, E2 integrity and E4 data-generator, QIM, host-accuracy and training-runner tests. |
+| `docs/` | Frozen E2 protocol/audit records and E4 generator/training specifications. |
 | `external/ModelXRay/` | Upstream Model X-Ray submodule pinned to a fixed commit. |
 | `configs/` | Locked Ubuntu 24.04 / Python 3.11 dependencies. |
 
-The `G3/G4/G5/G6/G7` labels are internal E2 gate names, not additional scientific experiments.
+The `G3/G4/G5/G6/G7` labels are internal E2 gate names, not additional scientific experiments. E4 detector training bundles and original source weights remain local and are intentionally not committed.
 
 ## Licences
 
