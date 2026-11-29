@@ -4,11 +4,13 @@
 
 **Progetto di Machine Learning Security**  
 **Autori:** Riccardo D'Annibale e Fabrizio Giuseppe Mazzilli  
-**Data:** 26 novembre 2026
+**Data di aggiornamento:** 29 novembre 2026
 
 # Come leggere questa relazione
 
-**Versione di consegna:** branch `main`. I runner sperimentali E1/E2 richiedono il branch `ricky`, il cui head verificato al 14 novembre 2026 è `3ef84f73d994fc447b12bb99f265c203548480e4`. I file E1/E2 congelati risultano identici nei due branch; il vincolo sul branch è applicato dai runner per proteggere la provenienza degli esperimenti.
+**Versione di consegna:** branch remoto `main`. Il repository contiene il codice, i protocolli congelati, i risultati pubblicati E1-E3 e gli artefatti di pilot/training E4 descritti in questa relazione. I modelli esportati dei 30 fit E4 e i dataset sorgente restano in archivi locali e non sono inclusi nel repository, in coerenza con il protocollo di riproducibilità.
+
+Alcuni runner storici E1/E2 conservano un controllo sul nome del branch `ricky` e sul commit `3ef84f73d994fc447b12bb99f265c203548480e4`. Il commit è antenato di `main`; per una riproduzione locale che richieda quel nome si può creare un branch temporaneo dal commit indicato (Appendice A.2). Il branch temporaneo non deve essere pubblicato: `main` resta l'unico branch di consegna.
 
 Questa relazione descrive il contesto scientifico, il disegno sperimentale, i risultati, i limiti e le procedure necessarie per consultare o riprodurre il lavoro. La parte principale è dedicata a metodo e risultati; le informazioni operative e amministrative sono raccolte nelle appendici.
 
@@ -16,9 +18,9 @@ La repository contiene anche alcuni **documenti di protocollo storici e immutabi
 
 ## Workflow generale e perimetro della relazione
 
-La figura distingue il lavoro completato (FASE 1: E1, E2 ed E3) dalla FASE 2, che rappresenta un'estensione pianificata e non ancora implementata. Questa relazione e i risultati pubblicati documentano esclusivamente la FASE 1.
+La figura rappresenta il perimetro originario del progetto: FASE 1 (E1-E3) e FASE 2 pianificata. In seguito è stata realizzata l'estensione E4 QIM/AWGN: protocollo, pilot, training dei detector A/B/C e analisi di validation. La valutazione finale sul test set E4 non è stata eseguita; lo stato aggiornato è documentato nella sezione 11.
 
-![Workflow generale di Beyond the X-Ray: FASE 1 completata e FASE 2 come lavoro futuro](figures/workflow_phase1.svg)
+![Workflow originario di Beyond the X-Ray: FASE 1 E1-E3 e FASE 2 pianificata prima dell'estensione E4](figures/workflow_phase1.svg)
 
 # 1. Panoramica in parole semplici
 
@@ -28,7 +30,7 @@ La **steganografia** consiste proprio nel nascondere un messaggio dentro un cont
 
 Il progetto studia un sistema di rilevamento ispirato a **Model X-Ray**. Il sistema viene addestrato con pochi esempi di pesi benigni e modificati e impara a distinguerli. La domanda centrale è: se il rilevatore impara a riconoscere una tecnica di modifica, riesce a riconoscere anche una tecnica diversa che non ha mai visto durante l'addestramento?
 
-Per rispondere sono stati svolti tre esperimenti:
+Per rispondere alla domanda scientifica principale sono stati svolti tre esperimenti:
 
 - **E1 - Baseline X-LSB:** misura se il rilevatore riconosce modifiche ai bit meno significativi dei pesi, a diversi livelli di intensità.
 - **E2 - Trasferimento a spread-spectrum:** addestra il rilevatore solo su X-LSB e verifica se riconosce anche una tecnica sintetica spread-spectrum.
@@ -37,6 +39,8 @@ Per rispondere sono stati svolti tre esperimenti:
 Il risultato principale è netto nelle condizioni testate: il rilevatore ottiene un'AUROC di circa **0,90** su X-LSB X=23, ma scende a circa **0,47-0,49** sullo spread-spectrum sintetico. Questo indica che la capacità appresa su X-LSB non si trasferisce automaticamente alla tecnica spread-spectrum specifica del progetto.
 
 La conclusione è circoscritta. Non dimostra che tutti i metodi spread-spectrum siano invisibili, né che il software originale MaleficNet sia stato replicato. Il metodo spread-spectrum utilizzato qui è un prototipo didattico con payload sintetico e inerte.
+
+Dopo E1-E3 è stata sviluppata l'estensione **E4 — QIM/AWGN**, dedicata alla robustezza del detector a un canale rumoroso e al confronto tra training QIM clean e noise-aware. E4 ha un protocollo congelato e 30 fit addestrati; i risultati disponibili in questa consegna sono risultati di pilot e validation, non una valutazione finale sul test set. La distinzione è mantenuta nella sezione 11.
 
 # 2. Concetti teorici fondamentali
 
@@ -396,7 +400,51 @@ La FASE 1 è composta da tre esperimenti conclusi:
 2. **E2 — Generalizzazione OOD:** valutazione dello stesso detector su SPREAD_v0, mai presentato durante il training.
 3. **E3 — Experimental controls:** controlli retrospettivi sui risultati E2, senza nuovo training e senza un nuovo test set indipendente.
 
-I risultati, le figure e le limitazioni di questi tre esperimenti costituiscono la consegna scientifica documentata in questa relazione. La FASE 2 — nuova tecnica a microperturbazioni, noisy channel e remediation tramite noise-aware training — è indicata come possibile prosecuzione, ma **non è stata eseguita e non deve essere presentata come risultato ottenuto**.
+I risultati, le figure e le limitazioni di E1-E3 costituiscono il nucleo della valutazione scientifica principale. L'estensione E4 è stata successivamente implementata e addestrata, ma la relativa valutazione finale sul test set resta non eseguita e non viene presentata come risultato confermativo.
+
+# 11. Estensione FASE 2 — E4 QIM/AWGN: stato al 29 novembre 2026
+
+## 11.1 Domanda e protocollo
+
+E4 studia se il noise-aware training può migliorare la robustezza del detector Model X-Ray alle perturbazioni AWGN applicate dopo l'embedding QIM, mantenendo un controllo del tasso di falsi positivi. Il protocollo `e4_qim_model_xray_noise_robustness_v1` e l'addendum esecutivo sono stati congelati il 29 novembre 2026, prima del training dei detector.
+
+Il dataset E4 comprende 5.119 identità sorgente, separate per checkpoint in 3.583 TRAIN, 767 VALIDATION e 769 TEST. Il test set è riservato. L'embedding usa scalar-dithered QIM, 16 bit, 8 ripetizioni e gamma 0,05. Il rumore è IID Gaussian AWGN, con livelli di training B pari a eta=0 e livelli di training C pari a eta=0, 0,0025 e 0,005. La validation usa eta=0 e 0,005; il protocollo riserva al test eta=0, 0,005, 0,0075, 0,01 e 0,02.
+
+I tre detector previsti sono:
+
+- **A — baseline di trasferimento:** X-LSB X=23, addestrato sul riferimento E1;
+- **B — QIM clean:** training QIM senza augmentation AWGN;
+- **C — QIM noise-aware:** training QIM con assegnazione deterministica dei tre livelli eta ai tre checkpoint di supporto.
+
+B e C condividono, per ogni ripetizione, le stesse identità di supporto e lo stesso seed. Le soglie sono calibrate sulla validation pulita (eta=0) e riutilizzate senza modifica alle altre condizioni.
+
+## 11.2 Preparazione, preflight e training
+
+Il dry-run del generatore ha caricato soltanto TRAIN e VALIDATION (3.583 e 767 identità) e ha escluso 769 identità TEST; il controllo ha confermato che l'accesso ai vettori TEST era bloccato. Il preflight ufficiale ha superato tutti gli 11 controlli: branch e working tree, versioni Python e pacchetti, ambiente Ubuntu 24.04 x86_64 CPU-only, submodule Model X-Ray fissato, hash E1/E4, 30 selezioni di supporto e isolamento del test set.
+
+Sono stati eseguiti ed esportati **30 fit ufficiali**: 10 per A, 10 per B e 10 per C. L'audit strutturale locale ha verificato la presenza dei file obbligatori per tutti i 30 fit; i riepiloghi contengono 20 righe per A e 160 righe per B/C (metodi, livelli di validation e target FPR). La suite automatica eseguita nell'ambiente E4 ha riportato 28 test superati e 6 subtest superati; sono stati registrati 63 warning di deprecazione, senza test falliti.
+
+Gli artefatti completi dei fit sono conservati localmente in `$HOME/mlsec-local/runs/e4/detector_a_xlsb_x23_v1/` e `$HOME/mlsec-local/runs/e4/detectors_bc_qim_v1/`. I modelli esportati e i dataset sorgente non sono committati nel repository: il protocollo vieta di pubblicare i checkpoint sorgente e gli artefatti locali di grandi dimensioni. Il repository pubblica codice, specifiche, manifest, protocolli e risultati di pilot.
+
+## 11.3 Risultati di validation
+
+Le AUROC centroid medie sui dieci fit sono:
+
+| Detector | Condizione di training | Validation | AUROC centroid (media ± SD) | AUROC 1-NN (media ± SD) |
+|---|---|---|---:|---:|
+| A | X-LSB X=23 | E1 validation | 0,8840 ± 0,0785 | 0,8031 ± 0,0706 |
+| B | QIM clean | E4 validation, eta=0 | 0,5010 ± 0,0050 | 0,4984 ± 0,0038 |
+| C | QIM noise-aware | E4 validation, eta=0 | 0,4995 ± 0,0043 | 0,4991 ± 0,0074 |
+
+Per la validation E4 a eta=0,005, le AUROC centroid medie sono 0,4998 ± 0,0018 per B e 0,4996 ± 0,0037 per C; le AUROC 1-NN sono 0,4986 ± 0,0050 per B e 0,5005 ± 0,0035 per C.
+
+I risultati B/C sono vicini al livello del caso sulla validation. In questi dati non emerge un vantaggio di validation del detector C rispetto a B. Detector A usa la validation E1, mentre B/C usano la validation E4: i valori di A non sono quindi un confronto appaiato con B/C. Le conclusioni sul confronto B/C restano limitate alla validation e non anticipano l'esito sul test set.
+
+## 11.4 Test set e limiti della consegna E4
+
+**Il test set E4 non è stato aperto né valutato.** Non sono disponibili in questa consegna predizioni E4 TEST, metriche finali, intervalli di confidenza bootstrap sul test, né audit conclusivi del decoder e della funzione host riferiti al test. Il pilot di host accuracy e il pilot QIM/AWGN sono analisi distinte e non sostituiscono la valutazione del detector sul test set.
+
+Di conseguenza, E4 documenta il protocollo congelato, la pipeline implementata, i pilot, il preflight, i 30 training e i risultati di validation. Non documenta ancora la valutazione confermativa richiesta dal protocollo sul test set. La FASE 2 è quindi **parzialmente realizzata**: la fase di training è conclusa, mentre la valutazione finale E4 resta lavoro da completare. Nessuna conclusione sulla prestazione finale di A/B/C sul test deve essere dedotta dalle sole metriche di validation.
 
 # Riferimenti
 
@@ -451,12 +499,16 @@ git log -1 --oneline
 git submodule status
 ```
 
-Per leggere la consegna si usa il branch `main`. Per rieseguire E1/E2 con i runner congelati, passare invece al branch sperimentale `ricky`: i runner E1 test ed E2 controllano esplicitamente il nome del branch e si fermano se è diverso. Il suo head verificato per questa consegna è `3ef84f73d994fc447b12bb99f265c203548480e4`. I file dei runner e il protocollo E2 congelato hanno gli stessi contenuti su `main` e `ricky`; non rimuovere il controllo sul branch.
+La consegna e la verifica dei risultati pubblicati si eseguono dal branch remoto `main`. Il runner E2 conserva un controllo storico sul nome `ricky` e sul commit congelato `3ef84f73d994fc447b12bb99f265c203548480e4`. Tale commit è antenato di `main`, quindi per una riproduzione locale che richieda il nome storico si può creare un alias temporaneo senza pubblicarlo:
 
 ```bash
-git switch ricky
-git rev-parse HEAD
+git switch --create ricky 3ef84f73d994fc447b12bb99f265c203548480e4
+# Eseguire soltanto la procedura E2 documentata e autorizzata.
+git switch main
+git branch -D ricky
 ```
+
+Il branch remoto ufficiale resta `main`. Non rimuovere né modificare i controlli di integrità E2 o `docs/E2_PROTOCOL_FROZEN.md`.
 
 ## A.3 Ambiente di riferimento
 
