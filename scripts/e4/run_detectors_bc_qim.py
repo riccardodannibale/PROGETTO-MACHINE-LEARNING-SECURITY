@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import gc
 import hashlib
+import importlib.metadata
 import json
 import os
 import random
@@ -499,6 +500,8 @@ def build_run_config(
     addendum_path = manifest_dir / "e4_execution_addendum_v1.json"
     support_csv_path = manifest_dir / "e4_support_selection_v1.csv"
     generator_path = PROJECT_ROOT / "scripts/e4/e4_bc_data_generator.py"
+    qim_source_path = PROJECT_ROOT / "scripts/e4/qim_embedding.py"
+    awgn_source_path = PROJECT_ROOT / "scripts/e4/run_qim_awgn_pilot.py"
     a_runner_path = PROJECT_ROOT / "scripts/e4/run_detector_a_xlsb.py"
     runner_path = Path(__file__).resolve()
     worktree_status = git_value("status", "--porcelain")
@@ -523,6 +526,8 @@ def build_run_config(
         "runner": str(runner_path.relative_to(PROJECT_ROOT)),
         "runner_sha256": sha256_file(runner_path),
         "data_generator_sha256": sha256_file(generator_path),
+        "qim_embedding_sha256": sha256_file(qim_source_path),
+        "awgn_channel_sha256": sha256_file(awgn_source_path),
         "a_scoring_runner_sha256": sha256_file(a_runner_path),
         "protocol_sha256": sha256_file(protocol_path),
         "execution_addendum_sha256": sha256_file(addendum_path),
@@ -538,6 +543,9 @@ def build_run_config(
         "numpy_version": np.__version__,
         "pandas_version": pd.__version__,
         "tensorflow_version": tf.__version__,
+        "keras_version": importlib.metadata.version("keras"),
+        "scikit_learn_version": importlib.metadata.version("scikit-learn"),
+        "torch_version": importlib.metadata.version("torch"),
         "training": {
             "architecture": "osl_siamese_cnn",
             "imsize": 100,
