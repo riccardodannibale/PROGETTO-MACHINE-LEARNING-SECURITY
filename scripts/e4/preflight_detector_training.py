@@ -55,6 +55,8 @@ EXPECTED_ENV = {
     "torch": "2.4.0",
 }
 EXPECTED_PYTHON = "3.11.17"
+EXPECTED_SUPPORT_CSV_SHA256 = "0f5d374fb2c1096b446f8be4de1099e6482156a9e6bb72753a8f85ea286e694e"
+EXPECTED_SUPPORT_JSON_SHA256 = "0ba8a6ea600b48a46fdb2ec0cdb6c12cc33d1b297c6431e3a8270425d2046189"
 
 
 def git(*args: str) -> str:
@@ -84,8 +86,8 @@ def count_existing_fits(*roots: Path) -> dict[str, list[str]]:
             if (root / "detectors_bc_validation_summary.csv").is_file():
                 entries.append("detectors_bc_validation_summary.csv")
             if root.name == "detector_a_xlsb_x23_v1":
-                entries = sorted(
-                    p.name for p in root.glob("fit_*") if p.is_dir()
+                entries.extend(
+                    p.name for p in sorted(root.glob("fit_*")) if p.is_dir()
                 )
             else:
                 for detector in ("B", "C"):
@@ -124,6 +126,22 @@ def run_preflight(
     if branch != EXPECTED_BRANCH:
         raise RuntimeError(
             f"Expected branch {EXPECTED_BRANCH!r}, currently on {branch!r}"
+        )
+
+    manifest_dir = manifest_dir.expanduser().resolve(strict=True)
+    support_csv_sha = hashlib.sha256(
+        (manifest_dir / "e4_support_selection_v1.csv").read_bytes()
+    ).hexdigest()
+    support_json_sha = hashlib.sha256(
+        (manifest_dir / "e4_support_selection_v1.json").read_bytes()
+    ).hexdigest()
+    if support_csv_sha != EXPECTED_SUPPORT_CSV_SHA256:
+        raise RuntimeError(
+            f"Frozen support CSV SHA-256 mismatch: {support_csv_sha}"
+        )
+    if support_json_sha != EXPECTED_SUPPORT_JSON_SHA256:
+        raise RuntimeError(
+            f"Frozen support JSON SHA-256 mismatch: {support_json_sha}"
         )
 
     specs = verify_and_load_specs(manifest_dir)
@@ -317,7 +335,8 @@ def run_preflight(
             ).hexdigest(),
             "e4_weights_sha256": pool.weights_sha256,
             "e4_source_manifest_sha256": pool.manifest_sha256,
-            "e4_support_selection_csv_sha256": specs.support_meta["selection_csv_sha256"],
+            "e4_support_selection_csv_sha256": support_csv_sha,
+            "e4_support_selection_json_sha256": support_json_sha,
             "split_counts": split_counts,
             "support_selection_rows": counts,
         },
