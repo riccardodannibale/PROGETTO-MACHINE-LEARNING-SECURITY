@@ -41,6 +41,8 @@ from scripts.e4.qim_embedding import (  # noqa: E402
 )
 from scripts.e4.run_qim_awgn_pilot import (  # noqa: E402
     CHANNEL_MODEL_ID,
+    DEFAULT_SCALE_MODE,
+    SCALE_MODES,
     apply_awgn,
     compute_train_reference_rms,
     get_code_version,
@@ -248,7 +250,8 @@ def run(args: argparse.Namespace) -> None:
 
     train_ids = train["row_index"].to_numpy(dtype=np.int64)
     # Keep exact same TRAIN-only global RMS normalization as run_qim_awgn_pilot.py.
-    reference_rms = compute_train_reference_rms(weights, train_ids)
+    scale_mode = str(getattr(args, "scale_mode", DEFAULT_SCALE_MODE))
+    reference_rms = compute_train_reference_rms(weights, train_ids, scale_mode=scale_mode)
 
     # Read-only diagnostic distribution of per-checkpoint RMS across TRAIN checkpoints.
     train_matrix = np.asarray(weights[train_ids], dtype=np.float64)
@@ -409,8 +412,11 @@ def run(args: argparse.Namespace) -> None:
                     "activation": nlin,
                     "dropout": dropout,
                     "checkpoint_rms": checkpoint_rms,
-                    "reference_rms_train_only": reference_rms,
-                    "delta_ratio_gamma": delta_ratio,
+                    "scale_mode": scale_mode,
+                    "scale_mode": scale_mode,
+        "reference_rms_train_only": reference_rms,
+                    "scale_mode": scale_mode,
+                "delta_ratio_gamma": delta_ratio,
                     "noise_ratio_eta": noise_ratio,
                     "delta_absolute": delta,
                     "noise_sigma_target": sigma,
@@ -526,7 +532,7 @@ def run(args: argparse.Namespace) -> None:
         f"{len(delta_ratios)} delta × {len(noise_ratios)} noise levels ({args.n_images} STL-10 images)"
     )
     print(
-        f"Reference RMS (TRAIN pooled): {reference_rms:.6f} | "
+        f"Reference RMS (TRAIN {scale_mode}): {reference_rms:.6f} | "
         f"Per-model median RMS: {rms_diagnostics['train_all']['median']:.6f} "
         f"(p10={rms_diagnostics['train_all']['p10']:.6f}, p90={rms_diagnostics['train_all']['p90']:.6f}, "
         f"max={rms_diagnostics['train_all']['max']:.6f})"
@@ -559,6 +565,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--repeat", type=int, default=0)
     parser.add_argument("--image-seed", type=int, default=2026)
+    parser.add_argument("--scale-mode", choices=SCALE_MODES, default=DEFAULT_SCALE_MODE)
     args = parser.parse_args()
     if not 1 <= args.models <= 100:
         parser.error("--models must be between 1 and 100")

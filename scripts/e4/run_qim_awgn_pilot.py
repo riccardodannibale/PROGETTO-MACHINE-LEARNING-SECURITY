@@ -34,6 +34,8 @@ from scripts.e4.qim_embedding import (  # noqa: E402
 )
 
 CHANNEL_MODEL_ID = "iid-awgn-train-rms-scaled-v1"
+SCALE_MODES = ("pooled-rms", "median-checkpoint-rms")
+DEFAULT_SCALE_MODE = "pooled-rms"
 
 
 def sha256_file(path: Path) -> str:
@@ -111,14 +113,21 @@ def load_train_manifest(path: Path, n_weights: int) -> pd.DataFrame:
     return train.sort_values("row_index").reset_index(drop=True)
 
 
-def compute_train_reference_rms(weights: np.ndarray, train_ids: np.ndarray) -> float:
-    """Compute global RMS once across all TRAIN checkpoint weights in float64."""
+def compute_train_reference_rms(
+    weights: np.ndarray, train_ids: np.ndarray, *, scale_mode: str = DEFAULT_SCALE_MODE
+) -> float:
+    """Compute TRAIN-only reference scale ('pooled-rms' or 'median-checkpoint-rms')."""
+    if scale_mode not in SCALE_MODES:
+        raise ValueError(f"unsupported scale_mode {scale_mode!r}")
     if train_ids.ndim != 1 or train_ids.size == 0:
         raise ValueError("train_ids must be a non-empty 1D array")
     train_weights = np.asarray(weights[train_ids], dtype=np.float64)
     if not np.isfinite(train_weights).all():
         raise ValueError("training weights contain non-finite values")
-    rms = float(np.sqrt(np.mean(np.square(train_weights), dtype=np.float64)))
+    if scale_mode == "pooled-rms":
+        rms = float(np.sqrt(np.mean(np.square(train_weights), dtype=np.float64)))
+    else:
+        rms = float(np.median(np.sqrt(np.mean(np.square(train_weights), axis=1, dtype=np.float64))))
     if not math.isfinite(rms) or rms <= 0.0:
         raise ValueError("invalid training-only reference RMS")
     return rms
@@ -194,7 +203,8 @@ def run(args: argparse.Namespace) -> None:
 
     train = load_train_manifest(manifest_path, weights.shape[0])
     train_ids = train["row_index"].to_numpy(dtype=np.int64)
-    reference_rms = compute_train_reference_rms(weights, train_ids)
+    scale_mode = str(getattr(args, "scale_mode", DEFAULT_SCALE_MODE))
+    reference_rms = compute_train_reference_rms(weights, train_ids, scale_mode=scale_mode)
 
     selection_rng = np.random.Generator(np.random.PCG64(args.seed))
     selected_positions = np.sort(
@@ -284,9 +294,12 @@ def run(args: argparse.Namespace) -> None:
                     "seed": args.seed,
                     "n_bits": args.bits,
                     "repetitions": args.repetitions,
-                    "delta_ratio_gamma": delta_ratio,
+                    "scale_mode": scale_mode,
+                "delta_ratio_gamma": delta_ratio,
                     "noise_ratio_eta": noise_ratio,
-                    "reference_rms_train_only": reference_rms,
+                    "scale_mode": scale_mode,
+                    "scale_mode": scale_mode,
+        "reference_rms_train_only": reference_rms,
                     "delta_absolute": delta,
                     "noise_sigma_target": sigma,
                     "noise_rms_realized": float(np.sqrt(np.mean(np.square(noise), dtype=np.float64))),
@@ -382,7 +395,7 @@ def run(args: argparse.Namespace) -> None:
         f"QIM AWGN PILOT OK: {len(selected)} TRAIN checkpoints × "
         f"{len(delta_ratios)} delta × {len(noise_ratios)} noise levels"
     )
-    print(f"Reference RMS (TRAIN only): {reference_rms:.9g}")
+    print(f"Reference RMS (TRAIN only, scale_mode={scale_mode}): {reference_rms:.9g}")
     for row in summary_records:
         print(
             f"gamma={row['delta_ratio_gamma']:.4f} eta={row['noise_ratio_eta']:.4f} "
@@ -407,6 +420,7 @@ def main() -> None:
     parser.add_argument("--noise-ratios", default="0.0,0.005,0.01,0.02,0.05")
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--repeat", type=int, default=0)
+    parser.add_argument("--scale-mode", choices=SCALE_MODES, default=DEFAULT_SCALE_MODE)
     args = parser.parse_args()
     if not 1 <= args.models <= 100:
         parser.error("--models must be between 1 and 100")
