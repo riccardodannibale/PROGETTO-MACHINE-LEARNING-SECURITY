@@ -209,10 +209,23 @@ def run_preflight(
 
     # E1 baseline source: verify full D1 weights and E1 split hashes; no E1 TEST
     # weight vectors are indexed by these metadata/manifest checks.
+    e1_weights = e1_weights.expanduser().resolve(strict=True)
     e1_protocol, e1_splits = verify_and_load_e1_splits(
         e1_split_dir.expanduser().resolve(strict=True),
-        e1_weights.expanduser().resolve(strict=True),
+        e1_weights,
     )
+    e1_checkpoint_manifest = e1_weights.parent / "checkpoint_manifest.csv"
+    if not e1_checkpoint_manifest.is_file():
+        raise FileNotFoundError(
+            f"E1 checkpoint manifest not found: {e1_checkpoint_manifest}"
+        )
+    e1_checkpoint_manifest_sha = hashlib.sha256(
+        e1_checkpoint_manifest.read_bytes()
+    ).hexdigest()
+    if e1_checkpoint_manifest_sha != e1_protocol["checkpoint_manifest_sha256"]:
+        raise RuntimeError(
+            "E1 checkpoint_manifest.csv SHA-256 differs from E1 protocol"
+        )
     support_a = verify_detector_a_support_manifest(
         manifest_dir.expanduser().resolve(strict=True),
         e1_splits["train"],
@@ -326,6 +339,7 @@ def run_preflight(
             "e1_protocol_id": e1_protocol["protocol_id"],
             "e1_weights_sha256": e1_protocol["weights_sha256"],
             "e1_splits_sha256": e1_protocol["splits_sha256"],
+            "e1_checkpoint_manifest_sha256": e1_checkpoint_manifest_sha,
             "e4_protocol_id": specs.protocol["protocol_id"],
             "e4_protocol_sha256": hashlib.sha256(
                 (manifest_dir.expanduser().resolve() / "e4_protocol_final.json").read_bytes()
