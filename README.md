@@ -68,11 +68,11 @@ E4 is a separate QIM/AWGN robustness extension. Its protocol, pilots and trainin
 
 ## Report
 
-The complete Italian report, with the methodology, results, limitations, chronology note, reproducibility appendix and repository map, is maintained as the canonical source:
+The complete Italian report, with the methodology, results, limitations, chronology note, reproducibility appendix and repository map, is maintained as the canonical and current source:
 
 - [report/final_report.md](report/final_report.md)
 
-The PDF and editable LaTeX source are supplied separately as submission files. The DOCX and duplicate report files are intentionally not maintained in this repository.
+The file `report/final_report-1.pdf` is an earlier export and has not been regenerated after the 29 November 2026 E4 update. **Do not submit that PDF as the current report**; regenerate the PDF from `report/final_report.md` before a PDF-based submission. The DOCX and duplicate report sources are intentionally not maintained in this repository.
 
 ## Quick verification
 
