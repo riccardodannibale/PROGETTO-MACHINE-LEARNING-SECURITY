@@ -1,0 +1,256 @@
+{
+  "protocol_id": "e4_qim_model_xray_noise_robustness_v1",
+  "status": "frozen_before_detector_training",
+  "freeze_date": "2026-11-29",
+  "research_question": "Can noise-aware training improve Model X-Ray robustness to post-embedding AWGN perturbations of QIM-modified neural-network weights while maintaining acceptable false-positive rates?",
+  "upstream": {
+    "repository": "https://github.com/danigil/ModelXRay",
+    "commit": "a880e332f556fc71faf8d3753931005d5d019339",
+    "training_entrypoint": "model_xray.fsl.train.train_fsl",
+    "architecture": "osl_siamese_cnn"
+  },
+  "source_dataset": {
+    "dataset_id": "e4_qim_source_pool_v1",
+    "weights_sha256": "1e3b24093286d85715e3a2377639e33444d7ad5c9b8449f82ecac4d02b1fb4b0",
+    "source_manifest_sha256": "e6802239d48564654464768ca33af31001de08efb4f63b8d79bba2946fba83b8",
+    "n_models": 5119,
+    "split_unit": "source_checkpoint_identity",
+    "split_sizes": {
+      "train": 3583,
+      "validation": 767,
+      "test": 769
+    },
+    "pool_sizes": {
+      "fixed_seed": {
+        "train": 1791,
+        "validation": 383,
+        "test": 385
+      },
+      "random_seed": {
+        "train": 1792,
+        "validation": 384,
+        "test": 384
+      }
+    },
+    "test_access": "Prohibited until training, model artifacts and validation thresholds are frozen."
+  },
+  "representation": {
+    "type": "Model-X-Ray grayscale-fourpart",
+    "image_representation": "gf",
+    "image_size": 100,
+    "channels": 1,
+    "preprocessing": "Use the pinned upstream GF representation and image preprocessing. Apply representation after weight embedding and AWGN.",
+    "qim_is_applied_to": "Raw float32 host checkpoint weights",
+    "detector_input": "100x100 GF representation, not STL-10 images"
+  },
+  "qim": {
+    "algorithm_id": "scalar-dithered-qim-v1",
+    "n_bits": 16,
+    "repetitions": 8,
+    "master_seed": 2026,
+    "repeat": 0,
+    "gamma": 0.05,
+    "scale_mode": "median-checkpoint-rms",
+    "reference_rms": 0.17732535733442825,
+    "delta_absolute": 0.008866267866721412,
+    "payload": "deterministic inert synthetic bits, independently derived per source checkpoint",
+    "decoder_requires": [
+      "same algorithm version",
+      "same master seed",
+      "same repeat",
+      "same row index",
+      "same delta",
+      "same repetition count"
+    ]
+  },
+  "noise_channel": {
+    "type": "iid Gaussian AWGN",
+    "application": "Post-embedding in raw weight space, before GF representation",
+    "sigma_definition": "eta * reference_rms",
+    "reference_rms_source": "Median of individual checkpoint RMS values in the complete E4 TRAIN split only",
+    "training_eta_B": [
+      0.0
+    ],
+    "training_eta_C": [
+      0.0,
+      0.0025,
+      0.005
+    ],
+    "validation_eta": [
+      0.0,
+      0.005
+    ],
+    "test_eta": [
+      0.0,
+      0.005,
+      0.0075,
+      0.01,
+      0.02
+    ],
+    "paired_noise": "For a given checkpoint and eta, use the same epsilon vector for its benign and stego weights.",
+    "randomness": "Deterministic PCG64 noise draws with domain-separated seeds; distinct train, validation and test domains.",
+    "test_noise_reused_across_detectors": true
+  },
+  "detector_training": {
+    "architecture": "osl_siamese_cnn",
+    "image_size": 100,
+    "mode": "ub",
+    "maximum_epochs": 100,
+    "batch_size": 16,
+    "learning_rate": 0.00006,
+    "distance": "l2",
+    "dropout_rate": 0.5,
+    "triplets_per_class": 10,
+    "early_stop_training_loss_range": [
+      0.1,
+      0.4
+    ],
+    "support_identities_per_fit": 3,
+    "independent_fits": 10,
+    "support_selection_without_replacement": true,
+    "B_C_support_selection": "Identical E4 TRAIN row indices for each corresponding fit.",
+    "B_C_initialization": "Identical fit seed for each paired repetition.",
+    "support_selection_seed": 2026,
+    "fit_seed_rule": "2026 + 1000 * repeat",
+    "fit_rngs": [
+      "Python random",
+      "NumPy",
+      "TensorFlow"
+    ],
+    "upstream_training_note": "The pinned train_fsl implementation passes the training support set as its internal triplet validation data. The separate E4 validation split is reserved for post-fit evaluation and threshold calibration, not gradient-based training."
+  },
+  "detectors": {
+    "A": {
+      "name": "X-LSB X=23 transfer baseline",
+      "training_source": "E1 seed_reference dataset",
+      "training_split": "manifests/e1_uniform_v1",
+      "embedding": "X-LSB",
+      "x": 23,
+      "noise_augmentation": false,
+      "support_identities_per_fit": 3,
+      "independent_fits": 10,
+      "seed": 42,
+      "calibration_source": "E1 validation split, X-LSB X=23",
+      "required_export": [
+        "embedding network",
+        "normalization layer parameters",
+        "support embeddings",
+        "support labels",
+        "training identity manifest",
+        "validation thresholds",
+        "run configuration"
+      ],
+      "note": "The E1 runner does not persist the fitted detector. The Phase 2 A runner must reproduce the E1 training protocol and export the complete inference state."
+    },
+    "B": {
+      "name": "QIM clean baseline",
+      "training_source": "E4 TRAIN split only",
+      "embedding": "QIM gamma 0.05",
+      "noise_augmentation": false,
+      "training_eta": 0.0,
+      "support_identities_per_fit": 3,
+      "independent_fits": 10,
+      "calibration_source": "E4 validation, clean eta 0"
+    },
+    "C": {
+      "name": "QIM noise-aware detector",
+      "training_source": "E4 TRAIN split only",
+      "embedding": "QIM gamma 0.05",
+      "noise_augmentation": true,
+      "training_eta": [
+        0.0,
+        0.0025,
+        0.005
+      ],
+      "eta_assignment": "Within each fit, assign one distinct eta from the three training levels to each of the three support checkpoint identities; deterministically permute the assignment per fit.",
+      "support_identities_per_fit": 3,
+      "independent_fits": 10,
+      "paired_with_B": true,
+      "calibration_source": "E4 validation, clean eta 0"
+    }
+  },
+  "validation_and_thresholds": {
+    "B_C_validation_metrics_eta": [
+      0.0,
+      0.005
+    ],
+    "threshold_calibration_eta": 0.0,
+    "target_fpr": [
+      0.01,
+      0.05
+    ],
+    "threshold_rule": "For each detector fit and scoring method, select on validation the threshold with maximum TPR subject to empirical FPR not exceeding the target; deterministic conservative tie-breaking.",
+    "threshold_reused_across_test_noise_levels": true,
+    "no_test_based_threshold_tuning": true
+  },
+  "scoring": {
+    "primary": "centroid",
+    "secondary": "1-nearest-neighbor",
+    "score_direction": "Higher score means more likely stego."
+  },
+  "evaluation": {
+    "test_split": "E4 test only",
+    "metrics": [
+      "AUROC",
+      "AUPRC",
+      "TPR_at_FPR_1_percent",
+      "TPR_at_FPR_5_percent",
+      "FPR",
+      "FNR",
+      "balanced_accuracy"
+    ],
+    "noise_conditions": [
+      0.0,
+      0.005,
+      0.0075,
+      0.01,
+      0.02
+    ],
+    "decoder_metrics_reported_separately": [
+      "BER",
+      "Exact Recovery"
+    ],
+    "host_function_metrics_reported_separately": [
+      "STL-10 accuracy",
+      "relative L2 distortion"
+    ],
+    "confidence_intervals": {
+      "level": 0.95,
+      "bootstrap_replicates": 10000,
+      "seed": 20261129,
+      "unit": "source checkpoint identity",
+      "stratification": [
+        "source_pool",
+        "RMS decile with boundaries computed from E4 TRAIN only"
+      ],
+      "paired_B_vs_C": true,
+      "preserve_pairing_across_noise_conditions": true
+    }
+  },
+  "required_artifacts": {
+    "per_fit": [
+      "serialized embedding network",
+      "normalization parameters",
+      "support embeddings and labels",
+      "support checkpoint manifest",
+      "training configuration",
+      "validation thresholds",
+      "training history"
+    ],
+    "evaluation": [
+      "per_checkpoint predictions and scores",
+      "per_fit metrics",
+      "aggregate metrics",
+      "bootstrap confidence intervals",
+      "decoder BER and exact-recovery results",
+      "host-function audit results"
+    ]
+  },
+  "reproducibility": {
+    "record_project_commit": true,
+    "record_upstream_submodule_commit": true,
+    "record_sha256_of_code_and_manifests": true,
+    "record_python_numpy_tensorflow_versions": true,
+    "source_weights_and_checkpoints_must_not_be_committed": true
+  }
+}

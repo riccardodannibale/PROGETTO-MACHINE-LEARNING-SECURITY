@@ -1,0 +1,18 @@
+{
+  "input_file": "results/e4/pilot_stratified_100_median_rms_ubuntu/host_accuracy_per_model.csv",
+  "input_sha256": "58b04b7391aea4349f0b94a0e07d67edc5af2ac203bd28a5cbd48311f10b0f9f",
+  "output_file": "results/e4/pilot_stratified_100_median_rms_ubuntu/host_accuracy_paired_bootstrap_ci.csv",
+  "method": "stratified paired-checkpoint percentile bootstrap",
+  "resampling_unit": "checkpoint",
+  "strata": [
+    "source_pool",
+    "rms_band"
+  ],
+  "expected_checkpoints_per_stratum": 5,
+  "expected_number_of_strata": 20,
+  "bootstrap_replicates_per_configuration": 20000,
+  "base_seed": 20261129,
+  "confidence_level": 0.95,
+  "reported_unit": "percentage_points",
+  "interpretation_limit": "Intervals are conditional on the fixed 256 STL-10 images used in the host-accuracy audit; image-level uncertainty is not estimated."
+}

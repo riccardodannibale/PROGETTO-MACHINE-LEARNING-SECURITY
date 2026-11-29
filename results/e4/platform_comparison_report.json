@@ -1,0 +1,16 @@
+{
+  "platforms": [
+    "Mac ARM64",
+    "Ubuntu x86_64"
+  ],
+  "models_per_configuration": 100,
+  "configurations": 20,
+  "paired_rows_per_experiment": 2000,
+  "candidate_gamma": 0.05,
+  "candidate_eta": 0.005,
+  "config_differences": {
+    "qim_awgn_pilot_config.json": 4,
+    "host_accuracy_config.json": 2
+  },
+  "status": "paired CSV comparison completed; inspect all differences"
+}
