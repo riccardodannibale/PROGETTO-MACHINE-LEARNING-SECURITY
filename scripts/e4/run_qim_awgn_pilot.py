@@ -380,6 +380,7 @@ def run(args: argparse.Namespace) -> None:
         "repeat": args.repeat,
         "n_bits": args.bits,
         "repetitions": args.repetitions,
+        "scale_mode": scale_mode,
         "delta_ratios_gamma": delta_ratios,
         "noise_ratios_eta": noise_ratios,
         "reference_rms_train_only": reference_rms,

@@ -199,6 +199,7 @@ def run(args: argparse.Namespace) -> None:
         "repeat": args.repeat,
         "n_bits": args.bits,
         "repetitions": args.repetitions,
+        "scale_mode": scale_mode,
         "delta_ratios_gamma": ratios,
         "reference_rms_train_only": reference_rms,
         "absolute_delta_values": [r * reference_rms for r in ratios],
