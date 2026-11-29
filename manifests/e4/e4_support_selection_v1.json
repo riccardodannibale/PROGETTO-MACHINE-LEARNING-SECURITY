@@ -1,0 +1,34 @@
+{
+  "detector_training_started": false,
+  "detectors": [
+    "A",
+    "B",
+    "C"
+  ],
+  "fits_per_detector": 10,
+  "generation_project_commit": "0b243dab2529e0e360f0fce9be264523e0c511dc",
+  "generator": {
+    "path": "scripts/e4/create_e4_support_manifest.py",
+    "sha256": "2fd73f271c12e6f00796ad3280ca5c75c4d525717ba9ba3eb509864484d6fca8"
+  },
+  "input_sha256": {
+    "e1_splits": "3f4236bf2b3e7a91e11dd67037c5dc3262382fd8c77ce333b49f30d6e4b93a6f",
+    "e4_source_manifest": "e6802239d48564654464768ca33af31001de08efb4f63b8d79bba2946fba83b8",
+    "execution_addendum": "84802371ce11317c0ebd1f5e836641faf28663936be2d9eda09f91710765645e"
+  },
+  "manifest_id": "e4_support_selection_v1",
+  "n_rows": 90,
+  "parent_protocol_id": "e4_qim_model_xray_noise_robustness_execution_v1",
+  "selection_csv_sha256": "0f5d374fb2c1096b446f8be4de1099e6482156a9e6bb72753a8f85ea286e694e",
+  "selection_rng": "numpy.random.Generator(PCG64)",
+  "selection_rules": {
+    "A": "PCG64 seed 42+repeat; 3 from E1 TRAIN",
+    "A_fit_seed": "42+1000*repeat+23",
+    "B_C": "PCG64 seed 2026+repeat; 3 from E4 TRAIN",
+    "B_C_fit_seed": "2026+1000*repeat",
+    "C_eta": "PCG64 seed 2026+10000+repeat; permutation of [0,0.0025,0.005]"
+  },
+  "support_identities_per_fit": 3,
+  "test_weight_vectors_loaded": false,
+  "upstream_submodule_commit": "a880e332f556fc71faf8d3753931005d5d019339"
+}
