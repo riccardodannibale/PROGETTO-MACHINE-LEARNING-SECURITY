@@ -463,6 +463,7 @@ def run(args: argparse.Namespace) -> None:
                 if r["delta_ratio_gamma"] == delta_ratio and r["noise_ratio_eta"] == noise_ratio
             ]
             summary_records.append({
+                "scale_mode": scale_mode,
                 "delta_ratio_gamma": delta_ratio,
                 "noise_ratio_eta": noise_ratio,
                 "delta_absolute": delta_ratio * reference_rms,
