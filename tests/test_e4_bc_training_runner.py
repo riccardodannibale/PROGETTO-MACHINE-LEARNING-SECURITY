@@ -4,10 +4,17 @@ import hashlib
 import json
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+# Direct execution with "python tests/test_*.py" places tests/ at sys.path[0].
+# Add the repository root so the scripts namespace package is importable.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.e4.e4_bc_data_generator import (
     SupportFitDataset,
