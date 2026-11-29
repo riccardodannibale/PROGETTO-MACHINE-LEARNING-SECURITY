@@ -115,5 +115,42 @@ class TestQimAwgnPilot(unittest.TestCase):
             self.assertTrue(np.array_equal(stego_noisy, (stego.astype(np.float64) + noise).astype(np.float32)))
 
 
+
+    def test_median_checkpoint_rms_mode_matches_train_median_and_scales_delta_and_sigma(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            weights_path, manifest_path, weights = self._build_synthetic_e4_dataset(root)
+            # Inject an extreme outlier on TRAIN row 0 to verify median robustness.
+            weights[0, :] = 250.0
+            np.save(weights_path, weights)
+            out_dir = root / "pilot_median_out"
+
+            args = argparse.Namespace(
+                weights=weights_path,
+                manifest=manifest_path,
+                out_dir=out_dir,
+                models=5,
+                bits=16,
+                repetitions=8,
+                delta_ratios="0.10",
+                noise_ratios="0.01",
+                seed=123,
+                repeat=0,
+                scale_mode="median-checkpoint-rms",
+            )
+            run(args)
+
+            config = json.loads((out_dir / "qim_awgn_pilot_config.json").read_text(encoding="utf-8"))
+            summary = pd.read_csv(out_dir / "qim_awgn_pilot_summary.csv")
+            expected_median = compute_train_reference_rms(
+                weights, np.arange(22, dtype=np.int64), scale_mode="median-checkpoint-rms"
+            )
+            self.assertEqual(config["scale_mode"], "median-checkpoint-rms")
+            self.assertAlmostEqual(config["reference_rms_train_only"], expected_median, places=12)
+            self.assertLess(expected_median, 0.2)
+            self.assertAlmostEqual(float(summary.loc[0, "delta_absolute"]), 0.10 * expected_median, places=12)
+            self.assertAlmostEqual(float(summary.loc[0, "noise_sigma_target"]), 0.01 * expected_median, places=12)
+
+
 if __name__ == "__main__":
     unittest.main()

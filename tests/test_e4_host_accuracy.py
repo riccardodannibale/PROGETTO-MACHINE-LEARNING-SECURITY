@@ -143,5 +143,43 @@ class TestE4HostAccuracy(unittest.TestCase):
             self.assertTrue((clean["ber"] == 0.0).all())
 
 
+
+    def test_host_accuracy_median_checkpoint_rms_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = self._build_synthetic_environment(root)
+            out_dir = root / "host_acc_median_out"
+
+            args = argparse.Namespace(
+                weights=paths["weights"],
+                manifest=paths["manifest"],
+                fixed_extraction_dir=paths["fixed_ext"],
+                random_extraction_dir=paths["random_ext"],
+                dataset=paths["dataset"],
+                out_dir=out_dir,
+                models=4,
+                n_images=16,
+                bits=16,
+                repetitions=8,
+                delta_ratios="0.10",
+                noise_ratios="0.01",
+                seed=77,
+                repeat=0,
+                image_seed=42,
+                scale_mode="median-checkpoint-rms",
+            )
+            run(args)
+
+            config = json.loads((out_dir / "host_accuracy_config.json").read_text(encoding="utf-8"))
+            summary = pd.read_csv(out_dir / "host_accuracy_summary.csv")
+            self.assertEqual(config["scale_mode"], "median-checkpoint-rms")
+            self.assertAlmostEqual(
+                config["reference_rms_train_only"],
+                config["train_per_model_rms_distribution"]["train_all"]["median"],
+                places=12,
+            )
+            self.assertEqual(set(summary["scale_mode"]), {"median-checkpoint-rms"})
+
+
 if __name__ == "__main__":
     unittest.main()

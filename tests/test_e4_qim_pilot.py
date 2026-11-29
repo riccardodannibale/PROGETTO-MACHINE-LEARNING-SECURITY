@@ -90,5 +90,47 @@ class QIMPilotTests(unittest.TestCase):
             self.assertEqual((out / "old.txt").read_text(), "do not overwrite")
 
 
+
+    def test_pilot_median_checkpoint_rms_ignores_train_outliers_and_isolates_splits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            rng = np.random.default_rng(11)
+            weights = rng.normal(0, 0.1, size=(30, 2864)).astype(np.float32)
+            # Plant extreme outlier in TRAIN row 0 and NaNs in VAL/TEST rows 20..29.
+            weights[0, :] = 100.0
+            weights[20:, :] = np.nan
+            weights_path = tmp_path / "weights.npy"
+            np.save(weights_path, weights, allow_pickle=False)
+            manifest_path = tmp_path / "manifest.csv"
+            rows = [
+                {
+                    "row_index": i,
+                    "model_id": f"cnn_{i:03d}",
+                    "checkpoint_sha256": f"sha_{i:064d}",
+                    "split": "train" if i < 20 else ("val" if i < 25 else "test"),
+                }
+                for i in range(30)
+            ]
+            pd.DataFrame(rows).to_csv(manifest_path, index=False)
+            out_med = tmp_path / "out_median"
+            subprocess.run([
+                sys.executable, str(RUNNER),
+                "--weights", str(weights_path),
+                "--manifest", str(manifest_path),
+                "--out-dir", str(out_med),
+                "--models", "10",
+                "--delta-ratios", "0.1",
+                "--scale-mode", "median-checkpoint-rms",
+            ], check=True, capture_output=True, text=True)
+
+            config = json.loads((out_med / "qim_pilot_config.json").read_text())
+            per_model = pd.read_csv(out_med / "qim_pilot_per_model.csv")
+            expected_median = float(np.median(np.sqrt(np.mean(np.square(weights[:20].astype(np.float64)), axis=1))))
+            self.assertEqual(config["scale_mode"], "median-checkpoint-rms")
+            self.assertAlmostEqual(config["reference_rms_train_only"], expected_median, places=12)
+            self.assertLess(config["reference_rms_train_only"], 0.2)
+            self.assertEqual(set(per_model["scale_mode"]), {"median-checkpoint-rms"})
+
+
 if __name__ == "__main__":
     unittest.main()
