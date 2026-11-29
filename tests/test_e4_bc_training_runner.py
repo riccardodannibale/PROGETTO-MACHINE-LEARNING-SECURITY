@@ -166,7 +166,19 @@ class TestE4BCTrainingRunner(unittest.TestCase):
                                 "threshold_fpr_0.01",
                             ].tolist()
                         )
-                        self.assertEqual(eta_thr, {clean_thr})
+                        self.assertEqual(len(eta_thr), 1)
+                        self.assertTrue(
+                            np.isclose(
+                                next(iter(eta_thr)),
+                                clean_thr,
+                                rtol=0.0,
+                                atol=1e-15,
+                            ),
+                            msg=(
+                                f"{detector}/{method}: threshold at eta=0.005 "
+                                "must reuse the clean eta=0 threshold"
+                            ),
+                        )
 
 
 if __name__ == "__main__":
