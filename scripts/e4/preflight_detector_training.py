@@ -77,6 +77,12 @@ def count_existing_fits(*roots: Path) -> dict[str, list[str]]:
         root = root.expanduser()
         entries: list[str] = []
         if root.exists():
+            if (root / "run_config.json").is_file():
+                entries.append("run_config.json")
+            if (root / "detector_a_validation_summary.csv").is_file():
+                entries.append("detector_a_validation_summary.csv")
+            if (root / "detectors_bc_validation_summary.csv").is_file():
+                entries.append("detectors_bc_validation_summary.csv")
             if root.name == "detector_a_xlsb_x23_v1":
                 entries = sorted(
                     p.name for p in root.glob("fit_*") if p.is_dir()
@@ -149,14 +155,27 @@ def run_preflight(
     }
     version_checks["python"] = versions["python"] == EXPECTED_PYTHON
     checks["pinned_python_and_packages"] = all(version_checks.values())
+    os_release = platform.freedesktop_os_release()
     system = {
         "system": platform.system(),
         "release": platform.release(),
         "machine": platform.machine(),
+        "distribution_id": os_release.get("ID", "unknown"),
+        "distribution_version": os_release.get("VERSION_ID", "unknown"),
     }
     checks["ubuntu_linux_x86_64"] = (
-        system["system"] == "Linux" and system["machine"] == "x86_64"
+        system["system"] == "Linux"
+        and system["machine"] == "x86_64"
+        and system["distribution_id"].lower() == "ubuntu"
     )
+    import tensorflow as tf
+    gpu_devices = [device.name for device in tf.config.list_physical_devices("GPU")]
+    checks["tensorflow_cpu_only"] = not gpu_devices
+    if gpu_devices:
+        raise RuntimeError(
+            "Canonical E4 training is CPU-only, but TensorFlow sees GPU devices: "
+            f"{gpu_devices}"
+        )
     if not checks["pinned_python_and_packages"]:
         raise RuntimeError(
             "Environment version mismatch. Expected exact versions "
@@ -266,6 +285,24 @@ def run_preflight(
                 **EXPECTED_ENV,
                 "python": EXPECTED_PYTHON,
             },
+        },
+        "code_sha256": {
+            "detector_a_runner": hashlib.sha256(
+                (PROJECT_ROOT / "scripts/e4/run_detector_a_xlsb.py").read_bytes()
+            ).hexdigest(),
+            "detectors_bc_runner": hashlib.sha256(
+                (PROJECT_ROOT / "scripts/e4/run_detectors_bc_qim.py").read_bytes()
+            ).hexdigest(),
+            "bc_data_generator": hashlib.sha256(
+                (PROJECT_ROOT / "scripts/e4/e4_bc_data_generator.py").read_bytes()
+            ).hexdigest(),
+            "qim_embedding": hashlib.sha256(
+                (PROJECT_ROOT / "scripts/e4/qim_embedding.py").read_bytes()
+            ).hexdigest(),
+            "awgn_channel": hashlib.sha256(
+                (PROJECT_ROOT / "scripts/e4/run_qim_awgn_pilot.py").read_bytes()
+            ).hexdigest(),
+            "preflight": hashlib.sha256(Path(__file__).resolve().read_bytes()).hexdigest(),
         },
         "sources": {
             "e1_protocol_id": e1_protocol["protocol_id"],
