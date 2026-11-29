@@ -279,10 +279,19 @@ def run(args: argparse.Namespace) -> None:
         if source_pool not in source_roots:
             raise ValueError(f"unknown source_pool {source_pool!r} at row_index={row_index}")
         root = source_roots[source_pool]
-        model_dir = (root / str(row.source_model_id)).resolve(strict=True)
-        ckpt_path = (root / str(row.checkpoint_relpath)).resolve(strict=True)
-        if not model_dir.is_relative_to(root) or not ckpt_path.is_relative_to(model_dir):
+        source_model_rel = Path(str(row.source_model_id))
+        ckpt_rel = Path(str(row.checkpoint_relpath))
+        if (
+            source_model_rel.is_absolute()
+            or ckpt_rel.is_absolute()
+            or ".." in source_model_rel.parts
+            or ".." in ckpt_rel.parts
+        ):
             raise RuntimeError(f"unexpected checkpoint path traversal at row_index={row_index}")
+        model_dir = (root / source_model_rel).resolve(strict=True)
+        ckpt_path = (root / ckpt_rel).resolve(strict=True)
+        if not ckpt_path.is_relative_to(model_dir):
+            raise RuntimeError(f"checkpoint path escapes model directory at row_index={row_index}")
         if sha256_file(ckpt_path) != str(row.checkpoint_sha256):
             raise RuntimeError(f"source checkpoint SHA-256 mismatch at row_index={row_index}")
 
