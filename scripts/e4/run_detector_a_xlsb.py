@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import gc
 import hashlib
+import importlib.metadata
 import json
 import os
 import random
@@ -852,6 +853,24 @@ def main(argv: list[str] | None = None) -> None:
     e4_manifest_dir = args.e4_manifest_dir.expanduser().resolve(strict=True)
     out_dir = args.out_dir.expanduser().resolve()
 
+    dirty_status = git_value("status", "--porcelain")
+    if dirty_status:
+        raise RuntimeError(
+            "Official Detector A training requires a clean Git worktree; "
+            "commit or discard local changes before running."
+        )
+    e4_protocol = json.loads(
+        (e4_manifest_dir / "e4_protocol_final.json").read_text(encoding="utf-8")
+    )
+    expected_upstream = str(e4_protocol["upstream"]["commit"])
+    actual_upstream = git_value(
+        "-C", "external/ModelXRay", "rev-parse", "HEAD"
+    )
+    if actual_upstream != expected_upstream:
+        raise RuntimeError(
+            f"ModelXRay submodule commit mismatch: {actual_upstream} != {expected_upstream}"
+        )
+
     e1_protocol, splits = verify_and_load_e1_splits(split_dir, weights_path)
     sel_a_df = verify_detector_a_support_manifest(
         e4_manifest_dir, splits["train"], n_repeats=args.n_repeats
@@ -873,9 +892,11 @@ def main(argv: list[str] | None = None) -> None:
         "e1_protocol_id": e1_protocol["protocol_id"],
         "e1_weights_sha256": e1_protocol["weights_sha256"],
         "e1_splits_sha256": e1_protocol["splits_sha256"],
+        "e1_checkpoint_manifest_sha256": e1_protocol.get("checkpoint_manifest_sha256"),
         "e4_protocol_sha256": sha256(e4_manifest_dir / "e4_protocol_final.json"),
         "e4_execution_addendum_sha256": sha256(e4_manifest_dir / "e4_execution_addendum_v1.json"),
         "e4_support_selection_csv_sha256": sha256(e4_manifest_dir / "e4_support_selection_v1.csv"),
+        "e4_support_selection_json_sha256": sha256(e4_manifest_dir / "e4_support_selection_v1.json"),
         "embedding": "X-LSB",
         "x": E1_X_SEVERITY,
         "imsize": E1_IMSIZE,
@@ -887,9 +908,15 @@ def main(argv: list[str] | None = None) -> None:
         "threshold_rule": "max_tpr_subject_to_fpr_le_target_conservative_tie_break",
         "python_version": sys.version.split()[0],
         "numpy_version": np.__version__,
+        "pandas_version": pd.__version__,
         "tensorflow_version": tf.__version__,
+        "keras_version": importlib.metadata.version("keras"),
+        "scikit_learn_version": importlib.metadata.version("scikit-learn"),
+        "torch_version": importlib.metadata.version("torch"),
         "project_commit": git_value("rev-parse", "HEAD"),
-        "upstream_submodule_commit": git_value("-C", "external/ModelXRay", "rev-parse", "HEAD"),
+        "project_branch": git_value("branch", "--show-current"),
+        "git_worktree_clean": True,
+        "upstream_submodule_commit": actual_upstream,
     }
 
     out_dir.mkdir(parents=True, exist_ok=True)
