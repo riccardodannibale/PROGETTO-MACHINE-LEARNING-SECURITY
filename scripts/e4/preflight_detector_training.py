@@ -10,6 +10,7 @@ No detector training or test evaluation is performed.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.metadata
 import json
 import os
@@ -64,7 +65,8 @@ def git(*args: str) -> str:
 
 def package_version(name: str) -> str:
     try:
-        return importlib.metadata.version(name)
+        # Ignore local build suffixes such as torch's "+cpu".
+        return importlib.metadata.version(name).split("+", 1)[0]
     except importlib.metadata.PackageNotFoundError as exc:
         raise RuntimeError(f"Required package is not installed: {name}") from exc
 
@@ -270,11 +272,11 @@ def run_preflight(
             "e1_weights_sha256": e1_protocol["weights_sha256"],
             "e1_splits_sha256": e1_protocol["splits_sha256"],
             "e4_protocol_id": specs.protocol["protocol_id"],
-            "e4_protocol_sha256": __import__("hashlib").sha256(
-                (manifest_dir / "e4_protocol_final.json").read_bytes()
+            "e4_protocol_sha256": hashlib.sha256(
+                (manifest_dir.expanduser().resolve() / "e4_protocol_final.json").read_bytes()
             ).hexdigest(),
-            "e4_execution_addendum_sha256": __import__("hashlib").sha256(
-                (manifest_dir / "e4_execution_addendum_v1.json").read_bytes()
+            "e4_execution_addendum_sha256": hashlib.sha256(
+                (manifest_dir.expanduser().resolve() / "e4_execution_addendum_v1.json").read_bytes()
             ).hexdigest(),
             "e4_weights_sha256": pool.weights_sha256,
             "e4_source_manifest_sha256": pool.manifest_sha256,
