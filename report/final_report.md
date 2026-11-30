@@ -494,14 +494,11 @@ Di conseguenza, E4 documenta il protocollo congelato, la pipeline implementata, 
 
 ## A.1 Che cosa è possibile verificare con la repository pubblica
 
-La repo contiene il codice, il submodule fissato, lo split congelato, le configurazioni, le tabelle aggregate e diversi artefatti di audit. Per una verifica leggera del contenuto pubblicato, senza riaddestrare il detector, eseguire dalla radice della repo (su `main` o `ricky`):
+La repo contiene il codice, il submodule fissato, lo split congelato, le configurazioni, le tabelle aggregate e diversi artefatti di audit. Per una verifica leggera del contenuto pubblicato, senza riaddestrare il detector, eseguire dalla radice della repo su `main`:
 
 ```bash
 python3 scripts/verify_published_results.py
-python3 tests/test_verify_published_results.py
-python3 tests/test_repository_layout.py
-python3 tests/test_e2_g5_preflight.py
-python3 tests/test_e2_g7_release_contract.py
+python3 -m pytest tests/ -q
 ```
 
 Un controllo dei risultati pubblicati completato correttamente stampa:
@@ -590,9 +587,9 @@ Il download predefinito salva i dati fuori dalla repo in `$HOME/mlsec-local/data
 
 **Non avviare una nuova campagna E1/E2 soltanto per controllare il repository.** Il training richiede i dati originali, l'ambiente compatibile e il rispetto dei protocolli congelati. I runner E2 includono inoltre blocchi di integrità e una distinta autorizzazione al test. Non modificare il protocollo congelato, non sovrascrivere output completati e non usare i risultati OOD per scegliere nuovi parametri.
 
-Per il preflight E4 è inoltre necessario rispettare il controllo del nome del branch storico descritto in A.2. Eseguire il preflight solo dopo aver predisposto dataset, manifest, ambiente e submodule; non usare un'esecuzione parziale come sostituto del controllo ufficiale 11/11. L'accesso al TEST deve restare bloccato fino al completamento di tutti i fit e al congelamento di artefatti, soglie e manifest.
-
 ## A.5 Comandi di riesecuzione e gate
+
+Per il preflight E4 è inoltre necessario rispettare il controllo del nome del branch storico descritto in A.2. Eseguire il preflight solo dopo aver predisposto dataset, manifest, ambiente e submodule; non usare un'esecuzione parziale come sostituto del controllo ufficiale 11/11. L'accesso al TEST deve restare bloccato fino al completamento di tutti i fit e al congelamento di artefatti, soglie e manifest.
 
 Dopo aver predisposto ambiente e `weights.npy`, la matrice di validation E1 può essere avviata con:
 
@@ -618,6 +615,11 @@ Il wrapper E1 test usa percorsi locali predefiniti per validation/test; richiede
 | E2 QA | `e2_g6_audit_validation_v2.py`, `e2_g7_audit_test.py` | Verificare gli output della validation e del test. |
 | E3 | `e3_matched_controls.py` | Calcolare i controlli appaiati. |
 | E3 confronto | `e3_compare_controls.py` | Confrontare i controlli tra piattaforme. |
+| E4 dataset | `e4/prepare_e4_dataset.py` | Preparare il pool E4 e lo split source-disjoint. |
+| E4 QIM/AWGN pilot | `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py` | Misurare embedding, recupero payload e risposta al rumore. |
+| E4 host accuracy | `e4/eval_qim_awgn_host_accuracy.py` | Misurare la funzione del modello host sotto embedding e AWGN. |
+| E4 detector training | `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py` | Addestrare i detector A/B/C secondo il protocollo congelato. |
+| E4 preflight | `e4/preflight_detector_training.py` | Verificare ambiente, hash, selezioni e isolamento del test set. |
 | Risultati | `verify_published_results.py` | Verificare le tabelle aggregate pubblicate. |
 
 I runner usano alcuni percorsi predefiniti sotto `$HOME/mlsec-local`. La matrice E1 validation consente override tramite `MODELXRAY_PYTHON`, `MODELXRAY_GHRP_DIR` ed `E1_V2_OUT_DIR`; il wrapper E1 test mantiene invece i percorsi validation/test sotto `$HOME/mlsec-local/runs/`. I wrapper E2 G6/G7 hanno a loro volta percorsi locali predefiniti. Non sono stati modificati perché legati alla provenienza del protocollo; per una riesecuzione conforme bisogna predisporre tali percorsi o seguire il loro `--help`/preflight, senza alterare i controlli di integrità.
@@ -691,7 +693,7 @@ Gli script diagnostici ad hoc, i riepiloghi di sviluppo duplicati e gli output e
 
 Le sigle G3, G4, G5, G6 e G7 sono etichette interne dei gate di sviluppo e di integrità E2; non indicano esperimenti scientifici aggiuntivi rispetto a E1, E2 ed E3. In breve: G3 identifica il pilot di utilità; G4 il protocollo congelato; G5 il runner e il preflight; G6 l'audit della validation; G7 l'autorizzazione e l'audit del test.
 
-I quattro file in `docs/` sono mantenuti perché i runner e i test verificano contenuto, percorso o hash di alcuni di essi. In particolare, `docs/E2_PROTOCOL_FROZEN.md` ha hash Git blob `696854c0669964bc92033034af90ec84443d20c3` ed è immutabile nell'ambito dei risultati pubblicati. I due file di poche righe `E2_G3_UTILITY_RESULTS.md` e `E2_PROTOCOL_FINAL_REVIEW.md` sono puntatori storici richiamati dal protocollo: non sono documentazione ridondante da eliminare.
+I quattro registri E2 alla radice di `docs/` (`E2_PROTOCOL_FROZEN.md`, `E2_G7_TEST_RELEASE_NOTICE.md`, `E2_G3_UTILITY_RESULTS.md` e `E2_PROTOCOL_FINAL_REVIEW.md`) sono mantenuti perché i runner e i test verificano contenuto, percorso o hash di alcuni di essi. In particolare, `docs/E2_PROTOCOL_FROZEN.md` ha hash Git blob `696854c0669964bc92033034af90ec84443d20c3` ed è immutabile nell'ambito dei risultati pubblicati. I file `E2_G3_UTILITY_RESULTS.md` e `E2_PROTOCOL_FINAL_REVIEW.md` sono puntatori storici richiamati dal protocollo: non sono documentazione ridondante da eliminare. Le specifiche tecniche E4 sono raccolte separatamente in `docs/e4/`.
 
 Il branch `main` raccoglie la documentazione descrittiva consolidata nel report e nel README; i risultati sperimentali e i file congelati restano invariati. La repository non contiene una workflow GitHub Actions attiva: la suite va eseguita manualmente con `python3 -m pytest tests/ -q`. I nomi di branch presenti nei file di configurazione E4 sono metadati storici delle esecuzioni, non riferimenti necessari per la consegna.
 
