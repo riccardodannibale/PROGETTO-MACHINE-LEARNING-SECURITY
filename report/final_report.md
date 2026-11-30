@@ -698,6 +698,7 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | Percorso | Contenuto e motivo per cui è mantenuto |
 |---|---|
 | `README.md` | Pagina iniziale con obiettivi, risultati chiave, limiti e verifica. |
+| `CITATION.cff` | Metadati machine-readable per citare il software. |
 | `LICENSE`, `.gitignore`, `.gitmodules` | Licenza del progetto, esclusioni dei file locali e configurazione del submodule. |
 | `configs/` | Dipendenze fissate per l'ambiente di riferimento Ubuntu/Python. |
 | `external/ModelXRay/` | Submodule upstream Model X-Ray fissato a un commit preciso. |
@@ -709,10 +710,11 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `results/e2_final/` | Tabelle E2, AUROC paired ID/OOD, statistiche cross-platform, manifest e grafici. |
 | `results/e3_final/` | Tabelle E3 per fit, controlli matched, riepiloghi e confronto piattaforme. |
 | `results/e4/` | Pilot QIM/AWGN, accuracy host, confronti piattaforma e configurazioni sanificate. |
+| `results/e4/heldout_test_v1/` | Riepiloghi aggregati versionati della valutazione TEST finale: detector, differenze appaiate B/C, decoder e funzione host. |
 | `results/figures/e1/` | Figure E1 selezionate. |
 | `report/final_report.md` | Sorgente Markdown canonico della relazione scientifica completa. |
 | `report/figures/` | Diagrammi di workflow e architettura del sistema. |
-| `docs/` | Registri E2 necessari ai controlli di integrità e specifiche tecniche E4. |
+| `docs/` | Registri E2 necessari ai controlli di integrità, specifiche tecniche E4 e checklist di consegna. |
 
 ## B.1 File di risultati da consultare
 
@@ -733,6 +735,11 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `results/e4/pilot_stratified_100_median_rms_ubuntu/` e `..._mac/` | Configurazioni e tabelle per-model/aggregate dei pilot QIM/AWGN e host accuracy. |
 | `results/e4/platform_comparison_ubuntu_vs_mac_metrics.csv` | Differenze quantitative tra i pilot su Ubuntu e Mac M4. |
 | `results/e4/platform_comparison_report.json` | Riepilogo del confronto tra piattaforme. |
+| `results/e4/heldout_test_v1/detector_centroid_fpr05_summary.csv` | Metriche aggregate centroid A/B/C sul TEST per eta, con IC bootstrap al 95%. |
+| `results/e4/heldout_test_v1/detector_paired_bc_auroc.csv` e `detector_paired_bc_auprc.csv` | Differenze appaiate C−B di AUROC e AUPRC, per metodo. |
+| `results/e4/heldout_test_v1/decoder_summary.csv` | BER, recupero esatto e distorsione del payload QIM sul TEST. |
+| `results/e4/heldout_test_v1/host_function_summary.csv` | Accuracy host e differenze paired stego/benign sotto AWGN. |
+| `docs/SUBMISSION_CHECKLIST.md` | Verifiche finali, esportazione PDF e distinzione tra file pubblicati e artefatti locali. |
 
 ## B.2 File di codice principali
 
