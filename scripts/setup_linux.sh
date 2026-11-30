@@ -67,15 +67,7 @@ echo "[5/5] Installing Model X-Ray..."
 # Verify dependencies
 "$UV" pip check --python "$VENV/bin/python"
 
-echo ""
-echo "===================================="
-echo "Setup completed successfully!"
-echo "===================================="
-echo ""
-echo "Python:"
-"$VENV/bin/python" --version
-echo ""
-echo "Model X-Ray environment: $VENV"
+echo "Installing GHRP..."
 
 
 echo "Installing GHRP..."
@@ -85,3 +77,16 @@ env SETUPTOOLS_SCM_PRETEND_VERSION_FOR_NEURIPS_2022_GENERATIVE_HYPER_REPRESENTAT
   --python "$VENV/bin/python" \
   --no-deps \
   -e "$PROJECT_ROOT/external/ModelXRay/external_code/ghrp/"
+
+# Final dependency check includes the GHRP package installed above.
+"$UV" pip check --python "$VENV/bin/python"
+
+echo ""
+echo "===================================="
+echo "Setup completed successfully!"
+echo "===================================="
+echo ""
+echo "Python:"
+"$VENV/bin/python" --version
+echo ""
+echo "Model X-Ray environment: $VENV"
