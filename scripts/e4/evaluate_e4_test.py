@@ -253,6 +253,59 @@ def _prepare_host_inputs(
     }
 
 
+def _verify_test_checkpoint_inventory(
+    *,
+    e4_data_dir: Path,
+    source_roots: dict[str, Path],
+    expected_test_count: int,
+) -> dict[str, Any]:
+    """Stat TEST source checkpoint paths only; do not read checkpoint contents."""
+    manifest_path = e4_data_dir / "e4_source_manifest.csv"
+    manifest = pd.read_csv(
+        manifest_path,
+        dtype={
+            "source_model_id": str,
+            "source_pool": str,
+            "checkpoint_relpath": str,
+            "split": str,
+        },
+    )
+    test_rows = manifest.loc[manifest["split"].astype(str) == "test"]
+    if len(test_rows) != expected_test_count:
+        raise ValueError(
+            f"Expected {expected_test_count} TEST source rows, found {len(test_rows)}"
+        )
+    verified = 0
+    by_pool: dict[str, int] = {}
+    for row in test_rows.itertuples(index=False):
+        pool = str(row.source_pool)
+        if pool not in source_roots:
+            raise ValueError(f"Unknown source pool in TEST manifest: {pool!r}")
+        model_rel = Path(str(row.source_model_id))
+        checkpoint_rel = Path(str(row.checkpoint_relpath))
+        for candidate in (model_rel, checkpoint_rel):
+            if candidate.is_absolute() or ".." in candidate.parts or not str(candidate):
+                raise RuntimeError(f"Unsafe TEST checkpoint path at source row {row.row_index}")
+        root = source_roots[pool]
+        model_dir = (root / model_rel).resolve(strict=True)
+        checkpoint_path = (root / checkpoint_rel).resolve(strict=True)
+        if not checkpoint_path.is_relative_to(model_dir):
+            raise RuntimeError(
+                f"TEST checkpoint path escapes source model directory at row {row.row_index}"
+            )
+        if not (model_dir / "params.json").is_file() or not checkpoint_path.is_file():
+            raise FileNotFoundError(
+                f"Missing TEST host checkpoint metadata or state_dict at source row {row.row_index}"
+            )
+        verified += 1
+        by_pool[pool] = by_pool.get(pool, 0) + 1
+    return {
+        "test_checkpoint_paths_verified": verified,
+        "test_checkpoint_paths_by_pool": by_pool,
+        "checkpoint_contents_read": False,
+    }
+
+
 def _train_only_rms_deciles(
     weights: np.ndarray,
     train_rows: np.ndarray,
@@ -1025,6 +1078,17 @@ def run(args: argparse.Namespace) -> None:
         image_seed=args.image_seed,
     )
 
+    host_path_audit = _verify_test_checkpoint_inventory(
+        e4_data_dir=data_dir,
+        source_roots={
+            "fixed_seed": host_inputs["fixed_source_root"],
+            "random_seed": host_inputs["random_source_root"],
+        },
+        expected_test_count=int(
+            verify_and_load_specs(manifest_dir).protocol["source_dataset"]["split_sizes"]["test"]
+        ),
+    )
+
     if args.dry_run:
         print("E4 TEST EVALUATION DRY-RUN OK")
         print(f"Preflight status: {preflight['status']}")
@@ -1036,7 +1100,9 @@ def run(args: argparse.Namespace) -> None:
         print(f"Source input kinds: fixed={host_inputs['fixed_source_kind']}, "
               f"random={host_inputs['random_source_kind']}")
         print(f"E1 parameter signature: {len(host_inputs['e1_parameter_signature'])} tensors")
-        print("No E4 TEST weight vectors were indexed or loaded.")
+        print(f"TEST source checkpoint files present: {host_path_audit['test_checkpoint_paths_verified']}")
+        print(f"TEST source paths by pool: {host_path_audit['test_checkpoint_paths_by_pool']}")
+        print("No E4 TEST weight vectors or checkpoint contents were read.")
         return
 
     # Create output and the write-once ledger before indexing a TEST vector.
@@ -1351,6 +1417,7 @@ def run(args: argparse.Namespace) -> None:
         "execution_addendum_sha256": sha256_file(manifest_dir / "e4_execution_addendum_v1.json"),
         "preflight_project_commit": preflight["project_commit_at_preflight"],
         "preflight_report": preflight,
+        "host_source_inventory": host_path_audit,
         "test_split": {
             "n_identities": int(len(test_metadata)),
             "source_pool_counts": {
