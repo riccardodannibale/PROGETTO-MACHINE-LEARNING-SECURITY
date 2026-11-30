@@ -138,7 +138,7 @@ The exact local commands are documented in Appendix A of the final report. Do no
 The Markdown report is the canonical editable source. With Pandoc, XeLaTeX and Inkscape installed, run:
 
 ```bash
-./scripts/export_report_pdf.sh
+bash scripts/export_report_pdf.sh
 ```
 
 By default, the generated PDF is written beside the repository, so compiled output does not pollute the Git history. Supply an explicit output path as the first argument to choose another destination.
