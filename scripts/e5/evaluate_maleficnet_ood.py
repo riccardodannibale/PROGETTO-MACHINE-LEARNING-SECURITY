@@ -58,6 +58,14 @@ def load_model_runs(root: Path, minimum_models: int) -> list[dict[str, Any]]:
             raise ValueError(f"{run_dir}: arbitrary payload input guard is absent")
         if config.get("extraction_byte_exact_match") is not True:
             raise ValueError(f"{run_dir}: original extractor did not recover payload byte-exactly")
+        if config.get("execution_class") != "protocol_candidate":
+            raise ValueError(f"{run_dir}: smoke/development run cannot be used for OOD evaluation")
+        if config.get("epochs_initial_training_and_finetuning") != 10:
+            raise ValueError(f"{run_dir}: expected 10 upstream epochs for initial training and fine-tuning")
+        if abs(float(config.get("gamma", -1.0)) - 0.0009) > 1e-12:
+            raise ValueError(f"{run_dir}: gamma differs from the frozen original-method setting")
+        if int(config.get("chunk_factor", -1)) != 6:
+            raise ValueError(f"{run_dir}: chunk_factor differs from the frozen original-method setting")
 
         benign_path = run_dir / "benign_detector_weights.npy"
         attacked_path = run_dir / "maleficnet_attacked_detector_weights.npy"
