@@ -186,11 +186,13 @@ def run(args: argparse.Namespace) -> Path:
     # The upstream package uses absolute imports rooted in this vendored folder.
     vendor_dir = upstream_root / "external_code" / "maleficnet"
     vendor_package_dir = vendor_dir / "maleficnet"
+    # Keep vendor_dir ahead of vendor_package_dir so Python resolves
+    # "maleficnet" as the package directory, not maleficnet/maleficnet.py.
+    # Append vendor_package_dir only to expose historical top-level imports
+    # such as "from models.densenet import ..." and "from logger.csv_logger import ...".
     sys.path.insert(0, str(upstream_root))
     sys.path.insert(0, str(vendor_dir))
-    # The vendored upstream package mixes package-qualified imports with
-    # historical top-level imports such as "from models.densenet import ...".
-    sys.path.insert(0, str(vendor_package_dir))
+    sys.path.append(str(vendor_package_dir))
 
     previous_cwd = Path.cwd()
     os.chdir(output)
