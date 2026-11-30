@@ -57,15 +57,15 @@ echo "[4/6] Installing dependencies..."
     --python "$VENV/bin/python" \
     -r "$PROJECT_ROOT/configs/modelxray-ubuntu24-py311.lock.txt"
 
-# 6. Install Model X-Ray package
+# 5. Install Model X-Ray package
 echo "[5/6] Installing Model X-Ray..."
 
 "$UV" pip install \
     --python "$VENV/bin/python" \
     -e "$PROJECT_ROOT/external/ModelXRay"
 
+# 6. Install GHRP package
 echo "[6/6] Installing GHRP..."
-
 
 env SETUPTOOLS_SCM_PRETEND_VERSION_FOR_NEURIPS_2022_GENERATIVE_HYPER_REPRESENTATIONS=0.0.0 \
   "$UV" pip install \
