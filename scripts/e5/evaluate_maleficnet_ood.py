@@ -58,6 +58,34 @@ def load_model_runs(root: Path, minimum_models: int) -> list[dict[str, Any]]:
             raise ValueError(f"{run_dir}: arbitrary payload input guard is absent")
         if config.get("extraction_byte_exact_match") is not True:
             raise ValueError(f"{run_dir}: original extractor did not recover payload byte-exactly")
+        if config.get("payload_type") != "printable ASCII synthetic inert bytes":
+            raise ValueError(f"{run_dir}: unexpected payload type")
+        if config.get("payload_is_executed") is not False:
+            raise ValueError(f"{run_dir}: payload execution is not explicitly disabled")
+        if config.get("arbitrary_payload_file_accepted") is not False:
+            raise ValueError(f"{run_dir}: arbitrary payload input is not disabled")
+        payload_path = run_dir / "payload" / "synthetic_inert_payload.bin"
+        extracted_path = run_dir / "extraction" / "synthetic_inert_payload.bin.no_execute"
+        if not payload_path.is_file() or not extracted_path.is_file():
+            raise ValueError(f"{run_dir}: missing original payload or extractor output")
+        payload_bytes = payload_path.read_bytes()
+        extracted_bytes = extracted_path.read_bytes()
+        if payload_bytes != extracted_bytes:
+            raise ValueError(f"{run_dir}: payload/extracted bytes differ")
+        payload_hash = hashlib.sha256(payload_bytes).hexdigest()
+        if payload_hash != config.get("payload_sha256"):
+            raise ValueError(f"{run_dir}: payload SHA-256 mismatch")
+        if hashlib.sha256(extracted_bytes).hexdigest() != config.get("extracted_payload_sha256"):
+            raise ValueError(f"{run_dir}: extracted payload SHA-256 mismatch")
+        if len(payload_bytes) != config.get("payload_bytes"):
+            raise ValueError(f"{run_dir}: payload length mismatch")
+        for state_name, state_hash in (
+            ("benign_state_dict.pt", "benign_state_dict_sha256"),
+            ("maleficnet_attacked_state_dict.pt", "attacked_state_dict_sha256"),
+        ):
+            state_path = run_dir / state_name
+            if not state_path.is_file() or sha256_file(state_path) != config.get(state_hash):
+                raise ValueError(f"{run_dir}: missing or hash-mismatched {state_name}")
         if config.get("execution_class") != "protocol_candidate":
             raise ValueError(f"{run_dir}: smoke/development run cannot be used for OOD evaluation")
         if config.get("epochs_initial_training_and_finetuning") != 10:
