@@ -4,7 +4,8 @@ import unittest
 
 from scripts.e5.run_original_maleficnet import (
     EXPECTED_UPSTREAM_COMMIT,
-    flatten_maleficnet_weights,
+    flatten_detector_weights,
+    flatten_injector_weights,
     synthetic_inert_payload,
 )
 
@@ -34,11 +35,12 @@ class OriginalMaleficNetRunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             synthetic_inert_payload(seed=True, n_bytes=64)
 
-    def test_original_weight_flatten_order_and_layout(self):
+    def test_injector_and_detector_vector_orders_are_distinct_and_exact(self):
         class FakeTensor:
-            def __init__(self, value):
+            def __init__(self, value, dtype="torch.float32"):
                 import numpy as np
                 self.value = np.asarray(value, dtype=np.float32)
+                self.dtype = dtype
 
             def detach(self):
                 return self
@@ -54,14 +56,21 @@ class OriginalMaleficNetRunnerTests(unittest.TestCase):
 
         state = {
             "conv.weight": FakeTensor([[1.0, 2.0], [3.0, 4.0]]),
-            "conv.bias": FakeTensor([1.0]),
+            "conv.bias": FakeTensor([10.0]),
             "head.weight": FakeTensor([[5.0, 6.0]]),
+            "counter": FakeTensor([7.0], dtype="torch.int64"),
         }
-        vector, layout = flatten_maleficnet_weights(state)
-        self.assertEqual(vector.tolist(), [1.0, 2.0, 3.0, 4.0])
-        self.assertEqual(layout[0]["name"], "conv.weight")
-        self.assertEqual(layout[0]["start"], 0)
-        self.assertEqual(layout[0]["stop"], 4)
+        injector_vector, injector_layout = flatten_injector_weights(state)
+        detector_vector, detector_layout = flatten_detector_weights(state)
+        # Upstream injector selects weight keys and drops the final one.
+        self.assertEqual(injector_vector.tolist(), [1.0, 2.0, 3.0, 4.0])
+        self.assertEqual([x["name"] for x in injector_layout], ["conv.weight"])
+        # Model X-Ray's extract_weights_pytorch includes all float32 state values.
+        self.assertEqual(detector_vector.tolist(), [1.0, 2.0, 3.0, 4.0, 10.0, 5.0, 6.0])
+        self.assertEqual(
+            [x["name"] for x in detector_layout],
+            ["conv.weight", "conv.bias", "head.weight"],
+        )
 
     def test_expected_submodule_commit_is_pinned(self):
         self.assertEqual(len(EXPECTED_UPSTREAM_COMMIT), 40)
