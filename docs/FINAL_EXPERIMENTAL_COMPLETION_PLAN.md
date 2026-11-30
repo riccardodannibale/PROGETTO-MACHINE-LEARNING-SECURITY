@@ -38,7 +38,7 @@ Manifest sorgente e split; config JSON; payload sintetico e SHA-256; log origina
 
 Mantenere `scalar-dithered-qim-v1` come baseline: QIM scalare dithered con coordinate pseudocasuali e step globale. Non rinominarlo come algoritmo originale del progetto.
 
-### Variante da prototipare: Layer-Pair Moment-Preserving QIM (LPMP-QIM)
+### Variante esplorativa 1: Layer-Pair Moment-Preserving QIM (LPMP-QIM)
 
 Obiettivo: incorporare bit nei contrasti tra coppie di pesi dello stesso layer, conservando esattamente la somma di ogni coppia e quindi la media del layer rispetto a tali coppie.
 
@@ -51,6 +51,12 @@ Per una coppia selezionata ((w_i,w_j)), porre:
 Così (w_i'+w_j'=w_i+w_j) per ogni coppia. Il decoder recupera il bit dal contrasto ricevuto, usando gli stessi indici, dithers e parametri. Ogni bit avrà repliche distribuite tra layer; la decisione sarà preregistrata (maggioranza o decoder codificato) e non selezionata sul TEST.
 
 La variante è una proposta di ricerca, non una novità mondiale già dimostrata. Prima di attribuirle originalità occorre confrontarla con QIM classico, QIM per watermarking DNN, sparse-QIM su pesi/bias e metodi che preservano statistiche o usano differenze tra coefficienti.
+
+LPMP-QIM è conservata come candidato/baseline esplorativa, non come claim di novità: la letteratura 2026 include già *Secure Difference Contraction Watermarking for Static Deep Neural Networks* (Lyu et al., DOI 10.1109/TDSC.2026.3681296), che usa quantizzazione unidimensionale con dither sui pesi delle DNN. Prima di attribuire originalità al pair-contrast QIM bisogna confrontare in dettaglio quel metodo e il reversible QIM del 2023.
+
+### Variante esplorativa 2: Layer-balanced Energy-Preserving Angular QIM (LEPA-QIM)
+
+È stato aggiunto `scripts/e5/lepa_qim.py`. Il bit è codificato nell'angolo di coppie di pesi dello stesso layer; il raggio della coppia resta invariato, quindi la norma L2 del layer resta invariata in aritmetica reale. Il confronto deve includere QIM scalare, LPMP-QIM e LEPA-QIM a capacità e distorsione appaiate. Anche LEPA-QIM è un candidato: il fatto che usi un quantizzatore angolare non prova la novità mondiale, e va confrontato con la letteratura su lattice/angle QIM oltre che con i metodi QIM per DNN.
 
 ### Calibrazione senza leakage
 
