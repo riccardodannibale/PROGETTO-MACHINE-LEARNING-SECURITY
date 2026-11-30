@@ -12,5 +12,5 @@
     "qim_awgn_pilot_config.json": 4,
     "host_accuracy_config.json": 2
   },
-  "status": "paired CSV comparison completed; inspect all differences"
+  "status": "Reviewed: QIM bit-error metrics match across Mac M4 and Ubuntu; host-accuracy metrics are numerically close (maximum per-example absolute difference 2.354e-5)."
 }
