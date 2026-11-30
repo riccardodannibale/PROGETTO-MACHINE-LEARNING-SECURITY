@@ -17,12 +17,12 @@
 | decoder_summary.csv | BER, recupero esatto e distorsione relativa L2 del payload QIM. |
 | host_function_summary.csv | Accuracy host benign/stego e differenza appaiata sotto AWGN. |
 
-Le AUROC/AUPRC aggregate dei detector sono medie aritmetiche dei dieci fit; i conteggi a soglia sono medie dei voti binari dei singoli fit con soglia congelata sulla validation. I delta di accuracy nel CSV host sono frazioni di accuracy: moltiplicare per 100 per ottenere punti percentuali. I CSV qui pubblicati sono riepiloghi per consegna, non sostituiscono gli output completi per checkpoint.
+Le AUROC/AUPRC aggregate dei detector sono medie aritmetiche dei dieci fit; i conteggi a soglia sono medie dei voti binari dei singoli fit con soglia congelata sulla validation. I delta di accuracy nel CSV host sono frazioni di accuracy: moltiplicare per 100 per ottenere punti percentuali. I CSV qui pubblicati sono riepiloghi per consegna, non sostituiscono gli output completi per checkpoint. In particolare, non sono pubblicati i risultati assoluti completi 1-NN né tutti i confronti a soglia B/C; i due CSV paired disponibili coprono le differenze AUROC e AUPRC (10 righe ciascuno). `test_access_ledger.json`, `test_evaluation_config.json`, i punteggi per checkpoint e i bundle dei detector restano nell'archivio locale: la repository non consente quindi una verifica indipendente dell'intera sequenza di accesso al TEST.
 
 ## Interpretazione
 
 - Le AUROC centroid dei tre detector sono prossime a 0.50 in tutte le condizioni; gli intervalli al 95% includono 0.50.
-- Non emerge un vantaggio sistematico del detector C noise-aware rispetto al detector B clean.
+- Le differenze paired C−B di AUROC/AUPRC pubblicate non sono distinguibili da zero; tuttavia B è già al livello del caso sulla validation pulita e manca un controllo positivo. Il risultato è inconclusivo per la remediation: non dimostra né un miglioramento né l'inefficacia generale del noise-aware training.
 - Il decoder recupera tutti i payload per eta 0 e 0.005; il recupero esatto scende al 52.02% per eta 0.01 e a 0% per eta 0.02.
 - La differenza di accuracy host tra stego+AWGN e benign+la stessa realizzazione AWGN è molto piccola nel campione valutato. L'accuracy assoluta media resta intorno al 21.3%.
 
