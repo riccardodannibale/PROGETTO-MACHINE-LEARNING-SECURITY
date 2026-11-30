@@ -378,8 +378,12 @@ def run_preflight(
 
     if str(a_run_config.get("project_commit")) == "unknown" or str(bc_run_config.get("project_commit")) == "unknown":
         raise ValueError("Training run configuration is missing a reproducible project commit")
-    if str(a_run_config.get("project_commit")) != str(a_run_config.get("project_commit")):
-        raise ValueError("Unreachable project commit consistency check")
+    actual_upstream = git_value("-C", "external/ModelXRay", "rev-parse", "HEAD")
+    expected_upstream = str(specs.protocol["upstream"]["commit"])
+    if actual_upstream != expected_upstream:
+        raise ValueError(
+            f"Current ModelXRay submodule commit mismatch: {actual_upstream} != {expected_upstream}"
+        )
 
     package_names = ("numpy", "pandas", "scikit-learn", "tensorflow", "torch")
     versions = {}
