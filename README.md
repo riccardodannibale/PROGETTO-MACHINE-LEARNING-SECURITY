@@ -14,7 +14,7 @@ The host CNN, the payload embedded in its weights, and the Model X-Ray detector 
 | Controlled study of Model X-Ray on X-LSB | E1 | Frozen split; ten-fit results on Ubuntu and Mac M4 | Completed under the project protocol; not a bit-for-bit reproduction of the paper |
 | Test generalization to a second embedding family | E2, with retrospective controls in E3 | Paired ID/OOD metrics and matched-control tables | Completed for the project's synthetic spread-spectrum encoder |
 | Evaluate micro-perturbations | E4 QIM pilot | 100-model QIM pilot; mean relative L2 change 0.468% at gamma=0.05 | Pilot completed |
-| Evaluate AWGN effects on host model and detector | E4 | Decoder and host-accuracy pilots; 30 detector fits; validation; held-out preflight and test evaluator | Training/validation completed; held-out E4 TEST evaluation remains outstanding |
+| Evaluate AWGN effects on host model and detector | E4 | 30 fits evaluated on 769 held-out identities; detector, decoder and host-function summaries | Held-out TEST completed; A/B/C remain near chance on the tested QIM embedding |
 
 ## Main findings
 
@@ -71,7 +71,7 @@ The official E4 training artifacts contain 30 fits (10 each for A, B and C). The
 
 At eta=0.005, B and C remain near chance on E4 validation (centroid AUROC 0.4998 ± 0.0018 and 0.4996 ± 0.0037 respectively). These results do not show a validation advantage for noise-aware training. Detector A uses the E1 validation split, so it is not a paired comparison with B/C.
 
-**The held-out E4 TEST split has not been opened or evaluated.** The dedicated preflight passed on 30 November 2026: all 30 fits, artifact hashes, validation thresholds and paired B/C support selections were verified, with zero TEST rows indexed. A final evaluator is implemented and documented, but its local dry-run and held-out execution remain pending. No final E4 test AUROC, test confidence interval, or confirmatory robustness claim is reported. The full 30 detector bundles remain in local run directories and are not committed; the repository contains the protocol, code, frozen manifests, pilot tables and validation-status documentation. The preflight and final evaluator procedure is documented in [E4 TEST evaluation](docs/e4/E4_TEST_EVALUATION.md).
+**The held-out E4 TEST evaluation was completed on 30 November 2026.** The updated test suite passed (48 tests; 63 deprecation warnings), the dry-run verified all 30 fits and all 769 TEST source paths without reading TEST vectors, and the final evaluator completed the five frozen AWGN conditions with validation thresholds unchanged. Centroid AUROC for A/B/C stays between 0.498985 and 0.501843 across eta; all AUROC confidence intervals include 0.50. The paired B/C AUROC and AUPRC differences do not show a systematic noise-aware advantage. QIM exact recovery falls from 100% at eta=0 and 0.005 to 52.02% at eta=0.01 and 0% at eta=0.02. Host-accuracy differences between paired stego and benign checkpoints remain very small on the 256-image audit sample, although absolute mean accuracy is about 21.3%. The complete CSV outputs and 30 detector bundles remain in local run directories and are not committed. The procedure and complete interpretation are documented in [E4 TEST evaluation](docs/e4/E4_TEST_EVALUATION.md) and the [Italian final report](report/final_report.md).
 
 ## Scientific scope and limitations
 
@@ -81,7 +81,7 @@ At eta=0.005, B and C remain near chance on E4 validation (centroid AUROC 0.4998
 - X-LSB X=23 and spread alpha=0.16/0.24 are not perfectly matched for payload capacity or relative perturbation.
 - The E3 matched-control analysis is retrospective and does not create a new blind holdout.
 - The QIM/AWGN host-accuracy results are a pilot on 100 selected training models and 256 images per model. They do not prove general preservation of utility on other models or tasks.
-- E4 detector results are validation diagnostics only. The reserved E4 TEST evaluation is still pending.
+- E4 TEST is complete for the frozen QIM/AWGN protocol, but the tested detectors remain at chance; conclusions are limited to this checkpoint collection, payload and noise grid.
 
 The complete methodology, figures, detailed results, limitations, chronology and reproduction notes are in the [Italian final report](report/final_report.md).
 
@@ -97,7 +97,7 @@ python3 scripts/verify_published_results.py
 python3 -m pytest tests/ -q
 ```
 
-The published-results verifier checks aggregate E2/E3 tables; it does not retrain models or reconstruct every metric from raw predictions. A local run on 30 November 2026 reported 36 passed tests and 63 deprecation warnings before the final test-evaluator tests were added. Re-run the checks after pulling the current revision. There is no active GitHub Actions workflow; checks are run manually.
+The published-results verifier checks aggregate E2/E3 tables; it does not retrain models or reconstruct every metric from raw predictions. A local run on 30 November 2026 reported 48 passed tests and 63 deprecation warnings on the revision used for the held-out E4 evaluation. Re-run the checks after pulling the current revision. There is no active GitHub Actions workflow; checks are run manually.
 
 ## Reproduction data and integrity
 
