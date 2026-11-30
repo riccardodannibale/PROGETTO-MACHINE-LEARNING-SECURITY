@@ -39,8 +39,8 @@ def synthetic_inert_payload(*, seed: int, n_bytes: int = 256) -> bytes:
     """Create ASCII-only inert bytes; no executable code or arbitrary input."""
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be a non-negative integer")
-    if n_bytes < 64 or n_bytes > 4096:
-        raise ValueError("n_bytes must be between 64 and 4096")
+    if n_bytes < 128 or n_bytes > 4096:
+        raise ValueError("n_bytes must be between 128 and 4096")
     prefix = (
         "MLS COURSE TEST PAYLOAD | INERT SYNTHETIC DATA | NOT EXECUTABLE | "
         f"FORMAT V1 | SEED {seed} | "
