@@ -8,7 +8,7 @@
 
 # Come leggere questa relazione
 
-**Versione di consegna:** branch remoto `main`. Il repository contiene il codice, i protocolli congelati, i risultati pubblicati E1-E3 e gli artefatti di pilot/training E4 descritti in questa relazione. I modelli esportati dei 30 fit E4 e i dataset sorgente restano in archivi locali e non sono inclusi nel repository, in coerenza con il protocollo di riproducibilità.
+**Versione di consegna:** branch remoto `main`. Il repository contiene il codice, i protocolli congelati, i risultati pubblicati E1-E3 e la sintesi dei risultati held-out E4. I modelli esportati dei 30 fit E4, i dataset sorgente e i CSV completi della valutazione TEST restano in archivi locali e non sono inclusi nel repository, in coerenza con il protocollo di riproducibilità.
 
 Alcuni runner storici E1/E2 conservano un controllo sul nome del branch `ricky` e sul commit `3ef84f73d994fc447b12bb99f265c203548480e4`. Il commit è antenato di `main`; per una riproduzione locale che richieda quel nome si può creare un branch temporaneo dal commit indicato (Appendice A.2). Il branch temporaneo non deve essere pubblicato: `main` resta l'unico branch di consegna.
 
@@ -24,15 +24,15 @@ Il progetto affronta quattro domande collegate, mantenendo distinti il comportam
 | Replica controllata del detector Model X-Ray su X-LSB | E1 | AUROC centroid circa 0,90 per X=23; valori vicini al caso per X=1, 8 e 16 | Completato sul protocollo adottato; non è una replica bit-per-bit del paper |
 | Generalizzazione a un secondo embedding spread-spectrum | E2, con controlli E3 | AUROC OOD circa 0,47–0,49 e forte calo della TPR sui modificati | Completato per l'encoder sintetico specifico del progetto |
 | Valutazione di micro-perturbazioni sui pesi | Pilot E4 QIM | A gamma=0,05, norma L2 relativa media 0,468% su 100 modelli | Pilot completato |
-| Risposta a un canale AWGN del modello host e del detector | Pilot, training e validation E4 | Il BER QIM cresce con eta; l'accuracy host resta quasi invariata nel pilot; B/C sono vicini al caso in validation | Training/validation completati; TEST E4 non eseguito |
+| Risposta a un canale AWGN del modello host e del detector | Protocollo, training, validation e TEST E4 | I 30 fit sono stati valutati su 769 identità TEST; i detector A/B/C restano a AUROC circa 0,50, il BER QIM cresce da 0% a 44,12% e l'accuracy host cambia di pochi centesimi di punto percentuale | TEST E4 completato il 30 novembre 2026; detector senza capacità discriminativa utile sul QIM testato |
 
-**Conclusione complessiva:** E1–E3 costituiscono la valutazione testata principale; E4 dimostra una pipeline QIM/AWGN implementata e addestrata, ma non una valutazione confermativa sul test set. Le metriche E4 riportate in questa relazione sono pilot e validation, mai risultati di TEST.
+**Conclusione complessiva:** E1–E3 costituiscono la valutazione principale del trasferimento X-LSB/spread-spectrum. L'estensione E4 è stata completata anche sul TEST held-out. Il risultato è negativo per il detector: A, B e C non distinguono in modo utile i pesi QIM benigni da quelli stego; il training noise-aware non offre un vantaggio sistematico. Il decoder recupera il payload con rumore nullo o lieve, ma degrada nettamente a eta=0,01 e non recupera alcun messaggio esattamente a eta=0,02. L'accuracy host resta quasi invariata rispetto al corrispondente modello benigno nel campione valutato, pur partendo da un livello assoluto modesto.
 
 La repository contiene anche alcuni **documenti di protocollo storici e immutabili** relativi all'esperimento E2. Non sono manuali aggiuntivi: sono registri di integrità e autorizzazione che il codice sperimentale controlla tramite hash e percorso. Per questo motivo vengono conservati separatamente e non riscritti dentro questa relazione.
 
 ## Workflow generale e perimetro della relazione
 
-La figura rappresenta il perimetro originario del progetto: FASE 1 (E1-E3) e FASE 2 pianificata. In seguito è stata realizzata l'estensione E4 QIM/AWGN: protocollo, pilot, training dei detector A/B/C e analisi di validation. La valutazione finale sul test set E4 non è stata eseguita; lo stato aggiornato è documentato nella sezione 11.
+La figura rappresenta il perimetro originario del progetto: FASE 1 (E1-E3) e FASE 2 pianificata. In seguito è stata realizzata l'estensione E4 QIM/AWGN: protocollo, pilot, training dei detector A/B/C, validation e valutazione held-out finale. I risultati TEST e i relativi limiti sono documentati nella sezione 11.
 
 ![Workflow originario di Beyond the X-Ray: FASE 1 E1-E3 e FASE 2 pianificata prima dell'estensione E4](figures/workflow_phase1.svg)
 
@@ -54,7 +54,7 @@ Il risultato principale è netto nelle condizioni testate: il rilevatore ottiene
 
 La conclusione è circoscritta. Non dimostra che tutti i metodi spread-spectrum siano invisibili, né che il software originale MaleficNet sia stato replicato. Il metodo spread-spectrum utilizzato qui è un prototipo didattico con payload sintetico e inerte.
 
-Dopo E1-E3 è stata sviluppata l'estensione **E4 — QIM/AWGN**, dedicata alla robustezza del detector a un canale rumoroso e al confronto tra training QIM clean e noise-aware. E4 ha un protocollo congelato e 30 fit addestrati; i risultati disponibili in questa consegna sono risultati di pilot e validation, non una valutazione finale sul test set. La distinzione è mantenuta nella sezione 11.
+Dopo E1-E3 è stata sviluppata l'estensione **E4 — QIM/AWGN**, dedicata alla robustezza del detector a un canale rumoroso e al confronto tra training QIM clean e noise-aware. E4 comprende un protocollo congelato, 30 fit addestrati e una valutazione finale su 769 identità TEST. Il TEST mostra che i detector restano al livello del caso sul QIM adottato, mentre il decoder perde affidabilità all'aumentare del rumore. I risultati completi e i limiti sono discussi nella sezione 11.
 
 # 2. Concetti teorici fondamentali
 
@@ -414,7 +414,7 @@ La FASE 1 è composta da tre esperimenti conclusi:
 2. **E2 — Generalizzazione OOD:** valutazione dello stesso detector su SPREAD_v0, mai presentato durante il training.
 3. **E3 — Experimental controls:** controlli retrospettivi sui risultati E2, senza nuovo training e senza un nuovo test set indipendente.
 
-I risultati, le figure e le limitazioni di E1-E3 costituiscono il nucleo della valutazione scientifica principale. L'estensione E4 è stata successivamente implementata e addestrata, ma la relativa valutazione finale sul test set resta non eseguita e non viene presentata come risultato confermativo.
+I risultati, le figure e le limitazioni di E1-E3 costituiscono il nucleo della valutazione sul trasferimento tra famiglie di embedding. L'estensione E4 è stata implementata, addestrata e valutata sul TEST held-out congelato. La valutazione non supporta l'efficacia del detector sul QIM testato: le AUROC sono prossime a 0,50. Questo esito negativo è riportato separatamente dai risultati di decoder e funzione host.
 
 # 11. Estensione FASE 2 — E4 QIM/AWGN: stato al 30 novembre 2026
 
@@ -436,7 +436,7 @@ B e C condividono, per ogni ripetizione, le stesse identità di supporto e lo st
 
 Il dry-run del generatore ha caricato soltanto TRAIN e VALIDATION (3.583 e 767 identità) e ha escluso 769 identità TEST; il controllo ha confermato che l'accesso ai vettori TEST era bloccato. Il preflight ufficiale ha superato tutti gli 11 controlli: branch e working tree, versioni Python e pacchetti, ambiente Ubuntu 24.04 x86_64 CPU-only, submodule Model X-Ray fissato, hash E1/E4, 30 selezioni di supporto e isolamento del test set.
 
-Sono stati eseguiti ed esportati **30 fit ufficiali**: 10 per A, 10 per B e 10 per C. L'audit strutturale locale ha verificato la presenza dei file obbligatori per tutti i 30 fit; i riepiloghi contengono 20 righe per A e 160 righe per B/C (metodi, livelli di validation e target FPR). La suite automatica eseguita nell'ambiente E4 ha riportato 28 test superati e 6 subtest superati; sono stati registrati 63 warning di deprecazione, senza test falliti.
+Sono stati eseguiti ed esportati **30 fit ufficiali**: 10 per A, 10 per B e 10 per C. L'audit strutturale locale ha verificato la presenza dei file obbligatori per tutti i 30 fit; i riepiloghi contengono 20 righe per A e 160 righe per B/C (metodi, livelli di validation e target FPR). Prima della valutazione held-out, la suite aggiornata `python -m pytest tests/ -q` ha riportato **48 test superati** in 29,27 secondi e 63 warning di deprecazione, senza test falliti. Il dry-run del valutatore è terminato con `E4 TEST EVALUATION DRY-RUN OK`: ha verificato 30 fit, il campionamento congelato di 256 immagini STL-10 validation e la presenza dei 769 percorsi TEST (385 fixed-seed e 384 random-seed), senza leggere vettori TEST o contenuti dei checkpoint.
 
 Gli artefatti completi dei fit sono conservati localmente in `$HOME/mlsec-local/runs/e4/detector_a_xlsb_x23_v1/` e `$HOME/mlsec-local/runs/e4/detectors_bc_qim_v1/`. I modelli esportati e i dataset sorgente non sono committati nel repository: il protocollo vieta di pubblicare i checkpoint sorgente e gli artefatti locali di grandi dimensioni. Il repository pubblica codice, specifiche, manifest, protocolli e risultati di pilot.
 
@@ -472,17 +472,71 @@ La variazione di accuracy host è contenuta in questo pilot: il valore assoluto 
 
 Il decoder mostra invece una degradazione progressiva: il recupero resta perfetto fino a eta=0,005, scende a un recupero esatto del 54% a eta=0,01 e si avvicina al caso a eta=0,02–0,05. I riepiloghi QIM bit-error dei 100 modelli sono concordi tra Ubuntu e Mac M4; il confronto host-accuracy mostra differenze numeriche molto piccole, compatibili con le differenze floating-point tra piattaforme. Il livello eta=0,05 appartiene soltanto alla griglia esplorativa del pilot su TRAIN e non è una condizione di valutazione del test set E4 congelato.
 
-Queste misure descrivono il **decoder del payload** e la **funzione host**; non sono metriche del detector Model X-Ray. La risposta del detector è misurata separatamente nella validation B/C della sezione 11.3: le AUROC restano vicine a 0,50, senza un vantaggio osservato del training noise-aware rispetto al training clean. Il test E4 riservato non è stato aperto.
+Queste misure descrivono il **decoder del payload** e la **funzione host**; non sono metriche del detector Model X-Ray. La risposta del detector è misurata separatamente nella validation B/C della sezione 11.3 e, dopo il completamento del protocollo, sul TEST held-out nella sezione 11.5. Anche sul TEST le AUROC restano vicine a 0,50 e non emerge un vantaggio sistematico del training noise-aware rispetto al training clean.
 
-## 11.5 Test set e limiti della consegna E4
+## 11.5 Valutazione TEST held-out: risultati e limiti
 
-**Il test set E4 non è stato aperto né valutato.** Non sono disponibili in questa consegna predizioni E4 TEST, metriche finali, intervalli di confidenza bootstrap sul test, né audit conclusivi del decoder e della funzione host riferiti al test. Il pilot di host accuracy e il pilot QIM/AWGN sono analisi distinte e non sostituiscono la valutazione del detector sul test set.
+**La valutazione finale E4 TEST è stata completata il 30 novembre 2026.** Il runner ha ripetuto preflight e controlli sugli input, ha aperto lo split TEST congelato e ha terminato con `E4 HELD-OUT TEST EVALUATION COMPLETED`. Sono state valutate 769 identità sorgente, cinque livelli AWGN (`eta = 0; 0,005; 0,0075; 0,01; 0,02`) e tutti i 30 fit (10 ciascuno per A, B e C). L'audit della funzione host è stato completato su tutti i 769 checkpoint. Le soglie specifiche di ciascun fit sono rimaste quelle calibrate sulla validation: non è stata eseguita alcuna ricalibrazione sul TEST.
 
-Il preflight dedicato alla valutazione held-out è stato eseguito il 30 novembre 2026: **la suite in quella revisione ha riportato 36 test superati**; hash dei manifest e di weights.npy verificati; 10 fit per ciascun detector A/B/C e relativi artefatti/soglie controllati; support set B/C appaiati verificati. I test unitari aggiunti insieme al nuovo evaluator richiedono un'ulteriore esecuzione sulla revisione corrente. Il report registra 3.583 righe TRAIN, 767 VALIDATION e 769 TEST, con `rows_indexed = 0` e `test_weight_vectors_loaded = 0`. L'esito è `ready_for_held_out_test_evaluation`: questo è un controllo di integrità e autorizzazione, non un risultato sperimentale sul test.
+La suite automatica aggiornata ha riportato 48 test superati e 63 warning di deprecazione. Il bootstrap ha usato 10.000 repliche, seed 20261129 e ricampionamento appaiato per identità sorgente, con stratificazione `source_pool × RMS decile` definita usando TRAIN. I risultati completi sono stati salvati localmente in `$HOME/mlsec-local/runs/e4/e4_heldout_test_v1/`; i CSV e gli artefatti dei 30 modelli non sono inclusi nel repository. Le tabelle seguenti riportano i riepiloghi aggregati prodotti dal runner.
 
-È stato inoltre implementato il runner `scripts/e4/evaluate_e4_test.py`, documentato in `docs/e4/E4_TEST_EVALUATION.md`. Il runner ripete il preflight, applica le soglie di validation senza ricalibrarle, prepara le condizioni QIM/AWGN congelate e produce metriche detector, bootstrap appaiato B/C, risultati decoder e audit della funzione host. **Il runner non è ancora stato eseguito sul test set**: sono ancora necessari il dry-run con i due percorsi locali di estrazione SmallZooCNN e l'esecuzione held-out.
+### 11.5.1 Detector: prestazioni sul QIM TEST
 
-Di conseguenza, E4 documenta il protocollo congelato, la pipeline implementata, i pilot, il preflight superato, i 30 training e i risultati di validation. Non documenta ancora la valutazione confermativa richiesta dal protocollo sul test set. La FASE 2 è quindi **parzialmente realizzata**: la fase di training è conclusa e il test evaluator è implementato, mentre la valutazione finale E4 resta da completare. Nessuna conclusione sulla prestazione finale di A/B/C sul test deve essere dedotta dalle sole metriche di validation.
+AUROC centroid media sui dieci fit per detector:
+
+| eta AWGN | Detector A | Detector B | Detector C |
+|---:|---:|---:|---:|
+| 0 | 0,499626 | 0,499327 | 0,499685 |
+| 0,005 | 0,499988 | 0,500667 | 0,499899 |
+| 0,0075 | 0,499412 | 0,499633 | 0,501843 |
+| 0,01 | 0,500092 | 0,501571 | 0,498985 |
+| 0,02 | 0,500458 | 0,500721 | 0,500604 |
+
+Tutti gli intervalli bootstrap al 95% delle AUROC aggregate includono 0,50. Anche il metodo secondario 1-NN resta al livello del caso: le AUROC sono comprese tra 0,497985 e 0,502197. Le AUPRC aggregate sono comprese tra 0,500369 e 0,503342. Alle soglie congelate corrispondenti a FPR target del 5%, la TPR è compresa soltanto tra circa 3,68% e 6,70%, con FNR superiore al 93%.
+
+Questi numeri non indicano una capacità discriminativa utile per identificare l'embedding QIM nel test considerato. Il risultato è coerente con la validation B/C, ma ora è confermato da una valutazione held-out secondo il protocollo congelato. Il detector A è un baseline trasferito da X-LSB; B è addestrato su QIM clean e C su QIM noise-aware: nessuno dei tre mostra un AUROC superiore al caso in modo supportato dagli intervalli di confidenza.
+
+### 11.5.2 Confronto appaiato tra training QIM clean e noise-aware
+
+Il file `detector_paired_BC_differences.csv` riporta 120 confronti appaiati C−B (metodo, eta, target FPR e metrica). Per tutte le differenze AUROC e AUPRC, gli intervalli bootstrap al 95% includono zero. Alcune metriche a soglia mostrano differenze piccole in singole condizioni, ma il segno e l'entità cambiano al variare di eta e del metodo; non emerge un vantaggio coerente e generalizzabile del training noise-aware. In particolare, non si può concludere che C risolva la mancata discriminazione del detector sul QIM TEST.
+
+### 11.5.3 Decoder: recupero del payload sotto AWGN
+
+| eta AWGN | BER medio (IC 95%) | Recupero esatto (IC 95%) |
+|---:|---:|---:|
+| 0 | 0,000% (0–0) | 100,00% (100–100) |
+| 0,005 | 0,000% (0–0) | 100,00% (100–100) |
+| 0,0075 | 0,268% (0,179–0,366) | 95,84% (94,41–97,14) |
+| 0,01 | 3,909% (3,584–4,243) | 52,02% (48,50–55,53) |
+| 0,02 | 44,124% (43,222–45,018) | 0,00% (0–0) |
+
+Il recupero è perfetto con eta=0 e 0,005; resta elevato a 0,0075; si riduce a circa metà dei checkpoint a 0,01 e scompare a 0,02. Il BER del 44,12% a eta=0,02 è vicino al 50% atteso da una ricostruzione quasi casuale di bit binari. La perturbazione stego pulita misurata sul TEST ha norma L2 relativa media pari a **0,005756 (0,576%)**, con IC 95% 0,478–0,680%.
+
+Il risultato quantifica la robustezza del **decoder**, non quella del detector: un payload recuperabile non implica che Model X-Ray sappia rilevare il modello che lo contiene.
+
+### 11.5.4 Funzione dei modelli host
+
+Sul campione deterministico di 256 immagini STL-10 validation, l'accuracy media è 21,2588% per i checkpoint benigni e 21,2786% per quelli stego in assenza di rumore. La differenza appaiata stego−benigno è **+0,0198 punti percentuali**, con IC 95% da −0,0020 a +0,0417 punti percentuali.
+
+| eta AWGN | Delta accuracy stego+AWGN vs benign+stesso AWGN (punti percentuali) | IC 95% |
+|---:|---:|---:|
+| 0 | +0,0198 | −0,0020–+0,0417 |
+| 0,005 | +0,0234 | −0,0005–+0,0477 |
+| 0,0075 | +0,0335 | +0,0081–+0,0594 |
+| 0,01 | +0,0117 | −0,0147–+0,0391 |
+| 0,02 | +0,0152 | −0,0107–+0,0437 |
+
+Le differenze sono molto piccole e non indicano una perdita di accuracy host attribuibile all'embedding nelle condizioni misurate. Tuttavia, l'accuracy assoluta media è modesta (circa 21,3%): il risultato supporta soltanto una conclusione relativa sui 769 checkpoint e sulle 256 immagini usate nell'audit, non una garanzia generale di utilità su altri modelli, dataset o task.
+
+### 11.5.5 Conclusione e limiti
+
+E4 TEST porta a tre conclusioni separate:
+
+1. **Rilevamento:** A, B e C non distinguono in modo utile i pesi QIM benigni da quelli stego; AUROC e AUPRC restano vicine al caso. Il training noise-aware non mostra un vantaggio sistematico rispetto al training clean.
+2. **Recupero del payload:** il decoder tollera rumore nullo e lieve, ma perde rapidamente affidabilità da eta=0,01 e non ottiene recuperi esatti a eta=0,02.
+3. **Funzione host:** la differenza di accuracy tra modelli stego e benigni appaiati è trascurabile nel campione testato, ma l'accuracy assoluta dei checkpoint resta bassa e l'audit usa un campione di 256 immagini.
+
+Il TEST è held-out rispetto ai fit e alle soglie congelate di questo protocollo, ma appartiene alla stessa collezione GHRP/STL10 e non equivale a una validazione esterna su una nuova famiglia di architetture o dataset. Le metriche non dimostrano che ogni metodo QIM sia invisibile, né che ogni modello host preservi la propria utilità. E4 è quindi completato sul protocollo definito, con un esito negativo per la capacità di rilevamento del detector nella configurazione QIM esaminata.
 
 # Riferimenti
 
