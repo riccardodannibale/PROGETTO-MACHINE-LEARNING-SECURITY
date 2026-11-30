@@ -160,6 +160,7 @@ def _validate_one_fit(
     detector: str,
     repeat: int,
     run_config: dict[str, Any],
+    source_manifest: pd.DataFrame,
 ) -> dict[str, Any]:
     required = A_REQUIRED_FILES if detector == "A" else BC_REQUIRED_FILES
     missing = [name for name in required if not (fit_dir / name).is_file()]
@@ -219,6 +220,28 @@ def _validate_one_fit(
         support_etas = support_manifest["training_eta"].astype(float).tolist()[::2]
         if len(set(support_rows)) != 3:
             raise ValueError(f"Detector {detector} fit_{repeat:02d}: duplicated support identity")
+        source_lookup = source_manifest.set_index("row_index", verify_integrity=True)
+        for support_record in support_manifest.iloc[::2].itertuples(index=False):
+            source_record = source_lookup.loc[int(support_record.row_index)]
+            if str(source_record["split"]) != "train":
+                raise PermissionError(
+                    f"Detector {detector} fit_{repeat:02d}: support row is not E4 TRAIN"
+                )
+            for field in ("model_id", "checkpoint_sha256", "source_pool"):
+                if str(getattr(support_record, field)) != str(source_record[field]):
+                    raise ValueError(
+                        f"Detector {detector} fit_{repeat:02d}: support {field} mismatch"
+                    )
+        train_rows = source_manifest.loc[
+            source_manifest["split"].astype(str) == "train", "row_index"
+        ].to_numpy(dtype=np.int64)
+        expected_rows = np.random.Generator(
+            np.random.PCG64(2026 + repeat)
+        ).choice(train_rows, size=3, replace=False).astype(int).tolist()
+        if support_rows != expected_rows:
+            raise ValueError(
+                f"Detector {detector} fit_{repeat:02d}: support rows differ from frozen PCG64 selection"
+            )
         config_rows = [int(x) for x in config.get("support_row_indices", [])]
         config_etas = [float(x) for x in config.get("support_training_etas", [])]
         if support_rows != config_rows or len(config_etas) != 3:
@@ -227,8 +250,16 @@ def _validate_one_fit(
             raise ValueError(f"Detector {detector} fit_{repeat:02d}: support eta config mismatch")
         if detector == "B" and support_etas != [0.0, 0.0, 0.0]:
             raise ValueError(f"Detector B fit_{repeat:02d}: expected clean support only")
-        if detector == "C" and sorted(support_etas) != [0.0, 0.0025, 0.005]:
-            raise ValueError(f"Detector C fit_{repeat:02d}: expected one support at each training eta")
+        if detector == "C":
+            expected_etas = (
+                np.random.Generator(np.random.PCG64(2026 + 10000 + repeat))
+                .permutation(np.asarray([0.0, 0.0025, 0.005], dtype=np.float64))
+                .astype(float).tolist()
+            )
+            if any(abs(a - b) > 1e-12 for a, b in zip(support_etas, expected_etas)):
+                raise ValueError(
+                    f"Detector C fit_{repeat:02d}: eta assignment differs from frozen PCG64 rule"
+                )
     return {
         "detector": detector,
         "repeat": repeat,
@@ -350,17 +381,36 @@ def run_preflight(
         expected_upstream=str(specs.protocol["upstream"]["commit"]),
         manifest_sha=source_manifest_sha, weights_sha=weights_sha,
     )
+    code_hashes = (
+        (a_dir / "run_config.json", a_run_config, {
+            "runner_sha256": PROJECT_ROOT / "scripts/e4/run_detector_a_xlsb.py",
+        }),
+        (bc_dir / "run_config.json", bc_run_config, {
+            "runner_sha256": PROJECT_ROOT / "scripts/e4/run_detectors_bc_qim.py",
+            "data_generator_sha256": PROJECT_ROOT / "scripts/e4/e4_bc_data_generator.py",
+            "qim_embedding_sha256": PROJECT_ROOT / "scripts/e4/qim_embedding.py",
+            "awgn_channel_sha256": PROJECT_ROOT / "scripts/e4/run_qim_awgn_pilot.py",
+            "a_scoring_runner_sha256": PROJECT_ROOT / "scripts/e4/run_detector_a_xlsb.py",
+        }),
+    )
+    for _config_path, cfg, mapping in code_hashes:
+        for key, source_path in mapping.items():
+            _require_hash(
+                source_path, str(cfg.get(key, "")),
+                f"{_config_path.parent.name}/{key}",
+            )
 
     fits: list[dict[str, Any]] = []
     for repeat in range(N_REPEATS):
         fits.append(_validate_one_fit(
             a_dir / f"fit_{repeat:02d}", detector="A", repeat=repeat,
-            run_config=a_run_config,
+            run_config=a_run_config, source_manifest=manifest,
         ))
         for detector in ("B", "C"):
             fits.append(_validate_one_fit(
                 bc_dir / f"detector_{detector}" / f"fit_{repeat:02d}",
                 detector=detector, repeat=repeat, run_config=bc_run_config,
+                source_manifest=manifest,
             ))
 
     paired: list[dict[str, Any]] = []
