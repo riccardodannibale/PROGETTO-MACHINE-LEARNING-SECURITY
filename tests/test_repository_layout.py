@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Check the lean submission layout and relative Markdown links."""
 from pathlib import Path
+import csv
+import math
 import re
 from urllib.parse import unquote, urlsplit
 
@@ -10,6 +12,15 @@ LINK_RE = re.compile(r"!?\[[^]]*\]\(([^)]+)\)")
 required = (
     "README.md",
     "LICENSE",
+    "CITATION.cff",
+    "docs/SUBMISSION_CHECKLIST.md",
+    "scripts/check_setup.sh",
+    "results/e4/heldout_test_v1/README.md",
+    "results/e4/heldout_test_v1/detector_centroid_fpr05_summary.csv",
+    "results/e4/heldout_test_v1/detector_paired_bc_auroc.csv",
+    "results/e4/heldout_test_v1/detector_paired_bc_auprc.csv",
+    "results/e4/heldout_test_v1/decoder_summary.csv",
+    "results/e4/heldout_test_v1/host_function_summary.csv",
     "report/final_report.md",
     "scripts/export_report_pdf.sh",
     "scripts/verify_published_results.py",
@@ -47,6 +58,48 @@ for doc in ROOT.rglob("*.md"):
             broken.append(f"{doc.relative_to(ROOT)} -> {target}")
 if broken:
     raise SystemExit("Broken Markdown links:\n" + "\n".join(broken))
+
+
+def read_csv(relative_path: str) -> list[dict[str, str]]:
+    path = ROOT / relative_path
+    with path.open(newline="", encoding="utf-8-sig") as handle:
+        return list(csv.DictReader(handle))
+
+
+# Published E4 TEST summaries must be complete and numerically self-consistent.
+detector = read_csv("results/e4/heldout_test_v1/detector_centroid_fpr05_summary.csv")
+if len(detector) != 15:
+    raise SystemExit(f"E4 TEST detector summary: expected 15 rows, found {len(detector)}")
+if {(r["detector"], r["eta"]) for r in detector} != {
+    (d, eta) for d in ("A", "B", "C") for eta in ("0.0000", "0.0050", "0.0075", "0.0100", "0.0200")
+}:
+    raise SystemExit("E4 TEST detector summary: unexpected detector/eta grid")
+for row in detector:
+    low, value, high = (float(row[k]) for k in ("AUROC_ci95_low", "AUROC", "AUROC_ci95_high"))
+    if not (math.isfinite(low) and math.isfinite(value) and math.isfinite(high) and low <= 0.5 <= high):
+        raise SystemExit(f"E4 TEST AUROC interval must include chance level: {row}")
+    if not math.isclose(1.0 - float(row["TPR_at_FPR_target"]), float(row["FNR"]), abs_tol=1e-6):
+        raise SystemExit(f"E4 TEST TPR/FNR mismatch: {row}")
+
+for metric in ("auroc", "auprc"):
+    paired = read_csv(f"results/e4/heldout_test_v1/detector_paired_bc_{metric}.csv")
+    if len(paired) != 10:
+        raise SystemExit(f"E4 TEST paired B/C {metric}: expected 10 rows, found {len(paired)}")
+    if any(float(r["ci95_low"]) > 0.0 or float(r["ci95_high"]) < 0.0 for r in paired):
+        raise SystemExit(f"E4 TEST paired B/C {metric}: interval excluding zero")
+
+decoder = read_csv("results/e4/heldout_test_v1/decoder_summary.csv")
+if len(decoder) != 5:
+    raise SystemExit(f"E4 TEST decoder summary: expected 5 rows, found {len(decoder)}")
+decoder = sorted(decoder, key=lambda r: float(r["eta"]))
+bers = [float(r["ber"]) for r in decoder]
+recoveries = [float(r["exact_recovery"]) for r in decoder]
+if any(a > b for a, b in zip(bers, bers[1:])) or any(a < b for a, b in zip(recoveries, recoveries[1:])):
+    raise SystemExit("E4 TEST decoder summary: BER/recovery trend is inconsistent with the published grid")
+
+host = read_csv("results/e4/heldout_test_v1/host_function_summary.csv")
+if len(host) != 5 or any(not math.isfinite(float(r["delta_stego_awgn_vs_benign_awgn_fraction"])) for r in host):
+    raise SystemExit("E4 TEST host-function summary: invalid rows or nonfinite delta")
 
 for path in (".github", "REPRODUCING.md", "docs/README.md", "docs/experimental_design.md",
              "docs/results_and_limitations.md", "docs/setup.md", "report/final_report.pdf",
