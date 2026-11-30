@@ -399,6 +399,10 @@ Il test risolutivo richiede un confronto appaiato: per ogni checkpoint si dovreb
 9. **Storia di sviluppo.** La stessa collezione era stata esplorata durante le fasi preliminari; lo split congelato non equivale a una validazione esterna indipendente.
 10. **Shortcut non completamente esclusi.** I controlli E3 riducono alcune spiegazioni alternative, ma non dimostrano che qualsiasi forma di leakage o scorciatoia sia impossibile. La FPR stabile è attesa per costruzione perché gli score benigni non cambiano; non va usata come evidenza autonoma.
 11. **Interpretazione dell'AUROC OOD.** Le medie inferiori a 0,50 sono accompagnate da variabilità tra fit e da intervalli descrittivi che attraversano 0,50; la conclusione prudente è “al livello del caso”, non “ranking invertito”.
+12. **Holdout E2 non indipendente a livello di progetto.** E2 riutilizza le 200 identità TEST già valutate in E1: lo spread-spectrum resta non visto dal detector in training/validation, ma il test non è un nuovo holdout esterno né cieco rispetto alle precedenti analisi E1.
+13. **Remediation E4 non dimostrata.** B e C sono entrambi al livello del caso sulla validation QIM pulita; in assenza di un controllo positivo, il confronto non consente di stabilire se C avrebbe potuto migliorare un detector con capacità di base. Inoltre C è addestrato fino a eta=0,005, mentre il TEST include anche livelli maggiori.
+14. **Confronto A vs B/C non appaiato per collezione sorgente.** A proviene dalla collezione E1 da 1.000 modelli, mentre B/C e il TEST E4 usano una matrice sorgente distinta da 5.119 identità; le prestazioni non isolano il solo effetto dell'embedding.
+15. **Tracciabilità E4 pubblica parziale.** I riepiloghi aggregati sono versionati, ma ledger di accesso, configurazione esecutiva e risultati per checkpoint restano locali; l'esecuzione completa non è ricostruibile dalla sola repository.
 
 La conclusione sostenibile è: **per la collezione GHRP/STL10, il rilevatore Siamese few-shot e i livelli di perturbazione testati, un sistema addestrato e calibrato su X-LSB X=23 non trasferisce le proprie prestazioni di ranking alla specifica implementazione spread-spectrum sintetica valutata in E2.**
 
@@ -472,7 +476,7 @@ I risultati B/C sono vicini al livello del caso sulla validation. In questi dati
 
 ## 11.4 Pilot QIM di micro-perturbazione e canale AWGN
 
-Il pilot QIM/AWGN è separato dal training dei detector. È stato eseguito su **100 modelli selezionati dal pool TRAIN**, con **256 immagini per modello**, su Ubuntu e Mac M4. Per gamma=0,05 l'embedding scalar-dithered QIM usa 16 bit, 8 ripetizioni e delta assoluto 0,0088663; la perturbazione relativa L2 media dei pesi stego è **0,004681, pari allo 0,468%**. QIM è una tecnica nota: in questo progetto viene adattata al vettore dei pesi float32 e studiata sotto AWGN, non proposta come nuovo algoritmo di embedding.
+Il pilot QIM/AWGN è separato dal training dei detector. È stato eseguito su **100 modelli selezionati dal pool TRAIN**, con **256 immagini per modello**, su Ubuntu e Mac M4. Per gamma=0,05 l'embedding scalar-dithered QIM usa 16 bit, 8 ripetizioni e delta assoluto 0,0088663; la perturbazione relativa L2 media dei pesi stego è **0,004681, pari allo 0,468%**. QIM è una tecnica nota e distinta dallo spread-spectrum usato in E2: in questo progetto viene adattata al vettore dei pesi float32 e studiata sotto AWGN, non proposta come nuovo algoritmo di embedding.
 
 Il rumore AWGN è applicato dopo l'embedding e ha deviazione standard sigma = eta × RMS di riferimento. La tabella riporta il BER del decoder e la differenza di accuracy del modello host tra il checkpoint stego rumoroso e il checkpoint benigno sottoposto alla stessa realizzazione di rumore.
 
