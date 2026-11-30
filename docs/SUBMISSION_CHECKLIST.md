@@ -33,7 +33,13 @@ git log -1 --oneline
 git submodule status --recursive
 ~~~
 
-Il working tree deve risultare pulito (git status --short non stampa righe). Il submodule deve risultare sul commit fissato; in git submodule status la riga non deve iniziare con -, + o U.
+Il working tree deve risultare pulito (`git status --short` non stampa righe). Il submodule deve risultare sul commit fissato; in `git submodule status` la riga non deve iniziare con -, + o U.
+
+Prima di inviare, completare anche questi controlli sul commit esatto che verrà consegnato:
+
+- [ ] Rieseguire `bash scripts/check_setup.sh` e conservare l'output. Il risultato di 48 test riportato nel testo è una precedente esecuzione locale, non una CI pubblica.
+- [ ] Verificare che l'archivio locale E4 contenga `test_access_ledger.json` e `test_evaluation_config.json`; conservarli insieme ai CSV completi e ai 30 bundle. Non rilanciare il TEST write-once.
+- [ ] Rigenerare il PDF dal Markdown aggiornato e controllare visivamente indice, formule, tabelle, didascalie e figure.
 
 ## Esportare la relazione in PDF
 
@@ -65,6 +71,7 @@ I riepiloghi aggregati E4 TEST sono versionati in results/e4/heldout_test_v1/; l
 ## Note scientifiche e licenze
 
 - La conclusione E4 deve restare circoscritta al QIM/AWGN, alla collezione e agli split usati: i detector A/B/C sono al livello del caso sul TEST.
+- Il confronto B/C non dimostra l'efficacia né l'inefficacia generale della remediation: B è già al livello del caso sulla validation pulita e non è stato eseguito un controllo positivo di rilevabilità.
 - E1–E3 e E4 non sono una riproduzione bit-per-bit del paper Model X-Ray; l'encoder spread-spectrum è specifico del progetto e non è MaleficNet originale.
 - La licenza MIT si applica al codice scritto per il progetto, non modifica la licenza del submodule upstream o dei dati. Consultare l'Appendice D della relazione.
 - I riepiloghi aggregati pubblici non contengono checkpoint, pesi o dati di terze parti.
