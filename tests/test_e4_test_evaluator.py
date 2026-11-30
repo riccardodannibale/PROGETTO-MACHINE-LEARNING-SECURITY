@@ -163,9 +163,13 @@ def test_e1_signature_can_anchor_direct_raw_ghrp_source_roots(tmp_path) -> None:
         {"name": "layer.weight", "shape": [2860]},
         {"name": "layer.bias", "shape": [4]},
     ]
+    e1_source_root = tmp_path / "tune_zoo_uniform"
+    e1_source_root.mkdir()
+    (e1_source_root / "dataset.pt").write_bytes(b"e1 fixture")
     (e1_dir / "extraction_summary.json").write_text(
         json.dumps(
             {
+                "source_root": str(e1_source_root),
                 "n_parameters_per_model": 2864,
                 "dtype": "float32",
                 "parameter_signature": signature,
