@@ -119,7 +119,10 @@ def _read_e1_extraction_summary(e1_extraction_dir: Path) -> tuple[dict[str, Any]
     if not summary_path.is_file():
         raise FileNotFoundError(f"Missing E1 extraction summary: {summary_path}")
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
-    source_root = Path(str(summary.get("source_root", ""))).expanduser().resolve(strict=True)
+    source_root_raw = summary.get("source_root")
+    if not source_root_raw:
+        raise ValueError(f"E1 extraction summary is missing source_root: {summary_path}")
+    source_root = Path(str(source_root_raw)).expanduser().resolve(strict=True)
     return summary, source_root
 
 
