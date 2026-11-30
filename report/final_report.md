@@ -470,7 +470,7 @@ Il rumore AWGN è applicato dopo l'embedding e ha deviazione standard sigma = et
 
 La variazione di accuracy host è contenuta in questo pilot: il valore assoluto del delta resta sotto 0,13 punti percentuali in tutte le condizioni mostrate. Questo non dimostra una conservazione generale dell'utilità: il campione comprende una sola collezione, 100 modelli e 256 immagini per modello.
 
-Il decoder mostra invece una degradazione progressiva: il recupero resta perfetto fino a eta=0,005, scende a un recupero esatto del 54% a eta=0,01 e si avvicina al caso a eta=0,02–0,05. I riepiloghi QIM bit-error dei 100 modelli sono concordi tra Ubuntu e Mac M4; il confronto host-accuracy mostra differenze numeriche molto piccole, compatibili con le differenze floating-point tra piattaforme.
+Il decoder mostra invece una degradazione progressiva: il recupero resta perfetto fino a eta=0,005, scende a un recupero esatto del 54% a eta=0,01 e si avvicina al caso a eta=0,02–0,05. I riepiloghi QIM bit-error dei 100 modelli sono concordi tra Ubuntu e Mac M4; il confronto host-accuracy mostra differenze numeriche molto piccole, compatibili con le differenze floating-point tra piattaforme. Il livello eta=0,05 appartiene soltanto alla griglia esplorativa del pilot su TRAIN e non è una condizione di valutazione del test set E4 congelato.
 
 Queste misure descrivono il **decoder del payload** e la **funzione host**; non sono metriche del detector Model X-Ray. La risposta del detector è misurata separatamente nella validation B/C della sezione 11.3: le AUROC restano vicine a 0,50, senza un vantaggio osservato del training noise-aware rispetto al training clean. Il test E4 riservato non è stato aperto.
 
