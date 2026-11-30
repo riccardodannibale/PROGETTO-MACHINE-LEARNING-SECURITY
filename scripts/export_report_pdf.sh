@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT="${1:-"$(dirname "$ROOT")/Beyond_the_X-Ray_final_report.pdf"}"
+if [[ $# -ge 1 ]]; then
+  OUT="$1"
+else
+  OUT="$(dirname "$ROOT")/Beyond_the_X-Ray_final_report.pdf"
+fi
 
 if ! command -v pandoc >/dev/null 2>&1; then
   echo "Missing dependency: pandoc. Install pandoc and try again." >&2
