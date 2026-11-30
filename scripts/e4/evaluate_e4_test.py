@@ -172,12 +172,14 @@ def _prepare_host_inputs(
     # Import the already-tested safe host reconstruction helpers lazily.
     from scripts.e4.eval_qim_awgn_host_accuracy import load_val_images_only
 
+    fixed_input_dir = fixed_extraction_dir.expanduser().resolve(strict=True)
+    random_input_dir = random_extraction_dir.expanduser().resolve(strict=True)
     e1_signature = _read_e1_parameter_signature(e1_extraction_dir)
     fixed_root, fixed_signature, fixed_kind = _resolve_host_source(
-        fixed_extraction_dir, pool_label="fixed_seed", e1_signature=e1_signature
+        fixed_input_dir, pool_label="fixed_seed", e1_signature=e1_signature
     )
     random_root, random_signature, random_kind = _resolve_host_source(
-        random_extraction_dir, pool_label="random_seed", e1_signature=e1_signature
+        random_input_dir, pool_label="random_seed", e1_signature=e1_signature
     )
     if fixed_signature != random_signature:
         raise ValueError("fixed_seed and random_seed parameter signatures differ")
@@ -202,8 +204,8 @@ def _prepare_host_inputs(
         dataset_path, count=n_images, seed=image_seed
     )
     return {
-        "fixed_extraction_dir": fixed_dir,
-        "random_extraction_dir": random_dir,
+        "fixed_input_dir": fixed_input_dir,
+        "random_input_dir": random_input_dir,
         "fixed_source_root": fixed_root,
         "random_source_root": random_root,
         "fixed_source_kind": fixed_kind,
