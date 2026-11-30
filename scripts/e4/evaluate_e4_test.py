@@ -60,6 +60,11 @@ from scripts.e4.run_qim_awgn_pilot import (  # noqa: E402
 )
 
 DEFAULT_E1_EXTRACTION_DIR = Path.home() / "mlsec-local/datasets/ghrp_zoos/d1_uniform_real"
+FROZEN_HOST_DATASET_SHA256 = "7afdccfe4d5418d3645e1a42f149c377cdc9088a9283cfd8288924c3a2e0b434"
+FROZEN_HOST_SAMPLE_INDICES_SHA256 = "30a57e0d12a75ce7499bb383f5bca109c2757214f56575a281b158ec909abb8f"
+FROZEN_HOST_N_IMAGES = 256
+FROZEN_HOST_IMAGE_SEED = 2026
+FROZEN_HOST_VALSET_SIZE = 800
 DEFAULT_OUT_DIR = Path.home() / "mlsec-local/runs/e4/e4_heldout_test_v1"
 BOOTSTRAP_REPLICATES = 10_000
 BOOTSTRAP_SEED = 20261129
@@ -107,13 +112,19 @@ def _read_fit_threshold(
     return threshold
 
 
-def _read_e1_parameter_signature(e1_extraction_dir: Path) -> list[tuple[str, tuple[int, ...]]]:
+def _read_e1_extraction_summary(e1_extraction_dir: Path) -> tuple[dict[str, Any], Path]:
     summary_path = (
         e1_extraction_dir.expanduser().resolve(strict=True) / "extraction_summary.json"
     )
     if not summary_path.is_file():
         raise FileNotFoundError(f"Missing E1 extraction summary: {summary_path}")
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    source_root = Path(str(summary.get("source_root", ""))).expanduser().resolve(strict=True)
+    return summary, source_root
+
+
+def _read_e1_parameter_signature(e1_extraction_dir: Path) -> list[tuple[str, tuple[int, ...]]]:
+    summary, _source_root = _read_e1_extraction_summary(e1_extraction_dir)
     if (
         int(summary.get("n_parameters_per_model", -1)) != 2864
         or str(summary.get("dtype")) != "float32"
@@ -184,25 +195,38 @@ def _prepare_host_inputs(
     if fixed_signature != random_signature:
         raise ValueError("fixed_seed and random_seed parameter signatures differ")
 
+    _e1_summary, e1_source_root = _read_e1_extraction_summary(e1_extraction_dir)
     if dataset_arg is not None:
         dataset_path = dataset_arg.expanduser().resolve(strict=True)
     else:
-        candidates = [fixed_root / "dataset.pt", random_root / "dataset.pt"]
-        existing = [p for p in candidates if p.is_file()]
-        if not existing:
-            raise FileNotFoundError(
-                "dataset.pt not found under either source_root; pass --dataset explicitly"
-            )
-        if len(existing) == 2 and sha256_file(existing[0]) != sha256_file(existing[1]):
-            raise ValueError(
-                "fixed_seed and random_seed dataset.pt files differ; pass the intended "
-                "shared STL-10 validation dataset with --dataset"
-            )
-        dataset_path = existing[0].resolve(strict=True)
+        dataset_path = (e1_source_root / "dataset.pt").resolve(strict=True)
+
+    dataset_sha256 = sha256_file(dataset_path)
+    if dataset_sha256 != FROZEN_HOST_DATASET_SHA256:
+        raise ValueError(
+            "STL-10 dataset.pt SHA-256 differs from the E4 host-audit reference: "
+            f"{dataset_sha256} != {FROZEN_HOST_DATASET_SHA256}"
+        )
+    if n_images != FROZEN_HOST_N_IMAGES or image_seed != FROZEN_HOST_IMAGE_SEED:
+        raise ValueError(
+            f"Host audit image sample is frozen at n_images={FROZEN_HOST_N_IMAGES}, "
+            f"image_seed={FROZEN_HOST_IMAGE_SEED}"
+        )
 
     x, y, sample_indices, valset_total = load_val_images_only(
         dataset_path, count=n_images, seed=image_seed
     )
+    sample_indices_sha256 = hashlib.sha256(
+        np.asarray(sample_indices.tolist(), dtype="<i8").tobytes()
+    ).hexdigest()
+    if (
+        valset_total != FROZEN_HOST_VALSET_SIZE
+        or sample_indices_sha256 != FROZEN_HOST_SAMPLE_INDICES_SHA256
+    ):
+        raise ValueError(
+            "STL-10 valset size or deterministic 256-image sample differs from the "
+            "previously audited E4 host pilot"
+        )
     return {
         "fixed_input_dir": fixed_input_dir,
         "random_input_dir": random_input_dir,
@@ -213,14 +237,16 @@ def _prepare_host_inputs(
         "e1_parameter_signature": e1_signature,
         "fixed_signature": fixed_signature,
         "dataset_path": dataset_path,
-        "dataset_sha256": sha256_file(dataset_path),
+        "dataset_sha256": dataset_sha256,
+        "e1_source_root": e1_source_root,
+        "e1_extraction_summary_sha256": sha256_file(
+            e1_extraction_dir.expanduser().resolve(strict=True) / "extraction_summary.json"
+        ),
         "images": x,
         "labels": y,
         "sample_indices": sample_indices,
         "valset_total": int(valset_total),
-        "sample_indices_sha256": hashlib.sha256(
-            np.asarray(sample_indices.tolist(), dtype="<i8").tobytes()
-        ).hexdigest(),
+        "sample_indices_sha256": sample_indices_sha256,
     }
 
 
@@ -817,6 +843,11 @@ def _evaluate_host_function(
     rows: list[dict[str, Any]] = []
 
     for idx, meta in enumerate(test_metadata.itertuples(index=False)):
+        if idx % 25 == 0 or idx + 1 == len(test_metadata):
+            print(
+                f"Host-function audit: checkpoint {idx + 1}/{len(test_metadata)}",
+                flush=True,
+            )
         source_pool = str(meta.source_pool)
         if source_pool not in source_roots:
             raise ValueError(f"Unknown source_pool {source_pool!r} in TEST manifest")
