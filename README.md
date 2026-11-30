@@ -135,7 +135,7 @@ The exact local commands are documented in Appendix A of the final report. Do no
 
 ## Exporting the report as PDF
 
-The Markdown report is the canonical editable source. With Pandoc and XeLaTeX installed, run:
+The Markdown report is the canonical editable source. With Pandoc, XeLaTeX and Inkscape installed, run:
 
 ```bash
 ./scripts/export_report_pdf.sh
