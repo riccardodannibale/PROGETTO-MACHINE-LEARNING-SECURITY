@@ -10,6 +10,7 @@ UV="$HOME/.local/bin/uv"
 
 # Local virtual environment
 VENV="$HOME/mlsec-local/venvs/modelxray"
+PYTHON_VERSION="3.11.17"
 
 echo "===================================="
 echo "Machine Learning Security Setup"
@@ -32,14 +33,21 @@ git submodule update --init --recursive
 # 3. Install Python 3.11
 echo "[2/5] Checking Python 3.11..."
 
-"$UV" python install 3.11
+"$UV" python install "$PYTHON_VERSION"
 
 # 4. Create virtual environment
 echo "[3/5] Creating Python environment..."
 
 if [ ! -x "$VENV/bin/python" ]; then
     mkdir -p "$(dirname "$VENV")"
-    "$UV" venv --python 3.11 "$VENV"
+    "$UV" venv --python "$PYTHON_VERSION" "$VENV"
+fi
+
+ACTUAL_PYTHON="$("$VENV/bin/python" -c 'import platform; print(platform.python_version())')"
+if [ "$ACTUAL_PYTHON" != "$PYTHON_VERSION" ]; then
+    echo "ERROR: venv uses Python $ACTUAL_PYTHON, expected $PYTHON_VERSION."
+    echo "Move $VENV aside before recreating it; this script will not delete it."
+    exit 1
 fi
 
 # 5. Install locked dependencies
