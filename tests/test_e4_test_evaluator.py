@@ -6,6 +6,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 from scripts.e4.evaluate_e4_test import (
     _bootstrap_rank_metrics,
+    _bootstrap_rank_metrics_across_fits,
     _make_stratified_bootstrap_indices,
     _read_fit_threshold,
 )
@@ -119,3 +120,30 @@ def test_read_fit_threshold_rejects_nonfinite_values() -> None:
         _read_fit_threshold(
             payload, detector="A", method="centroid", target_fpr=0.01
         )
+
+
+def test_fit_macro_bootstrap_matches_mean_of_fit_level_metrics() -> None:
+    rng = np.random.default_rng(42)
+    scores = rng.normal(size=(3, 5, 2))
+    scores[0, 0, :] = 0.25
+    bootstrap = np.asarray(
+        [
+            [0, 1, 2, 3, 4],
+            [0, 0, 1, 2, 4],
+            [4, 2, 1, 1, 0],
+        ],
+        dtype=np.int32,
+    )
+    auc, ap = _bootstrap_rank_metrics_across_fits(
+        scores, bootstrap, batch_size=2
+    )
+    for replicate, sampled_ids in enumerate(bootstrap):
+        labels = np.tile(np.asarray([0, 1]), len(sampled_ids))
+        auc_by_fit = []
+        ap_by_fit = []
+        for fit_index in range(scores.shape[0]):
+            flat = scores[fit_index, sampled_ids].reshape(-1)
+            auc_by_fit.append(roc_auc_score(labels, flat))
+            ap_by_fit.append(average_precision_score(labels, flat))
+        assert auc[replicate] == pytest.approx(np.mean(auc_by_fit), abs=1e-12)
+        assert ap[replicate] == pytest.approx(np.mean(ap_by_fit), abs=1e-12)
