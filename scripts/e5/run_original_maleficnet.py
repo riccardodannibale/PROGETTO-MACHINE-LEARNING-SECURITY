@@ -147,6 +147,13 @@ def run(args: argparse.Namespace) -> Path:
         raise RuntimeError(f"output directory is not empty; refusing overwrite: {output}")
     output.mkdir(parents=True, exist_ok=True)
 
+    available_cpus = os.cpu_count() or 0
+    if available_cpus <= 3:
+        raise RuntimeError(
+            "upstream Extractor creates multiprocessing.Pool(cpu_count()-3); "
+            "at least four logical CPUs are required by the unmodified code"
+        )
+
     payload_dir = output / "payload"
     extraction_dir = output / "extraction"
     dataset_dir = (
@@ -165,8 +172,12 @@ def run(args: argparse.Namespace) -> Path:
 
     # The upstream package uses absolute imports rooted in this vendored folder.
     vendor_dir = upstream_root / "external_code" / "maleficnet"
+    vendor_package_dir = vendor_dir / "maleficnet"
     sys.path.insert(0, str(upstream_root))
     sys.path.insert(0, str(vendor_dir))
+    # The vendored upstream package mixes package-qualified imports with
+    # historical top-level imports such as "from models.densenet import ...".
+    sys.path.insert(0, str(vendor_package_dir))
 
     previous_cwd = Path.cwd()
     os.chdir(output)
