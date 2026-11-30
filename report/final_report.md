@@ -4,7 +4,7 @@
 
 **Progetto di Machine Learning Security**  
 **Autori:** Riccardo D'Annibale e Fabrizio Giuseppe Mazzilli  
-**Data di aggiornamento:** 29 novembre 2026
+**Data di aggiornamento:** 30 novembre 2026
 
 # Come leggere questa relazione
 
@@ -13,6 +13,20 @@
 Alcuni runner storici E1/E2 conservano un controllo sul nome del branch `ricky` e sul commit `3ef84f73d994fc447b12bb99f265c203548480e4`. Il commit è antenato di `main`; per una riproduzione locale che richieda quel nome si può creare un branch temporaneo dal commit indicato (Appendice A.2). Il branch temporaneo non deve essere pubblicato: `main` resta l'unico branch di consegna.
 
 Questa relazione descrive il contesto scientifico, il disegno sperimentale, i risultati, i limiti e le procedure necessarie per consultare o riprodurre il lavoro. La parte principale è dedicata a metodo e risultati; le informazioni operative e amministrative sono raccolte nelle appendici.
+
+
+## Sintesi esecutiva: i quattro obiettivi del progetto
+
+Il progetto affronta quattro domande collegate, mantenendo distinti il comportamento del modello host, l'operazione di embedding e il detector few-shot.
+
+| Obiettivo | Esperimento | Evidenza principale | Stato |
+|---|---|---|---|
+| Replica controllata del detector Model X-Ray su X-LSB | E1 | AUROC centroid circa 0,90 per X=23; valori vicini al caso per X=1, 8 e 16 | Completato sul protocollo adottato; non è una replica bit-per-bit del paper |
+| Generalizzazione a un secondo embedding spread-spectrum | E2, con controlli E3 | AUROC OOD circa 0,47–0,49 e forte calo della TPR sui modificati | Completato per l'encoder sintetico specifico del progetto |
+| Valutazione di micro-perturbazioni sui pesi | Pilot E4 QIM | A gamma=0,05, norma L2 relativa media 0,468% su 100 modelli | Pilot completato |
+| Risposta a un canale AWGN del modello host e del detector | Pilot, training e validation E4 | Il BER QIM cresce con eta; l'accuracy host resta quasi invariata nel pilot; B/C sono vicini al caso in validation | Training/validation completati; TEST E4 non eseguito |
+
+**Conclusione complessiva:** E1–E3 costituiscono la valutazione testata principale; E4 dimostra una pipeline QIM/AWGN implementata e addestrata, ma non una valutazione confermativa sul test set. Le metriche E4 riportate in questa relazione sono pilot e validation, mai risultati di TEST.
 
 La repository contiene anche alcuni **documenti di protocollo storici e immutabili** relativi all'esperimento E2. Non sono manuali aggiuntivi: sono registri di integrità e autorizzazione che il codice sperimentale controlla tramite hash e percorso. Per questo motivo vengono conservati separatamente e non riscritti dentro questa relazione.
 
@@ -402,7 +416,7 @@ La FASE 1 è composta da tre esperimenti conclusi:
 
 I risultati, le figure e le limitazioni di E1-E3 costituiscono il nucleo della valutazione scientifica principale. L'estensione E4 è stata successivamente implementata e addestrata, ma la relativa valutazione finale sul test set resta non eseguita e non viene presentata come risultato confermativo.
 
-# 11. Estensione FASE 2 — E4 QIM/AWGN: stato al 29 novembre 2026
+# 11. Estensione FASE 2 — E4 QIM/AWGN: stato al 30 novembre 2026
 
 ## 11.1 Domanda e protocollo
 
@@ -440,7 +454,27 @@ Per la validation E4 a eta=0,005, le AUROC centroid medie sono 0,4998 ± 0,0018 
 
 I risultati B/C sono vicini al livello del caso sulla validation. In questi dati non emerge un vantaggio di validation del detector C rispetto a B. Detector A usa la validation E1, mentre B/C usano la validation E4: i valori di A non sono quindi un confronto appaiato con B/C. Le conclusioni sul confronto B/C restano limitate alla validation e non anticipano l'esito sul test set.
 
-## 11.4 Test set e limiti della consegna E4
+## 11.4 Pilot QIM di micro-perturbazione e canale AWGN
+
+Il pilot QIM/AWGN è separato dal training dei detector. È stato eseguito su **100 modelli selezionati dal pool TRAIN**, con **256 immagini per modello**, su Ubuntu e Mac M4. Per gamma=0,05 l'embedding scalar-dithered QIM usa 16 bit, 8 ripetizioni e delta assoluto 0,0088663; la perturbazione relativa L2 media dei pesi stego è **0,004681, pari allo 0,468%**.
+
+Il rumore AWGN è applicato dopo l'embedding e ha deviazione standard sigma = eta × RMS di riferimento. La tabella riporta il BER del decoder e la differenza di accuracy del modello host tra il checkpoint stego rumoroso e il checkpoint benigno sottoposto alla stessa realizzazione di rumore.
+
+| eta AWGN | BER medio | Recupero esatto del payload | Delta accuracy host (punti percentuali) |
+|---:|---:|---:|---:|
+| 0 | 0,00% | 100% | 0,000 |
+| 0,005 | 0,00% | 100% | -0,047 |
+| 0,01 | 4,06% | 54% | -0,121 |
+| 0,02 | 43,25% | 0% | -0,031 |
+| 0,05 | 50,81% | 0% | +0,020 |
+
+La variazione di accuracy host è contenuta in questo pilot: il valore assoluto del delta resta sotto 0,13 punti percentuali in tutte le condizioni mostrate. Questo non dimostra una conservazione generale dell'utilità: il campione comprende una sola collezione, 100 modelli e 256 immagini per modello.
+
+Il decoder mostra invece una degradazione progressiva: il recupero resta perfetto fino a eta=0,005, scende a un recupero esatto del 54% a eta=0,01 e si avvicina al caso a eta=0,02–0,05. I riepiloghi QIM bit-error dei 100 modelli sono concordi tra Ubuntu e Mac M4; il confronto host-accuracy mostra differenze numeriche molto piccole, compatibili con le differenze floating-point tra piattaforme.
+
+Queste misure descrivono il **decoder del payload** e la **funzione host**; non sono metriche del detector Model X-Ray. La risposta del detector è misurata separatamente nella validation B/C della sezione 11.3: le AUROC restano vicine a 0,50, senza un vantaggio osservato del training noise-aware rispetto al training clean. Il test E4 riservato non è stato aperto.
+
+## 11.5 Test set e limiti della consegna E4
 
 **Il test set E4 non è stato aperto né valutato.** Non sono disponibili in questa consegna predizioni E4 TEST, metriche finali, intervalli di confidenza bootstrap sul test, né audit conclusivi del decoder e della funzione host riferiti al test. Il pilot di host accuracy e il pilot QIM/AWGN sono analisi distinte e non sostituiscono la valutazione del detector sul test set.
 
@@ -474,7 +508,7 @@ Un controllo dei risultati pubblicati completato correttamente stampa:
 
 `PUBLISHED E2/E3 SUMMARY QA OK`
 
-Questa verifica controlla le tabelle aggregate e i rapporti tra i CSV. Non ricalcola ogni AUROC partendo da tutte le predizioni raw, non apre i checkpoint originali e non esegue training. I quattro test presenti sono `test_verify_published_results.py`, `test_repository_layout.py`, `test_e2_g5_preflight.py` e `test_e2_g7_release_contract.py`. La repository non ha una workflow GitHub Actions attiva: i controlli vengono eseguiti manualmente. Il controllo degli aggregati pubblicati e la suite dei test sono verifiche distinte dalla riesecuzione completa degli esperimenti.
+Questa verifica controlla le tabelle aggregate E2/E3 e le relazioni tra i CSV pubblicati. Non ricostruisce le AUROC partendo da tutte le predizioni raw, non apre i checkpoint originali e non esegue training. La cartella `tests/` contiene 12 moduli: layout e link, verificatore dei risultati, gate E2 e test per preparazione dati, embedding QIM/AWGN, host accuracy e runner detector E4. La repository non ha una workflow GitHub Actions attiva: i controlli vengono eseguiti manualmente. La verifica degli aggregati, la suite automatica e la riesecuzione completa degli esperimenti sono tre livelli distinti.
 
 ## A.2 Clonare la repository correttamente
 
@@ -499,16 +533,27 @@ git log -1 --oneline
 git submodule status
 ```
 
-La consegna e la verifica dei risultati pubblicati si eseguono dal branch remoto `main`. Il runner E2 conserva un controllo storico sul nome `ricky` e sul commit congelato `3ef84f73d994fc447b12bb99f265c203548480e4`. Tale commit è antenato di `main`, quindi per una riproduzione locale che richieda il nome storico si può creare un alias temporaneo senza pubblicarlo:
+La consegna, la consultazione dei risultati e i controlli ordinari si eseguono da `main`. Due runner storici conservano controlli sul nome del branch; gli alias sotto sono esclusivamente locali e **non devono essere pubblicati**.
+
+Per E1/E2, il controllo storico richiede `ricky` al commit congelato `3ef84f73d994fc447b12bb99f265c203548480e4`, già antenato di `main`:
 
 ```bash
 git switch --create ricky 3ef84f73d994fc447b12bb99f265c203548480e4
-# Eseguire soltanto la procedura E2 documentata e autorizzata.
+# Eseguire soltanto la procedura E1/E2 documentata e autorizzata.
 git switch main
 git branch -D ricky
 ```
 
-Il branch remoto ufficiale resta `main`. Non rimuovere né modificare i controlli di integrità E2 o `docs/E2_PROTOCOL_FROZEN.md`.
+Per il preflight E4, `scripts/e4/preflight_detector_training.py` verifica il nome `phase2/riccardo-awgn-replication`. Poiché il codice e i manifest sono presenti su `main`, il controllo può essere soddisfatto con un alias temporaneo creato da `main`:
+
+```bash
+git switch --create phase2/riccardo-awgn-replication main
+python scripts/e4/preflight_detector_training.py
+git switch main
+git branch -D phase2/riccardo-awgn-replication
+```
+
+Questo alias serve soltanto al controllo del nome del branch; non richiede una ref remota. Non rimuovere né modificare i gate di integrità E2/E4 o `docs/E2_PROTOCOL_FROZEN.md`.
 
 ## A.3 Ambiente di riferimento
 
@@ -544,6 +589,8 @@ sha256sum "$MODELXRAY_GHRP_DIR/d1_uniform_real/weights.npy"
 Il download predefinito salva i dati fuori dalla repo in `$HOME/mlsec-local/datasets/ghrp_zoos` (modificabile tramite `MODELXRAY_GHRP_DIR`). Lo script di estrazione richiede la directory `tune_zoo_stl_small_uniform/` che contiene le cartelle `NN_tune_trainable_*` e produce `weights.npy`, `checkpoint_manifest.csv` e `extraction_summary.json`. Il file `weights.npy` deve avere shape `(1000, 2864)`, dtype `float32` e SHA-256 `5a03ff6349010405fd05c7c27aee746143259fdf0a000acb4c9e05cbc8dd60ad`.
 
 **Non avviare una nuova campagna E1/E2 soltanto per controllare il repository.** Il training richiede i dati originali, l'ambiente compatibile e il rispetto dei protocolli congelati. I runner E2 includono inoltre blocchi di integrità e una distinta autorizzazione al test. Non modificare il protocollo congelato, non sovrascrivere output completati e non usare i risultati OOD per scegliere nuovi parametri.
+
+Per il preflight E4 è inoltre necessario rispettare il controllo del nome del branch storico descritto in A.2. Eseguire il preflight solo dopo aver predisposto dataset, manifest, ambiente e submodule; non usare un'esecuzione parziale come sostituto del controllo ufficiale 11/11. L'accesso al TEST deve restare bloccato fino al completamento di tutti i fit e al congelamento di artefatti, soglie e manifest.
 
 ## A.5 Comandi di riesecuzione e gate
 
@@ -589,22 +636,22 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 
 | Percorso | Contenuto e motivo per cui è mantenuto |
 |---|---|
-| `README.md` | Pagina iniziale sintetica con risultati principali, mappa e comandi di verifica. |
-| `LICENSE` | Licenza MIT del codice originale del progetto. |
-| `.gitignore` | Esclude ambienti locali, checkpoint, dataset e file intermedi grandi. |
-| `.gitmodules` | Definisce il submodule Model X-Ray. |
-| `configs/modelxray-ubuntu24-py311.lock.txt` | Versioni bloccate delle dipendenze dell'ambiente di riferimento. |
-| `manifests/e1_uniform_v1/` | Protocollo e split dei 1.000 checkpoint. |
-| `external/ModelXRay/` | Submodule upstream fissato a un commit preciso. |
-| `scripts/` | Download, estrazione, setup, runner E1/E2/E3, audit e verifica dei risultati. |
-| `tests/` | Controlli essenziali del layout, del verificatore e dei gate E2. |
-| `results/test/` | Risultati finali E1 su Ubuntu, con metriche per fit e riepilogo. |
-| `results/replicas/` | Risultati E1 su Mac M4, manifest e hash di provenienza. |
-| `results/e2_final/` | Tabelle E2, AUROC appaiate, statistiche cross-platform, manifest e grafici. |
-| `results/e3_final/` | Tabelle E3 per fit, riepiloghi, confronti tra piattaforme e grafico. |
-| `results/figures/e1/` | Figure E1 selezionate, non l'intero archivio esplorativo. |
-| `report/final_report.md` | Sorgente Markdown canonico e completo della relazione scientifica; le istruzioni operative e i registri sono raccolti nelle appendici. |
-| `docs/` | Quattro registri E2: protocollo congelato, avviso di autorizzazione al test e due puntatori storici richiesti dai controlli di integrità. Non sono manuali duplicati. |
+| `README.md` | Pagina iniziale con obiettivi, risultati chiave, limiti e verifica. |
+| `LICENSE`, `.gitignore`, `.gitmodules` | Licenza del progetto, esclusioni dei file locali e configurazione del submodule. |
+| `configs/` | Dipendenze fissate per l'ambiente di riferimento Ubuntu/Python. |
+| `external/ModelXRay/` | Submodule upstream Model X-Ray fissato a un commit preciso. |
+| `manifests/e1_uniform_v1/` | Protocollo e split congelato E1. |
+| `manifests/e4/` | Protocollo QIM/AWGN, addendum esecutivo e selezioni frozen E4. |
+| `scripts/` | Download, estrazione, setup, runner E1–E4, audit e verifica risultati. |
+| `tests/` | 12 moduli di test per layout, integrità E2 e pipeline E4. |
+| `results/test/`, `results/replicas/` | Risultati E1 su Ubuntu e Mac M4 con metriche e provenienza. |
+| `results/e2_final/` | Tabelle E2, AUROC paired ID/OOD, statistiche cross-platform, manifest e grafici. |
+| `results/e3_final/` | Tabelle E3 per fit, controlli matched, riepiloghi e confronto piattaforme. |
+| `results/e4/` | Pilot QIM/AWGN, accuracy host, confronti piattaforma e configurazioni sanificate. |
+| `results/figures/e1/` | Figure E1 selezionate. |
+| `report/final_report.md` | Sorgente Markdown canonico della relazione scientifica completa. |
+| `report/figures/` | Diagrammi di workflow e architettura del sistema. |
+| `docs/` | Registri E2 necessari ai controlli di integrità e specifiche tecniche E4. |
 
 ## B.1 File di risultati da consultare
 
@@ -622,6 +669,9 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `results/e3_final/*/e3_controls_summary.csv` | Riepilogo dei controlli E3. |
 | `results/e3_final/*/e3_controls_per_fit.csv` | Dettagli dei controlli per ripetizione. |
 | `results/e3_final/cross_platform/` | Confronto E3 tra Ubuntu e Mac M4. |
+| `results/e4/pilot_stratified_100_median_rms_ubuntu/` e `..._mac/` | Configurazioni e tabelle per-model/aggregate dei pilot QIM/AWGN e host accuracy. |
+| `results/e4/platform_comparison_ubuntu_vs_mac_metrics.csv` | Differenze quantitative tra i pilot su Ubuntu e Mac M4. |
+| `results/e4/platform_comparison_report.json` | Riepilogo del confronto tra piattaforme. |
 
 ## B.2 File di codice principali
 
@@ -633,6 +683,8 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 
 **E3 e verifica:** `e3_matched_controls.py`, `e3_compare_controls.py`, `verify_published_results.py`.
 
+**E4 QIM/AWGN:** `e4/prepare_e4_dataset.py`, `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py`, `e4/eval_qim_awgn_host_accuracy.py`, `e4/e4_bc_data_generator.py`, `e4/preflight_detector_training.py`, `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py`, `e4/qim_embedding.py`.
+
 Gli script diagnostici ad hoc, i riepiloghi di sviluppo duplicati e gli output esplorativi non necessari alla consegna non fanno parte dell'albero `main`; i quattro registri `docs/` rimasti sono necessari alla provenienza dei gate E2.
 
 # Appendice C - Registri E2 e cronologia
@@ -641,7 +693,7 @@ Le sigle G3, G4, G5, G6 e G7 sono etichette interne dei gate di sviluppo e di in
 
 I quattro file in `docs/` sono mantenuti perché i runner e i test verificano contenuto, percorso o hash di alcuni di essi. In particolare, `docs/E2_PROTOCOL_FROZEN.md` ha hash Git blob `696854c0669964bc92033034af90ec84443d20c3` ed è immutabile nell'ambito dei risultati pubblicati. I due file di poche righe `E2_G3_UTILITY_RESULTS.md` e `E2_PROTOCOL_FINAL_REVIEW.md` sono puntatori storici richiamati dal protocollo: non sono documentazione ridondante da eliminare.
 
-Il branch `main` raccoglie la documentazione descrittiva consolidata nel report e nel README; i risultati sperimentali e i file congelati restano invariati. La repository non contiene una workflow GitHub Actions attiva: i quattro test essenziali vanno quindi eseguiti manualmente.
+Il branch `main` raccoglie la documentazione descrittiva consolidata nel report e nel README; i risultati sperimentali e i file congelati restano invariati. La repository non contiene una workflow GitHub Actions attiva: la suite va eseguita manualmente con `python3 -m pytest tests/ -q`. I nomi di branch presenti nei file di configurazione E4 sono metadati storici delle esecuzioni, non riferimenti necessari per la consegna.
 
 ## C.1 Cronologia delle attività e perimetro del riscontro docente
 
