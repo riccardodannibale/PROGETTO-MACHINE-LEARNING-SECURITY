@@ -18,18 +18,25 @@ echo "=============================================="
 [[ -x "$PYTHON" ]] || fail "Python environment not found at $PYTHON. Run scripts/setup_linux.sh first."
 cd "$PROJECT_ROOT"
 
-ACTUAL_PYTHON="$("$PYTHON" -c 'import platform; print(platform.python_version())')"
-[[ "$ACTUAL_PYTHON" == "$EXPECTED_PYTHON" ]] || fail "Expected Python $EXPECTED_PYTHON, found $ACTUAL_PYTHON."
-echo "Python: $ACTUAL_PYTHON"
+CURRENT_BRANCH="$(git branch --show-current)"
+[[ "$CURRENT_BRANCH" == "main" ]] || fail "Expected delivery branch main, found $CURRENT_BRANCH."
 
 echo "Checking pinned Model X-Ray submodule..."
 git submodule update --init --recursive
-ACTUAL_MODELXRAY_COMMIT="$(git -C "$PROJECT_ROOT/external/ModelXRay" rev-parse HEAD)"
-[[ "$ACTUAL_MODELXRAY_COMMIT" == "$EXPECTED_MODELXRAY_COMMIT" ]] || fail "Model X-Ray submodule commit mismatch: $ACTUAL_MODELXRAY_COMMIT"
-if git -C "$PROJECT_ROOT" submodule status --recursive | grep -Eq '^[-+U]'; then
+SUBMODULE_STATUS="$(git submodule status --recursive)"
+if printf "%s\n" "$SUBMODULE_STATUS" | grep -Eq "^[-+U]"; then
   fail "A submodule is uninitialized, modified or conflicted. Inspect git submodule status --recursive."
 fi
+ACTUAL_MODELXRAY_COMMIT="$(git -C "$PROJECT_ROOT/external/ModelXRay" rev-parse HEAD)"
+[[ "$ACTUAL_MODELXRAY_COMMIT" == "$EXPECTED_MODELXRAY_COMMIT" ]] || fail "Model X-Ray submodule commit mismatch: $ACTUAL_MODELXRAY_COMMIT"
+[[ -z "$(git -C "$PROJECT_ROOT/external/ModelXRay" status --porcelain)" ]] || fail "Model X-Ray submodule working tree is not clean."
+[[ -z "$(git status --porcelain --untracked-files=normal)" ]] || fail "Repository working tree is not clean. Inspect git status --short."
+echo "Delivery branch: $CURRENT_BRANCH"
 echo "Model X-Ray: $ACTUAL_MODELXRAY_COMMIT"
+
+ACTUAL_PYTHON="$("$PYTHON" -c 'import platform; print(platform.python_version())')"
+[[ "$ACTUAL_PYTHON" == "$EXPECTED_PYTHON" ]] || fail "Expected Python $EXPECTED_PYTHON, found $ACTUAL_PYTHON."
+echo "Python: $ACTUAL_PYTHON"
 
 echo "Checking Python packages..."
 "$PYTHON" - <<'PY'
