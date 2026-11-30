@@ -30,17 +30,53 @@ Dalla root del repository principale:
 source external/ModelXRay/.venv-maleficnet/bin/activate
 python -m pytest tests/test_e5_maleficnet_runner.py -q
 python scripts/e5/run_original_maleficnet.py \
-  --out-dir "$HOME/mlsec-local/runs/e5/maleficnet_smoke" \
-  --epochs 1 --batch-size 64 --num-workers 2
+  --out-dir "$HOME/mlsec-local/runs/e5/maleficnet_smoke_seed_2026" \
+  --dataset-dir "$HOME/mlsec-local/datasets/cifar10_maleficnet" \
+  --arch densenet121 --epochs 1 --seed 2026 --batch-size 64 --num-workers 2
 ```
 
-Il run a 1 epoca è soltanto uno smoke test tecnico: non è un risultato sperimentale sufficiente per il report. Dopo avere verificato la compatibilità, il run scientifico deve usare i parametri originali congelati (default `epochs=10`, `gamma=0.0009`, `chunk_factor=6`) e un nuovo protocollo di generazione/evaluazione con modelli/seed non riutilizzati.
+Il run a 1 epoca è soltanto uno smoke test tecnico: non è un risultato sperimentale sufficiente per il report e non sarà accettato dal valutatore OOD. Il runner include un adattatore limitato per Lightning 2.x su CPU: converte il valore upstream `devices=0` in `devices=1, accelerator="cpu"`; non cambia il metodo di embedding/estrazione. La configurazione registra questo adattamento.
+
+### Esecuzione scientifica originale
+
+Solo dopo che lo smoke test è terminato con recupero byte-per-byte, generare almeno 10 coppie host, con 10 seed distinti e tutti gli altri parametri originali. Dalla root della repository:
+
+```bash
+source external/ModelXRay/.venv-maleficnet/bin/activate
+RUNS_ROOT="$HOME/mlsec-local/runs/e5/maleficnet_original_runs"
+DATASET_DIR="$HOME/mlsec-local/datasets/cifar10_maleficnet"
+mkdir -p "$RUNS_ROOT"
+
+for seed in $(seq 2026 2035); do
+  python scripts/e5/run_original_maleficnet.py \
+    --out-dir "$RUNS_ROOT/densenet121_seed_$seed" \
+    --dataset-dir "$DATASET_DIR" \
+    --arch densenet121 --epochs 10 --seed "$seed" \
+    --gamma 0.0009 --chunk-factor 6 \
+    --batch-size 64 --num-workers 2
+done
+```
+
+Ogni run è write-once. Se uno si interrompe, conserva la cartella e il log; non sovrascriverlo e non contarlo fra i 10 run validi. Il valutatore richiede 10 run validi, con stessa architettura, seed distinti, parametri upstream originali e hash integri. Gli output completi possono essere grandi: conservarli in locale e pubblicare almeno config, hash, metadati di estrazione, metriche e risultati aggregati.
+
+### Valutazione OOD con detector X-LSB congelato
+
+Dopo aver completato i 10 run originali, usare l'ambiente principale Model X-Ray (non l'ambiente MaleficNet) e i 10 bundle già addestrati del Detector A:
+
+```bash
+ENV_PY="$HOME/mlsec-local/venvs/modelxray/bin/python"
+"$ENV_PY" scripts/e5/evaluate_maleficnet_ood.py \
+  --runs-root "$HOME/mlsec-local/runs/e5/maleficnet_original_runs" \
+  --detector-a-root "$HOME/mlsec-local/runs/e4/detector_a_xlsb_x23_v1" \
+  --out-dir "$HOME/mlsec-local/runs/e5/maleficnet_ood_v1"
+```
+
+Non viene riaddestrato il detector e non vengono ricalibrate le soglie. Il confronto è **OOD composito**, perché l'host MaleficNet usa DenseNet/CIFAR-10 mentre il Detector A proviene da GHRP tiny-CNN/STL10. Non chiamarlo test isolato della sola famiglia di embedding.
 
 ## Output
 
 - `payload/synthetic_inert_payload.bin`: solo byte stampabili sintetici;
 - `extraction/synthetic_inert_payload.bin.no_execute`: output dell'extractor originale, confrontato byte-per-byte;
-- `benign_state_dict.pt`, `maleficnet_attacked_state_dict.pt`;
 - `benign_state_dict.pt`, `maleficnet_attacked_state_dict.pt`;
 - `benign_injector_carrier_weights.npy` and `maleficnet_attacked_injector_carrier_weights.npy`: only the weight tensors used by the original MaleficNet carrier, excluding its final matching key;
 - `benign_detector_weights.npy` and `maleficnet_attacked_detector_weights.npy`: all float32 state-dict tensors in the exact Model X-Ray `extract_weights_pytorch` order, including biases and running statistics;
