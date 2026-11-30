@@ -11,6 +11,7 @@ required = (
     "README.md",
     "LICENSE",
     "report/final_report.md",
+    "scripts/export_report_pdf.sh",
     "scripts/verify_published_results.py",
     "scripts/run_e2_paired_v0.py",
     "tests/test_verify_published_results.py",
@@ -52,6 +53,7 @@ for path in (".github", "REPRODUCING.md", "docs/README.md", "docs/experimental_d
              "report/final_report.docx", "results/analysis", "results/validation",
              "results/pilots", "report/Relazione_Beyond_the_XRay.md",
              "report/Relazione_Beyond_the_XRay.pdf", "report/Relazione_Beyond_the_XRay.docx",
+             "report/final_report-1.pdf", "docs/E4_QIM_PILOT.md",
              "tests/test_e2_g2_audit_helpers.py",
              "tests/test_e2_g3_utility_helpers.py", "tests/test_e2_g6_csv_roundtrip.py",
              "tests/test_e2_g7_audit_helpers.py", "tests/test_e2_spread_synthetic.py", "tests/test_e3_controls.py"):
