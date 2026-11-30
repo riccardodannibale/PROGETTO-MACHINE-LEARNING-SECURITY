@@ -79,6 +79,10 @@ def load_model_runs(root: Path, minimum_models: int) -> list[dict[str, Any]]:
             raise ValueError(f"{run_dir}: extracted payload SHA-256 mismatch")
         if len(payload_bytes) != config.get("payload_bytes"):
             raise ValueError(f"{run_dir}: payload length mismatch")
+        if not payload_bytes or any(byte < 32 or byte > 126 for byte in payload_bytes):
+            raise ValueError(f"{run_dir}: payload is not printable inert ASCII")
+        if b"NOT EXECUTABLE" not in payload_bytes:
+            raise ValueError(f"{run_dir}: inert payload marker is missing")
         for state_name, state_hash in (
             ("benign_state_dict.pt", "benign_state_dict_sha256"),
             ("maleficnet_attacked_state_dict.pt", "attacked_state_dict_sha256"),
