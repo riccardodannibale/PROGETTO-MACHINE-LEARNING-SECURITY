@@ -57,7 +57,7 @@ The frozen protocol uses scalar-dithered QIM with 16 inert bits, 8 repetitions a
 
 * Mean host-accuracy difference between the stego-plus-AWGN model and the benign-plus-same-AWGN model, in percentage points; 100 selected TRAIN models and 256 images per model. The pilot metrics are closely aligned between Mac M4 and Ubuntu; QIM bit-error counts match across the 100 paired models.
 
-The pilot indicates that this QIM setting makes a small weight perturbation and preserves host-task accuracy within this limited sample, while payload recovery deteriorates as channel noise increases. These are pilot measurements, not held-out detector results.
+The pilot indicates that this QIM setting makes a small weight perturbation and preserves host-task accuracy within this limited sample, while payload recovery deteriorates as channel noise increases. These are pilot measurements, not held-out detector results. The eta=0.05 point is exploratory and belongs only to the TRAIN-pool pilot grid; it is not part of the frozen E4 TEST evaluation.
 
 ### E4 — Model X-Ray detector validation
 
