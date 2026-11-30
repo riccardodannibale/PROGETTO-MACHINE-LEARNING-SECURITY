@@ -71,21 +71,19 @@ def verify_upstream_commit(upstream_root: Path) -> str:
     return actual
 
 
-def flatten_maleficnet_weights(state_dict: dict[str, Any]) -> tuple[np.ndarray, list[dict[str, Any]]]:
-    """Mirror original Injector/Extractor ordering: weight tensors except final one."""
-    layer_names = [name for name in state_dict if "weight" in str(name)][:-1]
-    if not layer_names:
-        raise ValueError("state_dict has no eligible weight tensors")
+def _flatten_named_tensors(
+    state_dict: dict[str, Any], names: list[str]
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
     vectors: list[np.ndarray] = []
     slices: list[dict[str, Any]] = []
     cursor = 0
-    for name in layer_names:
+    for name in names:
         tensor = state_dict[name]
         if not hasattr(tensor, "detach"):
             raise TypeError(f"state_dict entry {name!r} is not a torch tensor")
         array = tensor.detach().cpu().contiguous().numpy()
         if array.dtype != np.float32:
-            raise ValueError(f"{name}: expected float32 weights, got {array.dtype}")
+            raise ValueError(f"{name}: expected float32 tensor, got {array.dtype}")
         flat = array.reshape(-1)
         if not np.isfinite(flat).all():
             raise ValueError(f"{name}: non-finite parameters")
@@ -98,8 +96,30 @@ def flatten_maleficnet_weights(state_dict: dict[str, Any]) -> tuple[np.ndarray, 
             "dtype": str(array.dtype),
         })
         cursor += int(flat.size)
-    result = np.concatenate(vectors).astype(np.float32, copy=False)
-    return result, slices
+    if not vectors:
+        raise ValueError("no float32 tensors selected from state_dict")
+    return np.concatenate(vectors).astype(np.float32, copy=False), slices
+
+
+def flatten_injector_weights(
+    state_dict: dict[str, Any]
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
+    """Mirror upstream Injector: keys containing 'weight', except the final one."""
+    names = [name for name in state_dict if "weight" in str(name)][:-1]
+    return _flatten_named_tensors(state_dict, names)
+
+
+def flatten_detector_weights(
+    state_dict: dict[str, Any]
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
+    """Mirror Model X-Ray extract_weights_pytorch: all float32 state_dict tensors."""
+    names = []
+    for name, tensor in state_dict.items():
+        if not hasattr(tensor, "dtype"):
+            continue
+        if str(tensor.dtype) == "torch.float32":
+            names.append(name)
+    return _flatten_named_tensors(state_dict, names)
 
 
 def parse_accuracy(log_text: str, label: str) -> float | None:
@@ -188,8 +208,10 @@ def run(args: argparse.Namespace) -> Path:
             for name, tensor in model.state_dict().items()
         }
         torch.save(benign_state, output / "benign_state_dict.pt")
-        benign_weights, benign_slices = flatten_maleficnet_weights(benign_state)
-        np.save(output / "benign_weights.npy", benign_weights, allow_pickle=False)
+        benign_injector_weights, injector_slices = flatten_injector_weights(benign_state)
+        benign_detector_weights, detector_slices = flatten_detector_weights(benign_state)
+        np.save(output / "benign_injector_carrier_weights.npy", benign_injector_weights, allow_pickle=False)
+        np.save(output / "benign_detector_weights.npy", benign_detector_weights, allow_pickle=False)
 
         attacked_model = maleficnet_attack(
             model=model,
@@ -215,10 +237,14 @@ def run(args: argparse.Namespace) -> Path:
             for name, tensor in attacked_model.state_dict().items()
         }
         torch.save(attacked_state, output / "maleficnet_attacked_state_dict.pt")
-        attacked_weights, attacked_slices = flatten_maleficnet_weights(attacked_state)
-        if benign_slices != attacked_slices:
-            raise RuntimeError("benign/attacked parameter layout mismatch")
-        np.save(output / "maleficnet_attacked_weights.npy", attacked_weights, allow_pickle=False)
+        attacked_injector_weights, attacked_injector_slices = flatten_injector_weights(attacked_state)
+        attacked_detector_weights, attacked_detector_slices = flatten_detector_weights(attacked_state)
+        if injector_slices != attacked_injector_slices:
+            raise RuntimeError("benign/attacked injector carrier layout mismatch")
+        if detector_slices != attacked_detector_slices:
+            raise RuntimeError("benign/attacked detector vector layout mismatch")
+        np.save(output / "maleficnet_attacked_injector_carrier_weights.npy", attacked_injector_weights, allow_pickle=False)
+        np.save(output / "maleficnet_attacked_detector_weights.npy", attacked_detector_weights, allow_pickle=False)
 
         extracted_path = extraction_dir / (payload_path.name + ".no_execute")
         if not extracted_path.is_file():
@@ -233,8 +259,11 @@ def run(args: argparse.Namespace) -> Path:
                 "original MaleficNet extractor output does not match inert input bytes"
             )
 
-        (output / "weight_layout.json").write_text(
-            json.dumps(benign_slices, indent=2) + "\n", encoding="utf-8"
+        (output / "injector_carrier_layout.json").write_text(
+            json.dumps(injector_slices, indent=2) + "\n", encoding="utf-8"
+        )
+        (output / "detector_vector_layout.json").write_text(
+            json.dumps(detector_slices, indent=2) + "\n", encoding="utf-8"
         )
         log_path = output / "maleficnet.log"
         log_text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
@@ -259,12 +288,18 @@ def run(args: argparse.Namespace) -> Path:
             "payload_sha256": payload_sha,
             "extracted_payload_sha256": extracted_sha,
             "extraction_byte_exact_match": exact_match,
-            "benign_weights_sha256": sha256_file(output / "benign_weights.npy"),
-            "attacked_weights_sha256": sha256_file(output / "maleficnet_attacked_weights.npy"),
+            "injector_carrier_vector_order": "upstream Injector: state_dict keys containing weight, excluding final matching key",
+            "detector_vector_order": "Model X-Ray extract_weights_pytorch: all float32 state_dict values in insertion order",
+            "benign_injector_carrier_weights_sha256": sha256_file(output / "benign_injector_carrier_weights.npy"),
+            "attacked_injector_carrier_weights_sha256": sha256_file(output / "maleficnet_attacked_injector_carrier_weights.npy"),
+            "benign_detector_weights_sha256": sha256_file(output / "benign_detector_weights.npy"),
+            "attacked_detector_weights_sha256": sha256_file(output / "maleficnet_attacked_detector_weights.npy"),
             "benign_state_dict_sha256": sha256_file(output / "benign_state_dict.pt"),
             "attacked_state_dict_sha256": sha256_file(output / "maleficnet_attacked_state_dict.pt"),
-            "benign_weight_count": int(benign_weights.size),
-            "attacked_weight_count": int(attacked_weights.size),
+            "benign_injector_carrier_weight_count": int(benign_injector_weights.size),
+            "attacked_injector_carrier_weight_count": int(attacked_injector_weights.size),
+            "benign_detector_weight_count": int(benign_detector_weights.size),
+            "attacked_detector_weight_count": int(attacked_detector_weights.size),
             "initial_test_accuracy": parse_accuracy(log_text, "initial"),
             "attacked_test_accuracy": parse_accuracy(log_text, "attacked"),
             "python": platform.python_version(),
