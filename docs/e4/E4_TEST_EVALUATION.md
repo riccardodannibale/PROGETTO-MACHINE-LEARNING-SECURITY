@@ -46,7 +46,7 @@ E1_EXTRACTION="$DATA_ROOT/d1_uniform_real"
 "$ENV_PY" scripts/e4/evaluate_e4_test.py --fixed-extraction-dir "$FIXED_SOURCE" --random-extraction-dir "$RANDOM_SOURCE" --e1-extraction-dir "$E1_EXTRACTION" --dry-run
 ~~~
 
-Il dry-run ripete il preflight, verifica i due source_root, confronta la firma dei parametri con E1, controlla SHA-256 del dataset.pt di riferimento e la stessa selezione di 256 immagini usata nel precedente pilot (seed 2026). Non indicizza weights.npy nello split TEST e non apre i checkpoint sorgente TEST.
+Il dry-run ripete il preflight, verifica i due source_root, confronta la firma dei parametri con E1, controlla SHA-256 del dataset.pt di riferimento e la stessa selezione di 256 immagini usata nel precedente pilot (seed 2026). Inoltre verifica la presenza dei 769 percorsi checkpoint TEST e dei relativi params.json tramite soli controlli filesystem: non legge il contenuto dei checkpoint. Non indicizza weights.npy nello split TEST.
 
 Se il file dataset.pt di E1 si trova in una posizione differente, il runner lo legge dal source_root registrato in extraction_summary.json. In alternativa aggiungere **--dataset "/percorso/completo/dataset.pt"**, ma il file deve avere lo SHA-256 congelato dal pilot: una versione diversa viene rifiutata.
 
