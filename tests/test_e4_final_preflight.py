@@ -22,13 +22,13 @@ def test_detector_a_threshold_schema_uses_e1_validation() -> None:
     payload = {
         "detector": "A",
         "repeat": 2,
-        "fit_seed": 2045,
+        "fit_seed": 2065,
         "calibration_dataset": "E1 validation split, X-LSB X=23",
         "centroid": _threshold_method(),
         "nn": _threshold_method(),
     }
     selected = validate_threshold_payload(
-        payload, detector="A", repeat=2, fit_seed=2045
+        payload, detector="A", repeat=2, fit_seed=2065
     )
     assert selected == {
         "centroid:fpr_0.01": 0.125,
