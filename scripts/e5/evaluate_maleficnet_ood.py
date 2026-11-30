@@ -30,10 +30,6 @@ UPSTREAM_ROOT = PROJECT_ROOT / "external" / "ModelXRay"
 if str(UPSTREAM_ROOT) not in sys.path:
     sys.path.insert(0, str(UPSTREAM_ROOT))
 
-from model_xray.data.attack_pipeline import image_rep_ws  # noqa: E402
-from scripts.e4.run_detector_a_xlsb import load_detector_a_fit  # noqa: E402
-
-
 EXPECTED_UPSTREAM_COMMIT = "a880e332f556fc71faf8d3753931005d5d019339"
 METHODS = ("centroid", "nn")
 TARGET_FPRS = (0.01, 0.05)
@@ -122,38 +118,15 @@ def binary_metrics(labels: np.ndarray, scores: np.ndarray, threshold: float) -> 
     }
 
 
-def bootstrap_macro_ci(
-    scores_by_fit: dict[tuple[int, str], np.ndarray],
-    labels: np.ndarray,
-    *,
-    repeats: int,
-    seed: int,
-    n_bootstrap: int,
-) -> dict[tuple[str, float, str], tuple[float, float]]:
-    """Shared identity bootstrap across all fits, methods and thresholds."""
-    n_models = labels.size // 2
-    rng = np.random.Generator(np.random.PCG64(seed))
-    indices = rng.integers(0, n_models, size=(n_bootstrap, n_models))
-    results: dict[tuple[str, float, str], tuple[float, float]] = {}
-    for method in METHODS:
-        for target in TARGET_FPRS:
-            metric_samples = {
-                name: np.empty(n_bootstrap, dtype=np.float64)
-                for name in ("AUROC", "AUPRC", "accuracy", "balanced_accuracy", "TPR", "FPR", "FNR")
-            }
-            fit_thresholds = []
-            for repeat in range(repeats):
-                fit_obj = load_detector_a_fit_placeholder(repeat)
-            # A caller fills this helper with the already-loaded fit thresholds.
-    return results
-
-
 def main(args: argparse.Namespace) -> None:
     runs_root = args.runs_root.expanduser().resolve(strict=True)
     fit_root = args.detector_a_root.expanduser().resolve(strict=True)
     output = args.out_dir.expanduser().resolve()
     if output.exists() and any(output.iterdir()):
         raise RuntimeError(f"output directory is not empty: {output}")
+
+    from model_xray.data.attack_pipeline import image_rep_ws
+    from scripts.e4.run_detector_a_xlsb import load_detector_a_fit
 
     runs = load_model_runs(runs_root, args.minimum_models)
     model_ids = list(range(len(runs)))
