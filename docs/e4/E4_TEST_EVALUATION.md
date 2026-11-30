@@ -1,0 +1,89 @@
+# E4 — Valutazione held-out finale
+
+Il runner \`scripts/e4/evaluate_e4_test.py\` valuta lo split E4 TEST dopo aver ripetuto il preflight nel medesimo processo. Non addestra nuovamente i detector e non modifica le soglie. Il controllo finale conserva la separazione fra metriche detector, recupero QIM e funzione dei modelli host.
+
+## Input locali richiesti
+
+Il runner usa:
+
+- il dataset E4 in \`~/mlsec-local/derived/e4_qim/dataset_v1\`;
+- i 10 fit di Detector A in \`~/mlsec-local/runs/e4/detector_a_xlsb_x23_v1\`;
+- i 10 fit di Detector B/C in \`~/mlsec-local/runs/e4/detectors_bc_qim_v1\`;
+- le due directory di estrazione originali, ciascuna contenente \`extraction_summary.json\`, per ricostruire i checkpoint SmallZooCNN dei pool \`fixed_seed\` e \`random_seed\`;
+- il \`dataset.pt\` GHRP contenente il \`valset\` STL-10. Se si trova sotto uno dei due \`source_root\`, il runner lo individua automaticamente; altrimenti va passato con \`--dataset\`.
+
+Le directory di estrazione sono gli output di \`scripts/extract_d1_real_weights.py\`, non le cartelle \`NN_tune_trainable_*\` originali.
+
+Per localizzarle senza aprire il test set:
+
+\`\`\`bash
+DATA_ROOT="\${MODELXRAY_GHRP_DIR:-$HOME/mlsec-local/datasets/ghrp_zoos}"
+find "$DATA_ROOT" -name extraction_summary.json -type f -print
+find "$DATA_ROOT" -name dataset.pt -type f -print
+\`\`\`
+
+## 1. Dry-run: nessun vettore TEST viene letto
+
+Impostare i due percorsi ottenuti dal comando precedente:
+
+\`\`\`bash
+ENV_PY="$HOME/mlsec-local/venvs/modelxray/bin/python"
+FIXED_EXTRACTION="/percorso/alla/directory/extraction_fixed"
+RANDOM_EXTRACTION="/percorso/alla/directory/extraction_random"
+
+"$ENV_PY" -m pytest tests/ -q
+
+"$ENV_PY" scripts/e4/evaluate_e4_test.py \\
+  --fixed-extraction-dir "$FIXED_EXTRACTION" \\
+  --random-extraction-dir "$RANDOM_EXTRACTION" \\
+  --dry-run
+\`\`\`
+
+Il dry-run ripete il preflight, verifica i due \`source_root\`, le firme dei parametri e la disponibilità delle immagini STL-10 (256 immagini, seed 2026). Non indicizza \`weights.npy\` nello split TEST e non apre i checkpoint sorgente TEST.
+
+Se il file \`dataset.pt\` non è individuabile sotto uno dei due \`source_root\`, aggiungere \`--dataset "/percorso/completo/dataset.pt"\`.
+
+## 2. Esecuzione held-out
+
+Solo dopo un dry-run riuscito, eseguire una volta:
+
+\`\`\`bash
+"$ENV_PY" scripts/e4/evaluate_e4_test.py \\
+  --fixed-extraction-dir "$FIXED_EXTRACTION" \\
+  --random-extraction-dir "$RANDOM_EXTRACTION" \\
+  --execute-held-out-test
+\`\`\`
+
+Il runner crea la directory write-once:
+
+\`~/mlsec-local/runs/e4/e4_heldout_test_v1\`
+
+e registra \`test_access_ledger.json\` prima di indicizzare i vettori TEST. Rifiuta una directory di output già esistente: non sovrascrive i risultati e non consente una seconda esecuzione esplorativa sullo stesso output. Se l'esecuzione si interrompe dopo la creazione del ledger, non rilanciarla alla cieca; conservare directory e log e diagnosticare l'interruzione prima di decidere come procedere.
+
+## Protocollo applicato
+
+- 769 identità TEST e cinque livelli \`eta = 0, 0.005, 0.0075, 0.01, 0.02\`.
+- QIM: 16 bit, 8 ripetizioni, gamma 0,05, payload deterministico derivato dal \`row_index\`.
+- AWGN con seed e dominio TEST=200 congelati; la stessa realizzazione è applicata alla coppia benign/stego e le stesse immagini GF sono condivise tra tutti i 30 fit.
+- Soglie specifiche di ciascun fit e scoring method, calibrate esclusivamente su validation: E1 validation per A, E4 validation pulita (eta=0) per B/C. Regola di decisione stretta \`score > threshold\`; nessuna ricalibrazione sul test.
+- Detector: metriche per fit e aggregate a 10 fit. AUROC/AUPRC usano il punteggio medio dei 10 fit; TPR/FPR/FNR/balanced accuracy sono la media dei voti binari dei 10 fit alle rispettive soglie congelate.
+- Intervalli bootstrap percentile al 95%, 10.000 repliche, seed 20261129, unità di ricampionamento identità sorgente; stratificazione \`source_pool × RMS decile\`, con confini dei decili calcolati solo sullo split TRAIN. Le stesse identità ricampionate vengono riutilizzate per tutti i livelli di rumore e per il confronto appaiato C−B.
+- Decoder: BER, exact recovery e distorsione relativa L2, riportate separatamente dalle metriche detector.
+- Funzione host: ricostruzione verificata di ogni checkpoint TEST, confronto bit-esatto con la riga di \`weights.npy\` e accuracy sullo stesso campione deterministico di 256 immagini STL-10 validation.
+
+## Artefatti prodotti
+
+| File | Contenuto |
+|---|---|
+| \`detector_scores_per_checkpoint.csv.gz\` | Score e predizioni di ciascun fit, checkpoint, eta e metodo |
+| \`detector_metrics_per_fit.csv\` | AUROC, AUPRC, TPR, FPR, FNR e balanced accuracy per fit |
+| \`detector_metrics_aggregate.csv\` | Metriche aggregate con CI 95% |
+| \`detector_paired_BC_differences.csv\` | Differenze appaiate C−B e CI 95% |
+| \`decoder_per_checkpoint.csv\` | BER, exact recovery e distorsione per identità |
+| \`decoder_summary_with_ci.csv\` | Riepilogo decoder con bootstrap CI |
+| \`host_function_per_checkpoint.csv\` | Accuracy host e distorsione per checkpoint |
+| \`host_function_summary_with_ci.csv\` | Riepilogo funzione host con bootstrap CI |
+| \`test_evaluation_config.json\` | Protocollo, versioni, commit, hash, stratificazione e provenienza |
+| \`test_access_ledger.json\` | Registro di accesso e completamento del test |
+
+I dati sorgente, i pesi e i checkpoint originali restano fuori dal repository. La presenza dei file di output e un ledger con \`status: completed\` sono prerequisiti per aggiornare il report scientifico con risultati E4 TEST. Fino a quel momento E4 va descritta come training e validation completati, test evaluator implementato ma valutazione held-out non ancora eseguita.
