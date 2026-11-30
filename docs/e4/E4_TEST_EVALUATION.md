@@ -90,4 +90,17 @@ e registra test_access_ledger.json prima di indicizzare i vettori TEST. Rifiuta 
 | test_evaluation_config.json | Protocollo, versioni, commit, hash, stratificazione e provenienza |
 | test_access_ledger.json | Registro di accesso e completamento del test |
 
-I dati sorgente, i pesi e i checkpoint originali restano fuori dal repository. La presenza dei file di output e un ledger con status: completed sono prerequisiti per aggiornare il report scientifico con risultati E4 TEST. Fino a quel momento E4 va descritta come training e validation completati, test evaluator implementato ma valutazione held-out non ancora eseguita.
+I dati sorgente, i pesi e i checkpoint originali restano fuori dal repository.
+
+## Esito della valutazione di consegna (30 novembre 2026)
+
+La procedura descritta sopra è stata eseguita sullo split TEST congelato e il runner ha terminato con `E4 HELD-OUT TEST EVALUATION COMPLETED`. Sono stati valutati tutti i 30 fit, tutte le 769 identità TEST e i cinque livelli eta previsti; l'audit della funzione host è terminato su tutti i 769 checkpoint. Le soglie di validation non sono state modificate.
+
+I risultati sono disponibili localmente in **~/mlsec-local/runs/e4/e4_heldout_test_v1**. Le sintesi principali indicano:
+- AUROC centroid tra 0,498985 e 0,501843 per A/B/C sulle cinque condizioni; gli intervalli al 95% includono 0,50. Non emerge capacità discriminativa utile sul QIM testato né un vantaggio sistematico del training noise-aware.
+- BER del decoder da 0% a eta=0 e 0,005 a 44,124% a eta=0,02; il recupero esatto scende dal 100% allo 0%.
+- Differenza di accuracy host stego−benigno molto piccola sulle 256 immagini STL-10 validation del controllo, con accuracy assoluta media intorno al 21,3%.
+
+La suite automatica eseguita prima dell'apertura del TEST ha riportato 48 test superati e 63 warning di deprecazione. La sintesi scientifica e le tabelle sono riportate nella sezione 11.5 di `report/final_report.md`. I CSV completi, il registro di accesso e i bundle dei 30 fit restano nella directory locale e non sono pubblicati nel repository.
+
+**Non rilanciare la valutazione sullo stesso output.** Il runner è write-once e rifiuta una directory già esistente; questa documentazione descrive il protocollo eseguito e può essere usata come riferimento per una futura replica indipendente, con un nuovo ambiente e una nuova destinazione di output.
