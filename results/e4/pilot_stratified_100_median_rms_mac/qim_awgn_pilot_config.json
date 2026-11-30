@@ -6,7 +6,7 @@
     0.03546507146688565
   ],
   "absolute_noise_sigma_values": [
-    0.0,
+    0,
     0.0008866267866721412,
     0.0017732535733442824,
     0.003546507146688565,
@@ -26,14 +26,14 @@
     0.2
   ],
   "detector_trained": false,
-  "manifest_path_local_only": "/Users/fabryk/mlsec-local/derived/e4_qim/dataset_v1/e4_source_manifest.csv",
+  "manifest_path_local_only": "<local-path-redacted>",
   "manifest_sha256": "e6802239d48564654464768ca33af31001de08efb4f63b8d79bba2946fba83b8",
   "n_bits": 16,
   "n_selected_models": 100,
   "n_source_models": 5119,
   "n_train_models": 3583,
   "noise_ratios_eta": [
-    0.0,
+    0,
     0.005,
     0.01,
     0.02,
@@ -216,9 +216,9 @@
     4940,
     4994
   ],
-  "selection_manifest_path_local_only": "/Users/fabryk/projects/PROGETTO-MACHINE-LEARNING-SECURITY-E4-MAC/manifests/e4/selection_v1/stratified_train_100.csv",
+  "selection_manifest_path_local_only": "<local-path-redacted>",
   "selection_manifest_sha256": "dc103cec9517bbdd7d24abb0a508bf24737c2526bbce875f855879c54b53c667",
   "selection_mode": "selection-manifest",
-  "weights_path_local_only": "/Users/fabryk/mlsec-local/derived/e4_qim/dataset_v1/weights.npy",
+  "weights_path_local_only": "<local-path-redacted>",
   "weights_sha256": "1e3b24093286d85715e3a2377639e33444d7ad5c9b8449f82ecac4d02b1fb4b0"
 }
