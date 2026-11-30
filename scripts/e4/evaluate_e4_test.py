@@ -319,6 +319,100 @@ def _bootstrap_rank_metrics(
     return auc_out, ap_out
 
 
+def _bootstrap_rank_metrics_across_fits(
+    scores_by_fit: np.ndarray,
+    bootstrap_indices: np.ndarray,
+    *,
+    batch_size: int = 64,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Bootstrap fit-macro AUROC/AP, keeping all fits paired by resampled identity."""
+    scores = np.asarray(scores_by_fit, dtype=np.float64)
+    if scores.ndim != 3 or scores.shape[2] != 2:
+        raise ValueError("scores_by_fit must have shape (n_fits, n_identities, 2)")
+    if scores.shape[1] != bootstrap_indices.shape[1] or not np.isfinite(scores).all():
+        raise ValueError("Invalid fit score stack or bootstrap identity dimension")
+    n_fits, n_ids, _ = scores.shape
+    n_replicates = bootstrap_indices.shape[0]
+    n_values = 2 * n_ids
+    labels = np.tile(np.asarray([0, 1], dtype=np.int8), n_ids)
+    auc_out = np.empty(n_replicates, dtype=np.float64)
+    ap_out = np.empty(n_replicates, dtype=np.float64)
+    positions = np.arange(1, n_values + 1, dtype=np.float64)[None, None, :]
+
+    for start in range(0, n_replicates, batch_size):
+        stop = min(start + batch_size, n_replicates)
+        idx = bootstrap_indices[start:stop]
+        sampled = scores[:, idx, :].reshape(n_fits, stop - start, n_values).transpose(1, 0, 2)
+
+        # AUROC per fit, with average ranks for tied scores.
+        order = np.argsort(sampled, axis=2, kind="mergesort")
+        sorted_scores = np.take_along_axis(sampled, order, axis=2)
+        starts = np.concatenate(
+            [
+                np.ones((stop - start, n_fits, 1), dtype=bool),
+                sorted_scores[:, :, 1:] != sorted_scores[:, :, :-1],
+            ],
+            axis=2,
+        )
+        ends = np.concatenate(
+            [
+                sorted_scores[:, :, :-1] != sorted_scores[:, :, 1:],
+                np.ones((stop - start, n_fits, 1), dtype=bool),
+            ],
+            axis=2,
+        )
+        rank_positions = np.broadcast_to(positions, sorted_scores.shape)
+        start_pos = np.maximum.accumulate(
+            np.where(starts, rank_positions, 0.0), axis=2
+        )
+        end_pos = np.minimum.accumulate(
+            np.where(ends, rank_positions, float(n_values) + 1.0)[:, :, ::-1],
+            axis=2,
+        )[:, :, ::-1]
+        sorted_ranks = (start_pos + end_pos) / 2.0
+        ranks = np.empty_like(sorted_ranks)
+        np.put_along_axis(ranks, order, sorted_ranks, axis=2)
+        positive_rank_sum = ranks[:, :, 1::2].sum(axis=2)
+        auc_per_fit = (
+            positive_rank_sum - n_ids * (n_ids + 1) / 2.0
+        ) / float(n_ids * n_ids)
+
+        # Average precision per fit; tied scores enter as one threshold group.
+        order_desc = np.argsort(-sampled, axis=2, kind="mergesort")
+        sorted_desc = np.take_along_axis(sampled, order_desc, axis=2)
+        label_matrix = np.broadcast_to(labels, sorted_desc.shape)
+        sorted_labels = np.take_along_axis(label_matrix, order_desc, axis=2)
+        cumulative_tp = np.cumsum(sorted_labels, axis=2, dtype=np.int64)
+        positions_int = np.broadcast_to(
+            np.arange(1, n_values + 1, dtype=np.int64), sorted_desc.shape
+        )
+        group_end = np.concatenate(
+            [
+                sorted_desc[:, :, :-1] != sorted_desc[:, :, 1:],
+                np.ones((stop - start, n_fits, 1), dtype=bool),
+            ],
+            axis=2,
+        )
+        tp_at_end = np.where(group_end, cumulative_tp, 0)
+        tp_before = np.concatenate(
+            [
+                np.zeros((stop - start, n_fits, 1), dtype=np.int64),
+                np.maximum.accumulate(tp_at_end, axis=2)[:, :, :-1],
+            ],
+            axis=2,
+        )
+        group_tp = np.where(group_end, cumulative_tp - tp_before, 0)
+        precision_at_end = cumulative_tp / positions_int
+        ap_per_fit = (
+            (precision_at_end * group_tp).sum(axis=2) / float(n_ids)
+        )
+
+        auc_out[start:stop] = auc_per_fit.mean(axis=1)
+        ap_out[start:stop] = ap_per_fit.mean(axis=1)
+
+    return auc_out, ap_out
+
+
 def _bootstrap_mean(
     values: np.ndarray, bootstrap_indices: np.ndarray
 ) -> np.ndarray:
@@ -446,10 +540,15 @@ def _aggregate_detector_metrics(
                     for repeat in range(10)
                 ]
                 stack = np.stack(per_fit, axis=0)
-                mean_scores = stack.mean(axis=0)
-                point_auroc = float(roc_auc_score(y_flat, mean_scores.reshape(-1)))
-                point_auprc = float(average_precision_score(y_flat, mean_scores.reshape(-1)))
-                boot_auc, boot_ap = _bootstrap_rank_metrics(mean_scores, bootstrap_indices)
+                point_auroc = float(
+                    np.mean([roc_auc_score(y_flat, fit_scores.reshape(-1)) for fit_scores in per_fit])
+                )
+                point_auprc = float(
+                    np.mean([average_precision_score(y_flat, fit_scores.reshape(-1)) for fit_scores in per_fit])
+                )
+                boot_auc, boot_ap = _bootstrap_rank_metrics_across_fits(
+                    stack, bootstrap_indices
+                )
                 pred_rates_by_target: dict[float, np.ndarray] = {}
 
                 for target in TARGET_FPRS:
@@ -517,7 +616,7 @@ def _aggregate_detector_metrics(
                             "balanced_accuracy_ci95_low": ci_values["balanced_accuracy"][0],
                             "balanced_accuracy_ci95_high": ci_values["balanced_accuracy"][1],
                             "aggregation": (
-                                "10-fit ensemble mean score for AUROC/AUPRC; "
+                                "arithmetic mean of the 10 fit-level AUROC/AUPRC values; "
                                 "mean of the 10 fit-specific frozen-threshold votes for "
                                 "TPR/FPR/FNR/balanced_accuracy"
                             ),
@@ -1200,8 +1299,8 @@ def run(args: argparse.Namespace) -> None:
             "scoring_methods": list(METHODS),
             "thresholds": "per-fit validation thresholds; no TEST recalibration",
             "aggregation": (
-                "10-fit mean score for AUROC/AUPRC; 10-fit average of frozen-threshold "
-                "binary votes for TPR/FPR/FNR/balanced accuracy"
+                "arithmetic mean of fit-level AUROC/AUPRC; average of the 10 fit-specific "
+                "frozen-threshold binary votes for TPR/FPR/FNR/balanced accuracy"
             ),
         },
         "bootstrap": {
