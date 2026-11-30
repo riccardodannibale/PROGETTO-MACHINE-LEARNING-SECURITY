@@ -478,7 +478,11 @@ Queste misure descrivono il **decoder del payload** e la **funzione host**; non 
 
 **Il test set E4 non è stato aperto né valutato.** Non sono disponibili in questa consegna predizioni E4 TEST, metriche finali, intervalli di confidenza bootstrap sul test, né audit conclusivi del decoder e della funzione host riferiti al test. Il pilot di host accuracy e il pilot QIM/AWGN sono analisi distinte e non sostituiscono la valutazione del detector sul test set.
 
-Di conseguenza, E4 documenta il protocollo congelato, la pipeline implementata, i pilot, il preflight, i 30 training e i risultati di validation. Non documenta ancora la valutazione confermativa richiesta dal protocollo sul test set. La FASE 2 è quindi **parzialmente realizzata**: la fase di training è conclusa, mentre la valutazione finale E4 resta lavoro da completare. Nessuna conclusione sulla prestazione finale di A/B/C sul test deve essere dedotta dalle sole metriche di validation.
+Il preflight dedicato alla valutazione held-out è stato eseguito il 30 novembre 2026: **36 test automatici superati**; hash dei manifest e di weights.npy verificati; 10 fit per ciascun detector A/B/C e relativi artefatti/soglie controllati; support set B/C appaiati verificati. Il report registra 3.583 righe TRAIN, 767 VALIDATION e 769 TEST, con `rows_indexed = 0` e `test_weight_vectors_loaded = 0`. L'esito è `ready_for_held_out_test_evaluation`: questo è un controllo di integrità e autorizzazione, non un risultato sperimentale sul test.
+
+È stato inoltre implementato il runner `scripts/e4/evaluate_e4_test.py`, documentato in `docs/e4/E4_TEST_EVALUATION.md`. Il runner ripete il preflight, applica le soglie di validation senza ricalibrarle, prepara le condizioni QIM/AWGN congelate e produce metriche detector, bootstrap appaiato B/C, risultati decoder e audit della funzione host. **Il runner non è ancora stato eseguito sul test set**: sono ancora necessari il dry-run con i due percorsi locali di estrazione SmallZooCNN e l'esecuzione held-out.
+
+Di conseguenza, E4 documenta il protocollo congelato, la pipeline implementata, i pilot, il preflight superato, i 30 training e i risultati di validation. Non documenta ancora la valutazione confermativa richiesta dal protocollo sul test set. La FASE 2 è quindi **parzialmente realizzata**: la fase di training è conclusa e il test evaluator è implementato, mentre la valutazione finale E4 resta da completare. Nessuna conclusione sulla prestazione finale di A/B/C sul test deve essere dedotta dalle sole metriche di validation.
 
 # Riferimenti
 
@@ -619,7 +623,8 @@ Il wrapper E1 test usa percorsi locali predefiniti per validation/test; richiede
 | E4 QIM/AWGN pilot | `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py` | Misurare embedding, recupero payload e risposta al rumore. |
 | E4 host accuracy | `e4/eval_qim_awgn_host_accuracy.py` | Misurare la funzione del modello host sotto embedding e AWGN. |
 | E4 detector training | `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py` | Addestrare i detector A/B/C secondo il protocollo congelato. |
-| E4 preflight | `e4/preflight_detector_training.py` | Verificare ambiente, hash, selezioni e isolamento del test set. |
+| E4 preflight | `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py` | Verificare ambiente, hash, selezioni, artefatti e isolamento del test set. |
+| E4 test evaluator | `e4/evaluate_e4_test.py` | Valutare A/B/C, decoder QIM e funzione host sul test held-out con soglie congelate. |
 | Risultati | `verify_published_results.py` | Verificare le tabelle aggregate pubblicate. |
 
 I runner usano alcuni percorsi predefiniti sotto `$HOME/mlsec-local`. La matrice E1 validation consente override tramite `MODELXRAY_PYTHON`, `MODELXRAY_GHRP_DIR` ed `E1_V2_OUT_DIR`; il wrapper E1 test mantiene invece i percorsi validation/test sotto `$HOME/mlsec-local/runs/`. I wrapper E2 G6/G7 hanno a loro volta percorsi locali predefiniti. Non sono stati modificati perché legati alla provenienza del protocollo; per una riesecuzione conforme bisogna predisporre tali percorsi o seguire il loro `--help`/preflight, senza alterare i controlli di integrità.
@@ -685,7 +690,7 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 
 **E3 e verifica:** `e3_matched_controls.py`, `e3_compare_controls.py`, `verify_published_results.py`.
 
-**E4 QIM/AWGN:** `e4/prepare_e4_dataset.py`, `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py`, `e4/eval_qim_awgn_host_accuracy.py`, `e4/e4_bc_data_generator.py`, `e4/preflight_detector_training.py`, `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py`, `e4/qim_embedding.py`.
+**E4 QIM/AWGN:** `e4/prepare_e4_dataset.py`, `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py`, `e4/eval_qim_awgn_host_accuracy.py`, `e4/e4_bc_data_generator.py`, `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py`, `e4/evaluate_e4_test.py`, `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py`, `e4/qim_embedding.py`.
 
 Gli script diagnostici ad hoc, i riepiloghi di sviluppo duplicati e gli output esplorativi non necessari alla consegna non fanno parte dell'albero `main`; i quattro registri `docs/` rimasti sono necessari alla provenienza dei gate E2.
 
