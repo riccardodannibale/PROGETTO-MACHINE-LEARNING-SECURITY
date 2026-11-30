@@ -642,6 +642,7 @@ def _evaluate_host_function(
     source_roots: dict[str, Path],
     host_inputs: dict[str, Any],
     reference_rms: float,
+    noise_master_seed: int,
     etas: list[float],
 ) -> pd.DataFrame:
     """Reconstruct each original host checkpoint and audit STL-10 validation accuracy."""
@@ -727,7 +728,7 @@ def _evaluate_host_function(
             noise = sample_awgn(
                 benign.size,
                 sigma=float(eta) * float(reference_rms),
-                master_seed=2026,
+                master_seed=noise_master_seed,
                 repeat=TEST_NOISE_REPEAT,
                 row_index=int(meta.row_index),
                 noise_ratio=float(eta),
@@ -895,8 +896,14 @@ def run(args: argparse.Namespace) -> None:
     repetitions = int(qim_cfg["repetitions"])
     delta_absolute = float(qim_cfg["delta_absolute"])
     reference_rms = float(qim_cfg["reference_rms"])
-    if TEST_NOISE_REPEAT != 200:
-        raise ValueError(f"Unexpected frozen TEST noise domain: {TEST_NOISE_REPEAT}")
+    awgn_addendum = specs.addendum["awgn"]
+    noise_master_seed = int(awgn_addendum["master_seed"])
+    expected_test_noise_repeat = int(awgn_addendum["seed_repeat_domains"]["test"])
+    if TEST_NOISE_REPEAT != 200 or expected_test_noise_repeat != TEST_NOISE_REPEAT:
+        raise ValueError(
+            f"Unexpected frozen TEST noise domain: constant={TEST_NOISE_REPEAT}, "
+            f"addendum={expected_test_noise_repeat}"
+        )
 
     stego_weights = np.empty_like(test_weights)
     payloads = np.empty((len(test_rows), n_bits), dtype=np.uint8)
@@ -947,7 +954,7 @@ def run(args: argparse.Namespace) -> None:
                 noise = sample_awgn(
                     benign.size,
                     sigma=sigma,
-                    master_seed=int(noise_cfg.get("master_seed", master_seed)),
+                    master_seed=noise_master_seed,
                     repeat=TEST_NOISE_REPEAT,
                     row_index=row_index,
                     noise_ratio=eta,
@@ -1097,6 +1104,7 @@ def run(args: argparse.Namespace) -> None:
         },
         host_inputs=host_inputs,
         reference_rms=reference_rms,
+        noise_master_seed=noise_master_seed,
         etas=etas,
     )
     _write_csv(host_frame, out_dir / "host_function_per_checkpoint.csv")
@@ -1158,6 +1166,7 @@ def run(args: argparse.Namespace) -> None:
             "channel_model": CHANNEL_MODEL_ID,
             "etas": etas,
             "sigma_rule": "eta * frozen E4 TRAIN reference RMS",
+            "noise_master_seed": noise_master_seed,
             "noise_repeat_domain": TEST_NOISE_REPEAT,
             "same_noise_for_benign_stego": True,
             "noise_reused_across_all_detectors_and_fits": True,
