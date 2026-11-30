@@ -1,0 +1,6 @@
+eta,benign_accuracy,stego_accuracy,benign_awgn_accuracy,stego_awgn_accuracy,delta_stego_awgn_vs_benign_awgn_fraction,delta_ci95_low_fraction,delta_ci95_high_fraction,bootstrap_unit,bootstrap_replicates,bootstrap_seed
+0.0000,0.212588,0.212786,0.212588,0.212786,0.000198,-0.000020,0.000417,source checkpoint identity,10000,20261129
+0.0050,0.212588,0.212786,0.212675,0.212908,0.000234,-0.000005,0.000477,source checkpoint identity,10000,20261129
+0.0075,0.212588,0.212786,0.212177,0.212512,0.000335,0.000081,0.000594,source checkpoint identity,10000,20261129
+0.0100,0.212588,0.212786,0.212578,0.212695,0.000117,-0.000147,0.000391,source checkpoint identity,10000,20261129
+0.0200,0.212588,0.212786,0.212086,0.212238,0.000152,-0.000107,0.000437,source checkpoint identity,10000,20261129
