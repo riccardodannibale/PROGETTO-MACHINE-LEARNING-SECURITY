@@ -196,8 +196,24 @@ def run(args: argparse.Namespace) -> Path:
     os.chdir(output)
     try:
         import torch
+        import pytorch_lightning as pl
         from maleficnet_baseline_model import load_baseline_model
         from maleficnet_attack import maleficnet_attack
+
+        # The pinned upstream wrapper passes devices=0 for CPU. Lightning 2.3
+        # expects a positive device count; normalize only this runtime argument
+        # while leaving the upstream training, injection, LDPC and extraction
+        # algorithms untouched.
+        original_trainer = pl.Trainer
+
+        class _CpuCompatibleTrainer(original_trainer):
+            def __init__(self, *trainer_args, **trainer_kwargs):
+                if trainer_kwargs.get("devices") == 0:
+                    trainer_kwargs["devices"] = 1
+                    trainer_kwargs["accelerator"] = "cpu"
+                super().__init__(*trainer_args, **trainer_kwargs)
+
+        pl.Trainer = _CpuCompatibleTrainer
 
         torch.manual_seed(args.seed)
         torch.set_num_threads(max(1, args.torch_threads))
@@ -313,6 +329,9 @@ def run(args: argparse.Namespace) -> Path:
             "dataset": "CIFAR10",
             "dataset_dir": str(dataset_dir),
             "epochs_initial_training_and_finetuning": args.epochs,
+            "pytorch_lightning_cpu_compatibility": (
+                "map upstream devices=0 to devices=1, accelerator=cpu for Lightning 2.x"
+            ),
             "batch_size": args.batch_size,
             "num_workers": args.num_workers,
             "torch_threads": args.torch_threads,
