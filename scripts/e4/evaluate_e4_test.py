@@ -836,6 +836,7 @@ def run(args: argparse.Namespace) -> None:
         return
 
     # Create output and the write-once ledger before indexing a TEST vector.
+    print("Preflight and host-input dry checks passed; opening the frozen TEST split.", flush=True)
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=False, exist_ok=False)
     ledger_path = out_dir / "test_access_ledger.json"
@@ -933,6 +934,7 @@ def run(args: argparse.Namespace) -> None:
     gf_hashes: dict[str, str] = {}
 
     for eta in etas:
+        print(f"Building paired TEST GF images for eta={eta:g} ...", flush=True)
         ekey = eta_key(eta)
         image_path = work_dir / f"test_gf_eta_{ekey.replace('.', 'p')}.npy"
         gf_memmap = np.lib.format.open_memmap(
@@ -1028,6 +1030,7 @@ def run(args: argparse.Namespace) -> None:
         writer.writeheader()
         for detector in DETECTORS:
             for repeat in range(10):
+                print(f"Scoring Detector {detector}, fit_{repeat:02d} ...", flush=True)
                 fit_dir = _fit_dir(detector, repeat, a_dir, bc_dir)
                 fit_obj = load_detector_a_fit(fit_dir)
                 try:
@@ -1077,6 +1080,7 @@ def run(args: argparse.Namespace) -> None:
     paired = _paired_bc_differences(aggregate, bootstrap_store)
     _write_csv(paired, out_dir / "detector_paired_BC_differences.csv")
 
+    print("Detector inference finished; computing bootstrap intervals ...", flush=True)
     decoder_frame = pd.DataFrame(decoder_rows).sort_values(
         ["eta", "row_index"]
     ).reset_index(drop=True)
@@ -1094,6 +1098,7 @@ def run(args: argparse.Namespace) -> None:
     )
     _write_csv(decoder_summary, out_dir / "decoder_summary_with_ci.csv")
 
+    print("Running the STL-10 host-function audit on all 769 TEST checkpoints ...", flush=True)
     host_frame = _evaluate_host_function(
         weights_by_test=test_weights,
         stego_by_test=stego_weights,
@@ -1124,8 +1129,16 @@ def run(args: argparse.Namespace) -> None:
     )
     _write_csv(host_summary, out_dir / "host_function_summary_with_ci.csv")
 
+    package_versions = {}
+    for package in ("numpy", "pandas", "scikit-learn", "tensorflow", "torch"):
+        try:
+            package_versions[package] = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            package_versions[package] = "not-installed"
+
     summary_config = {
         "evaluation_id": "e4_qim_model_xray_noise_robustness_test_v1",
+        "package_versions": package_versions,
         "status": "completed",
         "project_commit": git_value("rev-parse", "HEAD"),
         "upstream_submodule_commit": git_value("-C", "external/ModelXRay", "rev-parse", "HEAD"),
