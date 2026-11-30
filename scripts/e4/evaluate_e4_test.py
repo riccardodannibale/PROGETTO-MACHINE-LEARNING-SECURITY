@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gc
 import gzip
 import hashlib
 import importlib.metadata
@@ -816,6 +817,16 @@ def run(args: argparse.Namespace) -> None:
     if preflight.get("eligible_to_open_test_split") is not True:
         raise RuntimeError("Held-out TEST preflight did not authorize evaluation")
 
+    specs = verify_and_load_specs(manifest_dir)
+    ci_cfg = specs.protocol["evaluation"]["confidence_intervals"]
+    if (
+        float(ci_cfg["level"]) != BOOTSTRAP_LEVEL
+        or int(ci_cfg["bootstrap_replicates"]) != BOOTSTRAP_REPLICATES
+        or int(ci_cfg["seed"]) != BOOTSTRAP_SEED
+        or str(ci_cfg["unit"]) != "source checkpoint identity"
+    ):
+        raise ValueError("Bootstrap settings differ from the frozen E4 protocol")
+
     host_inputs = _prepare_host_inputs(
         args.fixed_extraction_dir,
         args.random_extraction_dir,
@@ -853,7 +864,6 @@ def run(args: argparse.Namespace) -> None:
         json.dump(ledger, stream, indent=2, sort_keys=True)
         stream.write("\n")
 
-    specs = verify_and_load_specs(manifest_dir)
     protocol = specs.protocol
     source_manifest_path = data_dir / "e4_source_manifest.csv"
     manifest = pd.read_csv(
@@ -1056,6 +1066,7 @@ def run(args: argparse.Namespace) -> None:
                     try:
                         import tensorflow as tf
                         tf.keras.backend.clear_session()
+                        gc.collect()
                     except Exception:
                         pass
 
@@ -1197,6 +1208,9 @@ def run(args: argparse.Namespace) -> None:
             "level": BOOTSTRAP_LEVEL,
             "replicates": BOOTSTRAP_REPLICATES,
             "seed": BOOTSTRAP_SEED,
+            "resample_indices_sha256": hashlib.sha256(
+                np.asarray(bootstrap_indices, dtype="<i4").tobytes()
+            ).hexdigest(),
             "unit": "source checkpoint identity",
             "stratification": "source_pool x RMS decile with boundaries TRAIN-only",
             "same_identity_resamples_across_noise_conditions": True,
