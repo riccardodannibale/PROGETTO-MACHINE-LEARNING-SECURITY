@@ -478,7 +478,7 @@ Queste misure descrivono il **decoder del payload** e la **funzione host**; non 
 
 **Il test set E4 non è stato aperto né valutato.** Non sono disponibili in questa consegna predizioni E4 TEST, metriche finali, intervalli di confidenza bootstrap sul test, né audit conclusivi del decoder e della funzione host riferiti al test. Il pilot di host accuracy e il pilot QIM/AWGN sono analisi distinte e non sostituiscono la valutazione del detector sul test set.
 
-Il preflight dedicato alla valutazione held-out è stato eseguito il 30 novembre 2026: **36 test automatici superati**; hash dei manifest e di weights.npy verificati; 10 fit per ciascun detector A/B/C e relativi artefatti/soglie controllati; support set B/C appaiati verificati. Il report registra 3.583 righe TRAIN, 767 VALIDATION e 769 TEST, con `rows_indexed = 0` e `test_weight_vectors_loaded = 0`. L'esito è `ready_for_held_out_test_evaluation`: questo è un controllo di integrità e autorizzazione, non un risultato sperimentale sul test.
+Il preflight dedicato alla valutazione held-out è stato eseguito il 30 novembre 2026: **la suite in quella revisione ha riportato 36 test superati**; hash dei manifest e di weights.npy verificati; 10 fit per ciascun detector A/B/C e relativi artefatti/soglie controllati; support set B/C appaiati verificati. I test unitari aggiunti insieme al nuovo evaluator richiedono un'ulteriore esecuzione sulla revisione corrente. Il report registra 3.583 righe TRAIN, 767 VALIDATION e 769 TEST, con `rows_indexed = 0` e `test_weight_vectors_loaded = 0`. L'esito è `ready_for_held_out_test_evaluation`: questo è un controllo di integrità e autorizzazione, non un risultato sperimentale sul test.
 
 È stato inoltre implementato il runner `scripts/e4/evaluate_e4_test.py`, documentato in `docs/e4/E4_TEST_EVALUATION.md`. Il runner ripete il preflight, applica le soglie di validation senza ricalibrarle, prepara le condizioni QIM/AWGN congelate e produce metriche detector, bootstrap appaiato B/C, risultati decoder e audit della funzione host. **Il runner non è ancora stato eseguito sul test set**: sono ancora necessari il dry-run con i due percorsi locali di estrazione SmallZooCNN e l'esecuzione held-out.
 
@@ -509,7 +509,7 @@ Un controllo dei risultati pubblicati completato correttamente stampa:
 
 `PUBLISHED E2/E3 SUMMARY QA OK`
 
-Questa verifica controlla le tabelle aggregate E2/E3 e le relazioni tra i CSV pubblicati. Non ricostruisce le AUROC partendo da tutte le predizioni raw, non apre i checkpoint originali e non esegue training. La cartella `tests/` contiene 12 moduli: layout e link, verificatore dei risultati, gate E2 e test per preparazione dati, embedding QIM/AWGN, host accuracy e runner detector E4. La repository non ha una workflow GitHub Actions attiva: i controlli vengono eseguiti manualmente. La verifica degli aggregati, la suite automatica e la riesecuzione completa degli esperimenti sono tre livelli distinti.
+Questa verifica controlla le tabelle aggregate E2/E3 e le relazioni tra i CSV pubblicati. Non ricostruisce le AUROC partendo da tutte le predizioni raw, non apre i checkpoint originali e non esegue training. La cartella `tests/` contiene 14 moduli: layout e link, verificatore dei risultati, gate E2 e test per preparazione dati, embedding QIM/AWGN, host accuracy, runner detector E4, preflight held-out e metriche/bootstrap del test evaluator. La repository non ha una workflow GitHub Actions attiva: i controlli vengono eseguiti manualmente. La verifica degli aggregati, la suite automatica e la riesecuzione completa degli esperimenti sono tre livelli distinti.
 
 ## A.2 Clonare la repository correttamente
 
@@ -650,7 +650,7 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `manifests/e1_uniform_v1/` | Protocollo e split congelato E1. |
 | `manifests/e4/` | Protocollo QIM/AWGN, addendum esecutivo e selezioni frozen E4. |
 | `scripts/` | Download, estrazione, setup, runner E1–E4, audit e verifica risultati. |
-| `tests/` | 12 moduli di test per layout, integrità E2 e pipeline E4. |
+| `tests/` | 14 moduli di test per layout, integrità E2 e pipeline E4. |
 | `results/test/`, `results/replicas/` | Risultati E1 su Ubuntu e Mac M4 con metriche e provenienza. |
 | `results/e2_final/` | Tabelle E2, AUROC paired ID/OOD, statistiche cross-platform, manifest e grafici. |
 | `results/e3_final/` | Tabelle E3 per fit, controlli matched, riepiloghi e confronto piattaforme. |
