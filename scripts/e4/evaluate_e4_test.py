@@ -1040,6 +1040,12 @@ def run(args: argparse.Namespace) -> None:
         raise ValueError("--n-images must be between 16 and 2000")
     if args.dry_run == args.execute_held_out_test:
         raise ValueError("Specify exactly one of --dry-run or --execute-held-out-test")
+    dirty_status = git_value("status", "--porcelain")
+    if dirty_status:
+        raise RuntimeError(
+            "E4 held-out evaluation requires a clean Git worktree; "
+            "commit or discard local changes before running."
+        )
     if args.dry_run:
         if out_dir.exists():
             raise FileExistsError(f"Output directory already exists: {out_dir}")
