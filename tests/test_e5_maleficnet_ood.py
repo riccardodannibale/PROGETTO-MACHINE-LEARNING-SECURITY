@@ -24,11 +24,34 @@ def write_valid_run(root: Path, seed: int) -> None:
     attacked_path = run / "maleficnet_attacked_detector_weights.npy"
     np.save(benign_path, benign, allow_pickle=False)
     np.save(attacked_path, attacked, allow_pickle=False)
+
+    payload_dir = run / "payload"
+    extraction_dir = run / "extraction"
+    payload_dir.mkdir()
+    extraction_dir.mkdir()
+    payload_bytes = (
+        b"MLS COURSE TEST PAYLOAD | INERT SYNTHETIC DATA | NOT EXECUTABLE | "
+        + b"0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ | " * 4
+    )[:160]
+    payload_path = payload_dir / "synthetic_inert_payload.bin"
+    extracted_path = extraction_dir / "synthetic_inert_payload.bin.no_execute"
+    payload_path.write_bytes(payload_bytes)
+    extracted_path.write_bytes(payload_bytes)
+
+    benign_state_path = run / "benign_state_dict.pt"
+    attacked_state_path = run / "maleficnet_attacked_state_dict.pt"
+    benign_state_path.write_bytes(b"benign-state-dict")
+    attacked_state_path.write_bytes(b"attacked-state-dict")
+
     payload = {
         "experiment_id": "E5-original-maleficnet-inert-payload-v1",
         "upstream_commit": EXPECTED_UPSTREAM_COMMIT,
         "payload_is_executed": False,
         "arbitrary_payload_file_accepted": False,
+        "payload_type": "printable ASCII synthetic inert bytes",
+        "payload_bytes": len(payload_bytes),
+        "payload_sha256": hashlib.sha256(payload_bytes).hexdigest(),
+        "extracted_payload_sha256": hashlib.sha256(payload_bytes).hexdigest(),
         "extraction_byte_exact_match": True,
         "execution_class": "protocol_candidate",
         "epochs_initial_training_and_finetuning": 10,
@@ -36,6 +59,8 @@ def write_valid_run(root: Path, seed: int) -> None:
         "chunk_factor": 6,
         "architecture": "densenet121",
         "seed_model_training": seed,
+        "benign_state_dict_sha256": hashlib.sha256(benign_state_path.read_bytes()).hexdigest(),
+        "attacked_state_dict_sha256": hashlib.sha256(attacked_state_path.read_bytes()).hexdigest(),
         "benign_detector_weights_sha256": hashlib.sha256(benign_path.read_bytes()).hexdigest(),
         "attacked_detector_weights_sha256": hashlib.sha256(attacked_path.read_bytes()).hexdigest(),
     }
