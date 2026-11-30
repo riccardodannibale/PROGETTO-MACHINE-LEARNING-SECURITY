@@ -14,7 +14,7 @@ The host CNN, the payload embedded in its weights, and the Model X-Ray detector 
 | Controlled study of Model X-Ray on X-LSB | E1 | Frozen split; ten-fit results on Ubuntu and Mac M4 | Completed under the project protocol; not a bit-for-bit reproduction of the paper |
 | Test generalization to a second embedding family | E2, with retrospective controls in E3 | Paired ID/OOD metrics and matched-control tables | Completed for the project's synthetic spread-spectrum encoder |
 | Evaluate micro-perturbations | E4 QIM pilot | 100-model QIM pilot; mean relative L2 change 0.468% at gamma=0.05 | Pilot completed |
-| Evaluate AWGN effects on host model and detector | E4 | Decoder and host-accuracy pilots; 30 detector fits and validation metrics | Training/validation completed; held-out E4 TEST evaluation remains outstanding |
+| Evaluate AWGN effects on host model and detector | E4 | Decoder and host-accuracy pilots; 30 detector fits; validation; held-out preflight and test evaluator | Training/validation completed; held-out E4 TEST evaluation remains outstanding |
 
 ## Main findings
 
@@ -71,7 +71,7 @@ The official E4 training artifacts contain 30 fits (10 each for A, B and C). The
 
 At eta=0.005, B and C remain near chance on E4 validation (centroid AUROC 0.4998 ± 0.0018 and 0.4996 ± 0.0037 respectively). These results do not show a validation advantage for noise-aware training. Detector A uses the E1 validation split, so it is not a paired comparison with B/C.
 
-**The held-out E4 TEST split has not been opened or evaluated.** No final E4 test AUROC, test confidence interval, or confirmatory robustness claim is reported. The full 30 detector bundles remain in local run directories and are not committed; the repository contains the protocol, code, frozen manifests, pilot tables and validation-status documentation.
+**The held-out E4 TEST split has not been opened or evaluated.** The dedicated preflight passed on 30 November 2026: all 30 fits, artifact hashes, validation thresholds and paired B/C support selections were verified, with zero TEST rows indexed. A final evaluator is implemented and documented, but its local dry-run and held-out execution remain pending. No final E4 test AUROC, test confidence interval, or confirmatory robustness claim is reported. The full 30 detector bundles remain in local run directories and are not committed; the repository contains the protocol, code, frozen manifests, pilot tables and validation-status documentation.
 
 ## Scientific scope and limitations
 
@@ -97,7 +97,7 @@ python3 scripts/verify_published_results.py
 python3 -m pytest tests/ -q
 ```
 
-The published-results verifier checks aggregate E2/E3 tables; it does not retrain models or reconstruct every metric from raw predictions. The recorded full test run in the E4 Ubuntu 24.04 / Python 3.11.17 environment reported 28 passed tests, 6 passed subtests and 63 deprecation warnings. Re-run the checks after cloning this cleaned revision. There is no active GitHub Actions workflow; checks are run manually.
+The published-results verifier checks aggregate E2/E3 tables; it does not retrain models or reconstruct every metric from raw predictions. A local run on 30 November 2026 reported 36 passed tests and 63 deprecation warnings before the final test-evaluator tests were added. Re-run the checks after pulling the current revision. There is no active GitHub Actions workflow; checks are run manually.
 
 ## Reproduction data and integrity
 
@@ -128,8 +128,8 @@ The exact local commands are documented in Appendix A of the final report. Do no
 | `scripts/` | E1–E4 runners, data preparation, audits, report export and published-results verification |
 | `manifests/` | Frozen E1/E4 protocols, source splits and E4 support selections |
 | `results/` | Published E1–E3 results and E4 QIM/AWGN pilot/platform-comparison data |
-| `docs/` | Frozen E2 integrity records and E4 data-generator/training specifications |
-| `tests/` | 12 test modules for layout, E2 integrity and E4 pipelines |
+| `docs/` | Frozen E2 integrity records and E4 data-generator, preflight and test-evaluation specifications |
+| `tests/` | 14 test modules for layout, E2 integrity and E4 pipelines |
 | `external/ModelXRay/` | Upstream Model X-Ray submodule pinned to a fixed commit |
 | `configs/` | Locked Ubuntu 24.04 / Python 3.11 dependency environment |
 
