@@ -1,5 +1,4 @@
-
-# Python and virtual environments
+# Python environments and generated files
 .venv/
 venv/
 env/
@@ -13,6 +12,8 @@ dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
 .ipynb_checkpoints/
 
 # Environment and local configuration
@@ -20,7 +21,7 @@ dist/
 .env.*
 !.env.example
 
-# Local datasets and checkpoints
+# Local datasets, model weights and checkpoints
 data/
 data-local/
 datasets/
@@ -44,20 +45,30 @@ out/
 logs/
 *.log
 *.tmp
+wandb/
+runs/
 
-# If upstream is cloned inside this repository
+# Optional upstream clone outside the pinned submodule
 /ModelXRay-upstream/
 
-# IDE and system
+# IDE and operating-system files
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# CSV, TSV, manifests and figures remain versionable
-# LaTeX temporary files
+# LaTeX/Pandoc build intermediates
 *.aux
-*.synctex.gz
+*.bbl
+*.bcf
+*.blg
 *.fdb_latexmk
-*.fls  
+*.fls
+*.out
+*.run.xml
+*.synctex
+*.synctex.gz
+*.toc
+
+# CSVs, manifests and figures are intentionally versionable.
