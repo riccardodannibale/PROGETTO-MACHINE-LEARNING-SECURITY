@@ -8,7 +8,7 @@
 
 # Come leggere questa relazione
 
-**Versione di consegna:** branch remoto `main`. Il repository contiene il codice, i protocolli congelati, i risultati pubblicati E1-E3 e la sintesi dei risultati held-out E4. I modelli esportati dei 30 fit E4, i dataset sorgente e i CSV completi della valutazione TEST restano in archivi locali e non sono inclusi nel repository, in coerenza con il protocollo di riproducibilità.
+**Versione di consegna:** branch remoto `main`. Il repository contiene codice, protocolli congelati, manifest e risultati aggregati pubblicati E1-E4. I modelli esportati dei 30 fit E4, i dataset sorgente, i CSV completi, `test_evaluation_config.json` e `test_access_ledger.json` restano nell'archivio locale e non sono inclusi in Git. Di conseguenza, la repository consente di controllare i riepiloghi aggregati pubblicati, ma non di ricostruire indipendentemente tutti gli score per checkpoint né di verificare in modo indipendente la cronologia di accesso al TEST. Nel testo distinguiamo quindi i risultati aggregati versionati dalle evidenze complete conservate localmente.
 
 Alcuni runner storici E1/E2 conservano un controllo sul nome del branch `ricky` e sul commit `3ef84f73d994fc447b12bb99f265c203548480e4`. Il commit è antenato di `main`; per una riproduzione locale che richieda quel nome si può creare un branch temporaneo dal commit indicato (Appendice A.2). Il branch temporaneo non deve essere pubblicato: `main` resta l'unico branch di consegna.
 
@@ -198,6 +198,8 @@ Lo split congelato è composto da:
 | **Totale** | **1.000** |
 
 La separazione avviene per identità del modello sorgente. Le versioni benigna e modificata dello stesso checkpoint restano nella stessa partizione. Questo evita che una variante del modello finisca nel training e l'altra nel test.
+
+**Come viene costruito il test appaiato e dove viene inserito il payload.** Per ogni identità sorgente assegnata a uno split, la pipeline costruisce due rappresentazioni dello stesso checkpoint: una benigna (pesi originali, label 0) e una stego (copia dei pesi dopo l'inserimento del payload sintetico, label 1). Quindi, sì: nel TEST il payload viene applicato ai checkpoint dello split riservato per generare gli esempi stego da confrontare con la controparte benigna. Non vengono però aggiunte nuove identità sorgente indipendenti né dati di malware reale; ogni coppia resta interamente nello stesso split. In E2 il detector è addestrato e calibrato solo su X-LSB; la variante spread-spectrum e il relativo payload sintetico da 16 bit compaiono solo nella valutazione OOD del TEST. Le 200 identità E2 producono dunque 200 coppie appaiate per condizione, non 400 checkpoint indipendenti.
 
 I dettagli sono registrati in `manifests/e1_uniform_v1/protocol.json` e `manifests/e1_uniform_v1/splits.csv`. L'hash SHA-256 dello split è:
 
@@ -414,7 +416,21 @@ La FASE 1 è composta da tre esperimenti conclusi:
 2. **E2 — Generalizzazione OOD:** valutazione dello stesso detector su SPREAD_v0, mai presentato durante il training.
 3. **E3 — Experimental controls:** controlli retrospettivi sui risultati E2, senza nuovo training e senza un nuovo test set indipendente.
 
-I risultati, le figure e le limitazioni di E1-E3 costituiscono il nucleo della valutazione sul trasferimento tra famiglie di embedding. L'estensione E4 è stata implementata, addestrata e valutata sul TEST held-out congelato. La valutazione non supporta l'efficacia del detector sul QIM testato: le AUROC sono prossime a 0,50. Questo esito negativo è riportato separatamente dai risultati di decoder e funzione host.
+I risultati, le figure e le limitazioni di E1-E3 costituiscono il nucleo della valutazione sul trasferimento tra famiglie di embedding. L'estensione E4 è stata implementata, addestrata e valutata sul TEST held-out congelato. La valutazione non mostra capacità discriminativa utile del detector sul QIM testato: le AUROC sono prossime a 0,50. Poiché anche il detector B è già al livello del caso sulla validation pulita, il confronto con C non dimostra né il successo né l'inefficacia della remediation noise-aware. Questo esito inconclusivo è distinto dai risultati misurabili del decoder e della funzione host.
+
+## Rispondenza alla proposta comunicata il 24 novembre 2026
+
+La proposta discussa con i docenti comprendeva la baseline X-LSB, il trasferimento a uno spread-spectrum non visto dal detector, una tecnica di micro-perturbazione, il canale rumoroso e una possibile remediation noise-aware. Il confronto con il lavoro effettivamente svolto è il seguente:
+
+| Aspetto proposto | Lavoro effettivamente svolto | Valutazione onesta |
+|---|---|---|
+| Replicare Model X-Ray su X-LSB | E1 riusa componenti upstream e adotta un protocollo controllato a dieci fit | Realizzato come replica controllata adattata; non è una riproduzione bit-per-bit del paper |
+| Generalizzare a spread-spectrum non visto in training | E2 valuta `e2-keyed-orthogonal-spread-v0-educational`, implementazione didattica a codici ortogonali | La famiglia spread-spectrum è presente, ma non è stata eseguita la pipeline originale MaleficNet. Il freeze e l'autorizzazione E2 sono del 22 ottobre 2026, quindi precedono la comunicazione del 24 novembre e non vanno descritti come un esperimento progettato in risposta a quella email |
+| Sviluppare una nuova tecnica di embedding a micro-perturbazioni | E4 usa scalar-dithered QIM, 16 bit, 8 ripetizioni e gamma 0,05 | QIM è un metodo noto, non un algoritmo inventato in questo progetto. Il contributo è l'adattamento sperimentale ai pesi float32 e la sua valutazione appaiata sotto AWGN; non rivendichiamo una nuova famiglia di embedding |
+| Misurare il noisy channel | E4 misura separatamente decoder, detector e funzione host su cinque livelli AWGN | Il decoder e la funzione host producono misure interpretabili; il detector resta al livello del caso per il QIM e il range testati |
+| Valutare la remediation noise-aware | Il detector C è addestrato con eta fino a 0,005 e confrontato con B sullo stesso supporto e sugli stessi split E4 | Confronto eseguito, ma risultato inconclusivo: B è già al livello del caso su validation pulita, manca un controllo positivo di rilevabilità e quindi non si può misurare un recupero affidabile della capacità discriminativa |
+
+Il TEST E4 include inoltre eta=0,0075, 0,01 e 0,02, valori superiori al massimo eta=0,005 usato per il training noise-aware di C: sono condizioni di stress fuori dal range di augmentation, non una conferma di robustezza entro il range di training. Il detector A è un riferimento di trasferimento: è addestrato/calibrato sulla collezione E1 da 1.000 modelli, mentre E4 usa una diversa matrice sorgente da 5.119 identità con hash differente. Il confronto A contro B/C può quindi riflettere anche una differenza di collezione sorgente e non va interpretato come confronto controllato tra soli metodi di embedding.
 
 # 11. Estensione FASE 2 — E4 QIM/AWGN: stato al 30 novembre 2026
 
@@ -452,11 +468,11 @@ Le AUROC centroid medie sui dieci fit sono:
 
 Per la validation E4 a eta=0,005, le AUROC centroid medie sono 0,4998 ± 0,0018 per B e 0,4996 ± 0,0037 per C; le AUROC 1-NN sono 0,4986 ± 0,0050 per B e 0,5005 ± 0,0035 per C.
 
-I risultati B/C sono vicini al livello del caso sulla validation. In questi dati non emerge un vantaggio di validation del detector C rispetto a B. Detector A usa la validation E1, mentre B/C usano la validation E4: i valori di A non sono quindi un confronto appaiato con B/C. Le conclusioni sul confronto B/C restano limitate alla validation e non anticipano l'esito sul test set.
+I risultati B/C sono vicini al livello del caso sulla validation. In questi dati non emerge un vantaggio di validation del detector C rispetto a B. Questo è un limite sostanziale per la domanda di remediation: se il detector clean B non distingue già i campioni QIM puliti, non esiste una capacità di base affidabile rispetto alla quale misurare un recupero dovuto a C. Inoltre il protocollo non include un controllo positivo (per esempio un QIM con intensità maggiore, selezionato senza usare il TEST) che dimostri la sensibilità della pipeline GF/detector a una condizione QIM rilevabile. Detector A usa la validation E1, mentre B/C usano la validation E4: i valori di A non sono quindi un confronto appaiato con B/C. Le conclusioni sul confronto B/C restano limitate alla validation e non anticipano l'esito sul test set.
 
 ## 11.4 Pilot QIM di micro-perturbazione e canale AWGN
 
-Il pilot QIM/AWGN è separato dal training dei detector. È stato eseguito su **100 modelli selezionati dal pool TRAIN**, con **256 immagini per modello**, su Ubuntu e Mac M4. Per gamma=0,05 l'embedding scalar-dithered QIM usa 16 bit, 8 ripetizioni e delta assoluto 0,0088663; la perturbazione relativa L2 media dei pesi stego è **0,004681, pari allo 0,468%**.
+Il pilot QIM/AWGN è separato dal training dei detector. È stato eseguito su **100 modelli selezionati dal pool TRAIN**, con **256 immagini per modello**, su Ubuntu e Mac M4. Per gamma=0,05 l'embedding scalar-dithered QIM usa 16 bit, 8 ripetizioni e delta assoluto 0,0088663; la perturbazione relativa L2 media dei pesi stego è **0,004681, pari allo 0,468%**. QIM è una tecnica nota: in questo progetto viene adattata al vettore dei pesi float32 e studiata sotto AWGN, non proposta come nuovo algoritmo di embedding.
 
 Il rumore AWGN è applicato dopo l'embedding e ha deviazione standard sigma = eta × RMS di riferimento. La tabella riporta il BER del decoder e la differenza di accuracy del modello host tra il checkpoint stego rumoroso e il checkpoint benigno sottoposto alla stessa realizzazione di rumore.
 
@@ -492,13 +508,15 @@ AUROC centroid media sui dieci fit per detector:
 | 0,01 | 0,500092 | 0,501571 | 0,498985 |
 | 0,02 | 0,500458 | 0,500721 | 0,500604 |
 
-Tutti gli intervalli bootstrap al 95% delle AUROC aggregate includono 0,50. Anche il metodo secondario 1-NN resta al livello del caso: le AUROC sono comprese tra 0,497985 e 0,502197. Le AUPRC aggregate sono comprese tra 0,500369 e 0,503342. Alle soglie congelate corrispondenti a FPR target del 5%, la TPR è compresa soltanto tra circa 3,68% e 6,70%, con FNR superiore al 93%.
+Tutti gli intervalli bootstrap al 95% delle AUROC centroid aggregate pubblicate includono 0,50. La repository pubblica la sintesi centroid al target FPR 5%, dalla quale la TPR risulta compresa tra circa 3,68% e 6,53%, con FNR superiore al 93%. Le metriche assolute complete del metodo 1-NN e le AUPRC per detector/eta sono presenti nell'archivio locale dell'esecuzione, ma non nelle tabelle aggregate versionate; per questo non vengono usate qui come evidenza quantitativa verificabile dalla repository.
 
-Questi numeri non indicano una capacità discriminativa utile per identificare l'embedding QIM nel test considerato. Il risultato è coerente con la validation B/C, ma ora è confermato da una valutazione held-out secondo il protocollo congelato. Il detector A è un baseline trasferito da X-LSB; B è addestrato su QIM clean e C su QIM noise-aware: nessuno dei tre mostra un AUROC superiore al caso in modo supportato dagli intervalli di confidenza.
+Questi numeri non indicano una capacità discriminativa utile per identificare l'embedding QIM nel test considerato. Il risultato è coerente con la validation B/C, ma ora è confermato da una valutazione held-out secondo il protocollo congelato. Il detector A è un baseline trasferito da X-LSB; B è addestrato su QIM clean e C su QIM noise-aware: nessuno dei tre mostra un AUROC superiore al caso in modo supportato dagli intervalli di confidenza. A è stato però addestrato/calibrato sulla collezione E1 (1.000 modelli; hash della matrice `5a03ff...`) e valutato sulla diversa collezione E4 (5.119 identità; hash `1e3b24...`): va quindi letto come riferimento di trasferimento, non come confronto controllato con B/C a parità di dati sorgente.
 
 ### 11.5.2 Confronto appaiato tra training QIM clean e noise-aware
 
-Il file `detector_paired_BC_differences.csv` riporta 120 confronti appaiati C−B (metodo, eta, target FPR e metrica). Per tutte le differenze AUROC e AUPRC, gli intervalli bootstrap al 95% includono zero. Alcune metriche a soglia mostrano differenze piccole in singole condizioni, ma il segno e l'entità cambiano al variare di eta e del metodo; non emerge un vantaggio coerente e generalizzabile del training noise-aware. In particolare, non si può concludere che C risolva la mancata discriminazione del detector sul QIM TEST.
+La repository pubblica due tabelle appaiate: `detector_paired_bc_auroc.csv` e `detector_paired_bc_auprc.csv`, ciascuna con 10 righe (cinque livelli eta × due metodi di scoring), per un totale di 20 differenze aggregate C−B. Tutti gli intervalli bootstrap al 95% di queste differenze includono zero. L'esecuzione locale è descritta come produttrice anche di `detector_paired_BC_differences.csv` con 120 confronti, incluse metriche a soglia; quel file non è però versionato e non è verificabile dalla repository pubblica. Non attribuiamo quindi ai 120 confronti il valore di evidenza pubblicamente riproducibile.
+
+In ogni caso, l'assenza di una differenza C−B statisticamente distinguibile da zero non dimostra che la remediation sia inefficace: B è già al livello del caso sulla validation pulita e manca un controllo positivo che dimostri che la pipeline riesca a rilevare una configurazione QIM nota come rilevabile. La conclusione corretta è che **in questo esperimento non si osserva un vantaggio misurabile di C, ma l'obiettivo di dimostrare un miglioramento di robustezza resta inconclusivo**.
 
 ### 11.5.3 Decoder: recupero del payload sotto AWGN
 
@@ -530,13 +548,14 @@ Le differenze sono molto piccole e non indicano una perdita di accuracy host att
 
 ### 11.5.5 Conclusione e limiti
 
-E4 TEST porta a tre conclusioni separate:
+E4 TEST porta a quattro conclusioni distinte:
 
-1. **Rilevamento:** A, B e C non distinguono in modo utile i pesi QIM benigni da quelli stego; AUROC e AUPRC restano vicine al caso. Il training noise-aware non mostra un vantaggio sistematico rispetto al training clean.
-2. **Recupero del payload:** il decoder tollera rumore nullo e lieve, ma perde rapidamente affidabilità da eta=0,01 e non ottiene recuperi esatti a eta=0,02.
-3. **Funzione host:** la differenza di accuracy tra modelli stego e benigni appaiati è trascurabile nel campione testato, ma l'accuracy assoluta dei checkpoint resta bassa e l'audit usa un campione di 256 immagini.
+1. **Rilevamento:** A, B e C non mostrano capacità discriminativa utile sul QIM e sulla collezione testati; le AUROC centroid sono al livello del caso.
+2. **Remediation:** non si osserva un vantaggio misurabile di C rispetto a B, ma il confronto è inconclusivo perché B è già al livello del caso sulla validation pulita e manca un controllo positivo. Non è corretto concludere che il noise-aware training sia inefficace in generale.
+3. **Recupero del payload:** il decoder tollera rumore nullo e lieve, ma perde rapidamente affidabilità da eta=0,01 e non ottiene recuperi esatti a eta=0,02.
+4. **Funzione host:** la differenza di accuracy tra modelli stego e benigni appaiati è trascurabile nel campione testato, ma l'accuracy assoluta dei checkpoint resta bassa e l'audit usa un campione di 256 immagini.
 
-Il TEST è held-out rispetto ai fit e alle soglie congelate di questo protocollo, ma appartiene alla stessa collezione GHRP/STL10 e non equivale a una validazione esterna su una nuova famiglia di architetture o dataset. Le metriche non dimostrano che ogni metodo QIM sia invisibile, né che ogni modello host preservi la propria utilità. E4 è quindi completato sul protocollo definito, con un esito negativo per la capacità di rilevamento del detector nella configurazione QIM esaminata.
+Il TEST è held-out rispetto ai fit e alle soglie congelate di questo protocollo, ma appartiene alla stessa collezione GHRP/STL10 e non equivale a una validazione esterna su una nuova famiglia di architetture o dataset. Le metriche non dimostrano che ogni metodo QIM sia invisibile, né che ogni modello host preservi la propria utilità. Inoltre, il registro di accesso e i risultati per checkpoint non sono versionati, quindi la repository non consente una verifica indipendente dell'intera esecuzione. E4 è completo come esecuzione del protocollo riportato, ma il quesito detector/remediation resta inconclusivo nella configurazione QIM esaminata.
 
 # Riferimenti
 
