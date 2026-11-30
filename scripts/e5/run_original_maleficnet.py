@@ -137,6 +137,19 @@ def package_version(name: str) -> str | None:
         return None
 
 
+def hash_tree(root: Path) -> list[dict[str, str]]:
+    """Hash local dataset/checkpoint files without following symlinks."""
+    records = []
+    if not root.exists():
+        return records
+    for path in sorted(p for p in root.rglob("*") if p.is_file() and not p.is_symlink()):
+        records.append({
+            "relative_path": str(path.relative_to(root)),
+            "sha256": sha256_file(path),
+        })
+    return records
+
+
 def run(args: argparse.Namespace) -> Path:
     project_root = Path(__file__).resolve().parents[2]
     upstream_root = (project_root / "external" / "ModelXRay").resolve(strict=True)
@@ -278,8 +291,22 @@ def run(args: argparse.Namespace) -> Path:
         )
         log_path = output / "maleficnet.log"
         log_text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+        upstream_sources = {
+            "maleficnet_attack.py": upstream_root / "external_code/maleficnet/maleficnet_attack.py",
+            "maleficnet_baseline_model.py": upstream_root / "external_code/maleficnet/maleficnet_baseline_model.py",
+            "injector.py": upstream_root / "external_code/maleficnet/maleficnet/injector.py",
+            "extractor.py": upstream_root / "external_code/maleficnet/maleficnet/extractor.py",
+            "model.py": upstream_root / "external_code/maleficnet/maleficnet/maleficnet.py",
+        }
         config = {
             "experiment_id": "E5-original-maleficnet-inert-payload-v1",
+            "execution_class": "protocol_candidate" if args.epochs == 10 else "smoke_or_development",
+            "runner_sha256": sha256_file(Path(__file__).resolve()),
+            "upstream_source_sha256": {
+                name: sha256_file(path) for name, path in upstream_sources.items()
+            },
+            "cifar10_local_file_hashes": hash_tree(dataset_dir / "data"),
+            "torch_hub_checkpoint_hashes": hash_tree(Path(torch.hub.get_dir()) / "checkpoints"),
             "method": "original Model X-Ray vendored MaleficNet injector/extractor",
             "upstream_commit": upstream_commit,
             "architecture": args.arch,
