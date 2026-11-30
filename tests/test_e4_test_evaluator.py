@@ -233,3 +233,76 @@ def test_raw_ghrp_source_root_requires_dataset_pt(tmp_path) -> None:
             pool_label="random_seed",
             e1_signature=[("layer.weight", (2864,))],
         )
+
+
+def test_test_host_inventory_checks_paths_without_reading_checkpoint_contents(tmp_path) -> None:
+    import pandas as pd
+
+    from scripts.e4.evaluate_e4_test import _verify_test_checkpoint_inventory
+
+    fixed_root = tmp_path / "fixed"
+    random_root = tmp_path / "random"
+    for root, model_id in ((fixed_root, "model_fixed"), (random_root, "model_random")):
+        model_dir = root / model_id
+        checkpoint_dir = model_dir / "checkpoint_1"
+        checkpoint_dir.mkdir(parents=True)
+        (model_dir / "params.json").write_text("{}", encoding="utf-8")
+        (checkpoint_dir / "checkpoints").write_bytes(b"not read by inventory")
+    manifest = pd.DataFrame(
+        [
+            {
+                "row_index": 5000,
+                "source_pool": "fixed_seed",
+                "source_model_id": "model_fixed",
+                "checkpoint_relpath": "model_fixed/checkpoint_1/checkpoints",
+                "split": "test",
+            },
+            {
+                "row_index": 5001,
+                "source_pool": "random_seed",
+                "source_model_id": "model_random",
+                "checkpoint_relpath": "model_random/checkpoint_1/checkpoints",
+                "split": "test",
+            },
+        ]
+    )
+    data_dir = tmp_path / "e4"
+    data_dir.mkdir()
+    manifest.to_csv(data_dir / "e4_source_manifest.csv", index=False)
+    audit = _verify_test_checkpoint_inventory(
+        e4_data_dir=data_dir,
+        source_roots={"fixed_seed": fixed_root, "random_seed": random_root},
+        expected_test_count=2,
+    )
+    assert audit["test_checkpoint_paths_verified"] == 2
+    assert audit["test_checkpoint_paths_by_pool"] == {
+        "fixed_seed": 1,
+        "random_seed": 1,
+    }
+    assert audit["checkpoint_contents_read"] is False
+
+
+def test_test_host_inventory_rejects_path_traversal(tmp_path) -> None:
+    import pandas as pd
+
+    from scripts.e4.evaluate_e4_test import _verify_test_checkpoint_inventory
+
+    data_dir = tmp_path / "e4"
+    data_dir.mkdir()
+    pd.DataFrame(
+        [
+            {
+                "row_index": 5000,
+                "source_pool": "fixed_seed",
+                "source_model_id": "../outside",
+                "checkpoint_relpath": "../outside/checkpoints",
+                "split": "test",
+            }
+        ]
+    ).to_csv(data_dir / "e4_source_manifest.csv", index=False)
+    with pytest.raises(RuntimeError, match="Unsafe TEST checkpoint path"):
+        _verify_test_checkpoint_inventory(
+            e4_data_dir=data_dir,
+            source_roots={"fixed_seed": tmp_path, "random_seed": tmp_path},
+            expected_test_count=1,
+        )
