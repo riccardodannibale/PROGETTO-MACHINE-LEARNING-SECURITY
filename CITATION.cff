@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it as software and cite the upstream Model X-Ray and GHRP/STL10 sources described in the final report."
+title: "Beyond the X-Ray: Detecting steganographic modifications in neural-network weights"
+type: software
+authors:
+  - family-names: "D'Annibale"
+    given-names: "Riccardo"
+  - family-names: "Mazzilli"
+    given-names: "Fabrizio Giuseppe"
+version: "1.0.0"
+date-released: "2026-11-30"
+url: "https://github.com/riccardodannibale/PROGETTO-MACHINE-LEARNING-SECURITY"
+license: MIT
+keywords:
+  - machine-learning-security
+  - model-steganography
+  - few-shot-learning
+  - model-x-ray
+  - quantization-index-modulation
+  - additive-white-gaussian-noise
+abstract: "A controlled study of few-shot detection of steganographic modifications in neural-network weights. The project evaluates X-LSB detection, transfer to a project-specific synthetic spread-spectrum embedding, matched controls, and a QIM/AWGN extension with a held-out test evaluation."
