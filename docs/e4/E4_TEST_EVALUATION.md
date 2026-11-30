@@ -61,7 +61,7 @@ e registra test_access_ledger.json prima di indicizzare i vettori TEST. Rifiuta 
 - QIM: 16 bit, 8 ripetizioni, gamma 0,05, payload deterministico derivato dal row_index.
 - AWGN con seed e dominio TEST=200 congelati; la stessa realizzazione è applicata alla coppia benign/stego e le stesse immagini GF sono condivise tra tutti i 30 fit.
 - Soglie specifiche di ciascun fit e scoring method, calibrate esclusivamente su validation: E1 validation per A, E4 validation pulita (eta=0) per B/C. Regola di decisione stretta score > threshold; nessuna ricalibrazione sul test.
-- Detector: metriche per fit e aggregate a 10 fit. AUROC/AUPRC usano il punteggio medio dei 10 fit; TPR/FPR/FNR/balanced accuracy sono la media dei voti binari dei 10 fit alle rispettive soglie congelate.
+- Detector: metriche per fit e aggregate a 10 fit indipendenti. AUROC/AUPRC aggregate sono la media aritmetica delle 10 metriche fit-level; TPR/FPR/FNR/balanced accuracy sono la media dei voti binari dei 10 fit alle rispettive soglie congelate. Il bootstrap ricampiona le stesse identità per tutti i fit e ne mantiene l'appaiamento.
 - Intervalli bootstrap percentile al 95%, 10.000 repliche, seed 20261129, unità di ricampionamento identità sorgente; stratificazione source_pool × RMS decile, con confini dei decili calcolati solo sullo split TRAIN. Le stesse identità ricampionate vengono riutilizzate per tutti i livelli di rumore e per il confronto appaiato C−B.
 - Decoder: BER, exact recovery e distorsione relativa L2, riportate separatamente dalle metriche detector.
 - Funzione host: ricostruzione verificata di ogni checkpoint TEST, confronto bit-esatto con la riga di weights.npy e accuracy sullo stesso campione deterministico di 256 immagini STL-10 validation.
