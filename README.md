@@ -85,19 +85,23 @@ At eta=0.005, B and C remain near chance on E4 validation (centroid AUROC 0.4998
 
 The complete methodology, figures, detailed results, limitations, chronology and reproduction notes are in the [Italian final report](report/final_report.md).
 
-## Quick verification
+## Setup and final verification
 
-Clone the canonical branch and its pinned upstream submodule:
+On Ubuntu 24.04, install `uv` first, then clone the canonical branch and its pinned upstream submodule:
 
 ```bash
 git clone --recurse-submodules https://github.com/riccardodannibale/PROGETTO-MACHINE-LEARNING-SECURITY.git
 cd PROGETTO-MACHINE-LEARNING-SECURITY
 
-python3 scripts/verify_published_results.py
-python3 -m pytest tests/ -q
+bash scripts/setup_linux.sh
+bash scripts/check_setup.sh
 ```
 
-The published-results verifier checks aggregate E2/E3 tables; it does not retrain models or reconstruct every metric from raw predictions. A local run on 30 November 2026 reported 48 passed tests and 63 deprecation warnings on the revision used for the held-out E4 evaluation. Re-run the checks after pulling the current revision. There is no active GitHub Actions workflow; checks are run manually.
+The setup script creates the locked Python 3.11.17 environment under `$HOME/mlsec-local/venvs/modelxray`. The check script verifies the pinned Model X-Ray submodule, imports the scientific packages, runs `pip check`, validates the published E2/E3 tables and executes the project test suite. It does not retrain models or regenerate upstream figures.
+
+A run on 30 November 2026, using the revision evaluated for E4 TEST, reported **48 passed tests** and 63 deprecation warnings. The published-results verifier checks aggregate E2/E3 tables; it does not reconstruct every metric from raw predictions. Checks are run manually; there is no active GitHub Actions workflow.
+
+For the delivery checklist, the PDF export command and a precise list of the versioned versus local-only artifacts, see [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md).
 
 ## Reproduction data and integrity
 
@@ -125,10 +129,11 @@ The exact local commands are documented in Appendix A of the final report. Do no
 | Path | Purpose |
 |---|---|
 | `report/final_report.md` | Complete Italian report; canonical scientific narrative |
+| `CITATION.cff` | Machine-readable software citation metadata |
 | `scripts/` | E1–E4 runners, data preparation, audits, report export and published-results verification |
 | `manifests/` | Frozen E1/E4 protocols, source splits and E4 support selections |
-| `results/` | Published E1–E3 results and E4 QIM/AWGN pilot/platform-comparison data |
-| `docs/` | Frozen E2 integrity records and E4 data-generator, preflight and test-evaluation specifications |
+| `results/` | Published E1–E3 results, E4 pilot data and compact held-out E4 TEST summaries |
+| `docs/` | Frozen E2 integrity records, E4 specifications and the [submission checklist](docs/SUBMISSION_CHECKLIST.md) |
 | `tests/` | 14 test modules for layout, E2 integrity and E4 pipelines |
 | `external/ModelXRay/` | Upstream Model X-Ray submodule pinned to a fixed commit |
 | `configs/` | Locked Ubuntu 24.04 / Python 3.11 dependency environment |
