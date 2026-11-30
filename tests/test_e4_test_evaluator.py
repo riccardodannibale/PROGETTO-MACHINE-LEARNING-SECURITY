@@ -147,3 +147,85 @@ def test_fit_macro_bootstrap_matches_mean_of_fit_level_metrics() -> None:
             ap_by_fit.append(average_precision_score(labels, flat))
         assert auc[replicate] == pytest.approx(np.mean(auc_by_fit), abs=1e-12)
         assert ap[replicate] == pytest.approx(np.mean(ap_by_fit), abs=1e-12)
+
+
+def test_e1_signature_can_anchor_direct_raw_ghrp_source_roots(tmp_path) -> None:
+    import json
+
+    from scripts.e4.evaluate_e4_test import (
+        _read_e1_parameter_signature,
+        _resolve_host_source,
+    )
+
+    e1_dir = tmp_path / "d1_uniform_real"
+    e1_dir.mkdir()
+    signature = [
+        {"name": "layer.weight", "shape": [2860]},
+        {"name": "layer.bias", "shape": [4]},
+    ]
+    (e1_dir / "extraction_summary.json").write_text(
+        json.dumps(
+            {
+                "n_parameters_per_model": 2864,
+                "dtype": "float32",
+                "parameter_signature": signature,
+            }
+        ),
+        encoding="utf-8",
+    )
+    source_root = tmp_path / "tune_zoo_fixed"
+    source_root.mkdir()
+    (source_root / "dataset.pt").write_bytes(b"fixture")
+    resolved_signature = _read_e1_parameter_signature(e1_dir)
+    root, actual_signature, source_kind = _resolve_host_source(
+        source_root,
+        pool_label="fixed_seed",
+        e1_signature=resolved_signature,
+    )
+    assert root == source_root
+    assert actual_signature == [("layer.weight", (2860,)), ("layer.bias", (4,))]
+    assert source_kind == "raw_source_root"
+
+
+def test_extraction_output_source_root_must_match_e1_signature(tmp_path) -> None:
+    import json
+
+    from scripts.e4.evaluate_e4_test import _resolve_host_source
+
+    source_output = tmp_path / "fixed_extraction"
+    source_output.mkdir()
+    raw_root = tmp_path / "raw_fixed"
+    raw_root.mkdir()
+    (raw_root / "dataset.pt").write_bytes(b"fixture")
+    (source_output / "extraction_summary.json").write_text(
+        json.dumps(
+            {
+                "source_root": str(raw_root),
+                "parameter_signature": [
+                    {"name": "layer.weight", "shape": [2860]},
+                    {"name": "layer.bias", "shape": [4]},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    expected = [("layer.weight", (2860,)), ("layer.bias", (4,))]
+    root, signature, kind = _resolve_host_source(
+        source_output, pool_label="fixed_seed", e1_signature=expected
+    )
+    assert root == raw_root
+    assert signature == expected
+    assert kind == "extraction_output"
+
+
+def test_raw_ghrp_source_root_requires_dataset_pt(tmp_path) -> None:
+    from scripts.e4.evaluate_e4_test import _resolve_host_source
+
+    source_root = tmp_path / "not_a_source"
+    source_root.mkdir()
+    with pytest.raises(FileNotFoundError, match="dataset.pt"):
+        _resolve_host_source(
+            source_root,
+            pool_label="random_seed",
+            e1_signature=[("layer.weight", (2864,))],
+        )
