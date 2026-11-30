@@ -1410,7 +1410,20 @@ def run(args: argparse.Namespace) -> None:
             "paired_B_vs_C": True,
         },
         "host_function": {
+            "dataset_path_local_only": str(host_inputs["dataset_path"]),
             "dataset_sha256": host_inputs["dataset_sha256"],
+            "e1_source_root_local_only": str(host_inputs["e1_source_root"]),
+            "e1_extraction_summary_sha256": host_inputs["e1_extraction_summary_sha256"],
+            "fixed_source_root_local_only": str(host_inputs["fixed_source_root"]),
+            "random_source_root_local_only": str(host_inputs["random_source_root"]),
+            "fixed_source_kind": host_inputs["fixed_source_kind"],
+            "random_source_kind": host_inputs["random_source_kind"],
+            "e1_parameter_signature_sha256": hashlib.sha256(
+                json.dumps(
+                    [(name, list(shape)) for name, shape in host_inputs["e1_parameter_signature"]],
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            ).hexdigest(),
             "dataset_valset_total": host_inputs["valset_total"],
             "n_images": args.n_images,
             "image_seed": args.image_seed,
