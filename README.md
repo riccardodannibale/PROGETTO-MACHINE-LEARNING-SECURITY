@@ -97,7 +97,7 @@ bash scripts/setup_linux.sh
 bash scripts/check_setup.sh
 ```
 
-The setup script creates the locked Python 3.11.17 environment under `$HOME/mlsec-local/venvs/modelxray`. The check script requires a clean `main` working tree, verifies the pinned Model X-Ray submodule, imports the scientific packages, runs `pip check`, validates the published E2/E3 tables and executes the project test suite. It does not retrain models or regenerate upstream figures.
+The setup script creates the locked Python 3.11.17 environment under `$HOME/mlsec-local/venvs/modelxray`. The check script requires a clean `main` working tree, verifies the pinned Model X-Ray submodule, imports the scientific packages, runs `pip check`, validates the published E2/E3 tables and executes the project test suite. The suite also checks the required E4 held-out summary files, their detector/decoder/host metric grids and relative Markdown links. It does not retrain models or regenerate upstream figures.
 
 A run on 30 November 2026, using the revision evaluated for E4 TEST, reported **48 passed tests** and 63 deprecation warnings. The published-results verifier checks aggregate E2/E3 tables; it does not reconstruct every metric from raw predictions. Checks are run manually; there is no active GitHub Actions workflow.
 
