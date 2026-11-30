@@ -80,6 +80,7 @@ python-dateutil==2.9.0.post0
 pytorch-model-summary==0.1.2
 pytz==2026.5
 pyyaml==6.0.3
+pytest==7.4.4
 ray==2.59.0
 referencing==0.37.0
 regex==2026.9.29
@@ -88,7 +89,7 @@ requests-oauthlib==2.0.0
 rpds-py==2026.9.1
 safetensors==0.8.0
 scikit-image==0.24.0
-scikit-learn==1.9.1
+scikit-learn==1.5.1
 scipy==1.14.0
 seaborn==0.13.2
 setuptools==84.0.0
