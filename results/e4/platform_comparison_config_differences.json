@@ -7,18 +7,18 @@
     },
     {
       "field": "manifest_path_local_only",
-      "mac": "/Users/fabryk/mlsec-local/derived/e4_qim/dataset_v1/e4_source_manifest.csv",
-      "ubuntu": "/home/ricca/mlsec-local/derived/e4_qim/dataset_v1/e4_source_manifest.csv"
+      "mac": "<local-path-redacted>",
+      "ubuntu": "<local-path-redacted>"
     },
     {
       "field": "selection_manifest_path_local_only",
-      "mac": "/Users/fabryk/projects/PROGETTO-MACHINE-LEARNING-SECURITY-E4-MAC/manifests/e4/selection_v1/stratified_train_100.csv",
-      "ubuntu": "/home/ricca/progetto-mls/PROGETTO-MACHINE-LEARNING-SECURITY/manifests/e4/selection_v1/stratified_train_100.csv"
+      "mac": "<local-path-redacted>",
+      "ubuntu": "<local-path-redacted>"
     },
     {
       "field": "weights_path_local_only",
-      "mac": "/Users/fabryk/mlsec-local/derived/e4_qim/dataset_v1/weights.npy",
-      "ubuntu": "/home/ricca/mlsec-local/derived/e4_qim/dataset_v1/weights.npy"
+      "mac": "<local-path-redacted>",
+      "ubuntu": "<local-path-redacted>"
     }
   ],
   "host_accuracy_config.json": [
@@ -29,8 +29,8 @@
     },
     {
       "field": "selection_manifest_path_local_only",
-      "mac": "/Users/fabryk/projects/PROGETTO-MACHINE-LEARNING-SECURITY-E4-MAC/manifests/e4/selection_v1/stratified_train_100.csv",
-      "ubuntu": "/home/ricca/progetto-mls/PROGETTO-MACHINE-LEARNING-SECURITY/manifests/e4/selection_v1/stratified_train_100.csv"
+      "mac": "<local-path-redacted>",
+      "ubuntu": "<local-path-redacted>"
     }
   ]
 }
