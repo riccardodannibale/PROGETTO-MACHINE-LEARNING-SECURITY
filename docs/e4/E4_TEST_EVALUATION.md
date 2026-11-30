@@ -101,6 +101,6 @@ I risultati sono disponibili localmente in **~/mlsec-local/runs/e4/e4_heldout_te
 - BER del decoder da 0% a eta=0 e 0,005 a 44,124% a eta=0,02; il recupero esatto scende dal 100% allo 0%.
 - Differenza di accuracy host stego−benigno molto piccola sulle 256 immagini STL-10 validation del controllo, con accuracy assoluta media intorno al 21,3%.
 
-La suite automatica eseguita prima dell'apertura del TEST ha riportato 48 test superati e 63 warning di deprecazione. La sintesi scientifica e le tabelle sono riportate nella sezione 11.5 di `report/final_report.md`. I CSV completi, il registro di accesso e i bundle dei 30 fit restano nella directory locale e non sono pubblicati nel repository.
+La suite automatica eseguita prima dell'apertura del TEST ha riportato 48 test superati e 63 warning di deprecazione. La sintesi scientifica e le tabelle sono riportate nella sezione 11.5 di `report/final_report.md`. I CSV completi, il registro di accesso e i bundle dei 30 fit restano nella directory locale e non sono pubblicati nel repository. I riepiloghi aggregati selezionati per la consegna sono invece versionati in [results/e4/heldout_test_v1/](../../results/e4/heldout_test_v1/); questo sottoinsieme non sostituisce le predizioni raw o il registro completo.
 
 **Non rilanciare la valutazione sullo stesso output.** Il runner è write-once e rifiuta una directory già esistente; questa documentazione descrive il protocollo eseguito e può essere usata come riferimento per una futura replica indipendente, con un nuovo ambiente e una nuova destinazione di output.
