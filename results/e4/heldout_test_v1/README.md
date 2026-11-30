@@ -13,10 +13,11 @@
 |---|---|
 | detector_centroid_fpr05_summary.csv | Metriche aggregate del detector centroid per A/B/C e cinque livelli eta; soglie congelate corrispondenti al target FPR 5%. |
 | detector_paired_bc_auroc.csv | Differenze appaiate C−B di AUROC per centroid e 1-NN con intervalli bootstrap al 95%. |
+| detector_paired_bc_auprc.csv | Differenze appaiate C−B di AUPRC per centroid e 1-NN con intervalli bootstrap al 95%. |
 | decoder_summary.csv | BER, recupero esatto e distorsione relativa L2 del payload QIM. |
 | host_function_summary.csv | Accuracy host benign/stego e differenza appaiata sotto AWGN. |
 
-Le AUROC/AUPRC aggregate dei detector sono medie aritmetiche dei dieci fit; i conteggi a soglia sono medie dei voti binari dei singoli fit con soglia congelata sulla validation. I CSV qui pubblicati sono riepiloghi per consegna, non sostituiscono gli output completi per checkpoint.
+Le AUROC/AUPRC aggregate dei detector sono medie aritmetiche dei dieci fit; i conteggi a soglia sono medie dei voti binari dei singoli fit con soglia congelata sulla validation. I delta di accuracy nel CSV host sono frazioni di accuracy: moltiplicare per 100 per ottenere punti percentuali. I CSV qui pubblicati sono riepiloghi per consegna, non sostituiscono gli output completi per checkpoint.
 
 ## Interpretazione
 
