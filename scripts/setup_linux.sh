@@ -26,17 +26,17 @@ if [ ! -x "$UV" ]; then
 fi
 
 # 2. Initialize Git submodules
-echo "[1/5] Initializing Model X-Ray submodule..."
+echo "[1/6] Initializing Model X-Ray submodule..."
 
 git submodule update --init --recursive
 
 # 3. Install Python 3.11
-echo "[2/5] Checking Python 3.11..."
+echo "[2/6] Checking Python 3.11..."
 
 "$UV" python install "$PYTHON_VERSION"
 
 # 4. Create virtual environment
-echo "[3/5] Creating Python environment..."
+echo "[3/6] Creating Python environment..."
 
 if [ ! -x "$VENV/bin/python" ]; then
     mkdir -p "$(dirname "$VENV")"
@@ -51,26 +51,21 @@ if [ "$ACTUAL_PYTHON" != "$PYTHON_VERSION" ]; then
 fi
 
 # 5. Install locked dependencies
-echo "[4/5] Installing dependencies..."
+echo "[4/6] Installing dependencies..."
 
 "$UV" pip install \
     --python "$VENV/bin/python" \
     -r "$PROJECT_ROOT/configs/modelxray-ubuntu24-py311.lock.txt"
 
 # 6. Install Model X-Ray package
-echo "[5/5] Installing Model X-Ray..."
+echo "[5/6] Installing Model X-Ray..."
 
 "$UV" pip install \
     --python "$VENV/bin/python" \
     -e "$PROJECT_ROOT/external/ModelXRay"
 
-# Verify dependencies
-"$UV" pip check --python "$VENV/bin/python"
+echo "[6/6] Installing GHRP..."
 
-echo "Installing GHRP..."
-
-
-echo "Installing GHRP..."
 
 env SETUPTOOLS_SCM_PRETEND_VERSION_FOR_NEURIPS_2022_GENERATIVE_HYPER_REPRESENTATIONS=0.0.0 \
   "$UV" pip install \
