@@ -9,10 +9,9 @@ Il runner usa:
 - il dataset E4 in **~/mlsec-local/derived/e4_qim/dataset_v1**;
 - i 10 fit di Detector A in **~/mlsec-local/runs/e4/detector_a_xlsb_x23_v1**;
 - i 10 fit di Detector B/C in **~/mlsec-local/runs/e4/detectors_bc_qim_v1**;
-- le due directory di estrazione originali, ciascuna contenente **extraction_summary.json**, per ricostruire i checkpoint SmallZooCNN dei pool fixed_seed e random_seed;
-- il file **dataset.pt** GHRP contenente il valset STL-10. Se si trova sotto uno dei due source_root, il runner lo individua automaticamente; altrimenti va passato con --dataset.
-
-Le directory di estrazione sono gli output di **scripts/extract_d1_real_weights.py**, non le cartelle NN_tune_trainable_* originali.
+- le due directory sorgente originali GHRP dei pool fixed_seed e random_seed, che possono essere passate direttamente perché contengono dataset.pt; in alternativa sono accettati gli output di estrazione con extraction_summary.json;
+- la directory di estrazione E1 **d1_uniform_real**, il cui extraction_summary.json fornisce la firma architetturale di riferimento (2864 parametri) per validare i checkpoint host;
+- il file **dataset.pt** GHRP contenente il valset STL-10. Se esiste identico sotto i due source_root, il runner lo individua automaticamente; altrimenti va passato esplicitamente con --dataset.
 
 Per localizzarle senza aprire il test set:
 
@@ -20,6 +19,14 @@ Per localizzarle senza aprire il test set:
 DATA_ROOT="$HOME/mlsec-local/datasets/ghrp_zoos"
 find "$DATA_ROOT" -name extraction_summary.json -type f -print
 find "$DATA_ROOT" -name dataset.pt -type f -print
+
+FIXED_SOURCE="$DATA_ROOT/tune_zoo_stl_small_hyperparameter_10_fixed_seeds"
+RANDOM_SOURCE="$DATA_ROOT/tune_zoo_stl_small_hyperparameter_10_random_seeds"
+E1_EXTRACTION="$DATA_ROOT/d1_uniform_real"
+
+test -f "$FIXED_SOURCE/dataset.pt"
+test -f "$RANDOM_SOURCE/dataset.pt"
+test -f "$E1_EXTRACTION/extraction_summary.json"
 ~~~
 
 Se in precedenza è stato usato un valore personalizzato di MODELXRAY_GHRP_DIR, sostituire DATA_ROOT con quel percorso.
@@ -30,11 +37,12 @@ Impostare i due percorsi ottenuti dal comando precedente:
 
 ~~~bash
 ENV_PY="$HOME/mlsec-local/venvs/modelxray/bin/python"
-FIXED_EXTRACTION="/percorso/alla/directory/extraction_fixed"
-RANDOM_EXTRACTION="/percorso/alla/directory/extraction_random"
+FIXED_SOURCE="$DATA_ROOT/tune_zoo_stl_small_hyperparameter_10_fixed_seeds"
+RANDOM_SOURCE="$DATA_ROOT/tune_zoo_stl_small_hyperparameter_10_random_seeds"
+E1_EXTRACTION="$DATA_ROOT/d1_uniform_real"
 
 "$ENV_PY" -m pytest tests/ -q
-"$ENV_PY" scripts/e4/evaluate_e4_test.py --fixed-extraction-dir "$FIXED_EXTRACTION" --random-extraction-dir "$RANDOM_EXTRACTION" --dry-run
+"$ENV_PY" scripts/e4/evaluate_e4_test.py --fixed-extraction-dir "$FIXED_SOURCE" --random-extraction-dir "$RANDOM_SOURCE" --e1-extraction-dir "$E1_EXTRACTION" --dry-run
 ~~~
 
 Il dry-run ripete il preflight, verifica i due source_root, le firme dei parametri e la disponibilità delle immagini STL-10 (256 immagini, seed 2026). Non indicizza weights.npy nello split TEST e non apre i checkpoint sorgente TEST.
@@ -46,7 +54,7 @@ Se il file dataset.pt non è individuabile sotto uno dei due source_root, aggiun
 Solo dopo un dry-run riuscito, eseguire una volta:
 
 ~~~bash
-"$ENV_PY" scripts/e4/evaluate_e4_test.py --fixed-extraction-dir "$FIXED_EXTRACTION" --random-extraction-dir "$RANDOM_EXTRACTION" --execute-held-out-test
+"$ENV_PY" scripts/e4/evaluate_e4_test.py --fixed-extraction-dir "$FIXED_SOURCE" --random-extraction-dir "$RANDOM_SOURCE" --e1-extraction-dir "$E1_EXTRACTION" --execute-held-out-test
 ~~~
 
 Il runner crea la directory write-once:
