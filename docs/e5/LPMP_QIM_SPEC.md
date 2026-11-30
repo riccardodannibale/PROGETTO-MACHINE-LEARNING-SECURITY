@@ -2,7 +2,7 @@
 
 **Nome esteso:** Layer-Balanced Pair-Sum-Preserving Dither QIM  
 **Identificativo:** `layer-balanced-pair-sum-qim-v0.1`  
-**Stato:** prototipo implementato; non ancora validato su dati reali e non ancora dichiarato nuovo in senso assoluto.
+**Stato:** prototipo implementato; non ancora validato su dati reali. È mantenuto come confronto esplorativo e non come claim di novità.
 
 ## Motivazione
 
