@@ -1,5 +1,7 @@
 # E4 — Preflight del test set held-out
 
+**Stato della consegna:** il preflight descritto in questa pagina è stato superato prima dell'apertura del TEST il 30 novembre 2026. La valutazione held-out successiva è stata completata; i risultati aggregati sono in [results/e4/heldout_test_v1](../../results/e4/heldout_test_v1/README.md) e la procedura/esito finale è in [E4 TEST evaluation](E4_TEST_EVALUATION.md). Questa pagina conserva la specifica del controllo pre-test: non è un'istruzione a ripetere il preflight per la consegna già valutata.
+
 Questo controllo verifica che l'esperimento E4 sia pronto per valutare una sola volta lo split TEST. **Non esegue l'evaluazione e non legge né indicizza vettori di peso TEST.**
 
 ## Comando
