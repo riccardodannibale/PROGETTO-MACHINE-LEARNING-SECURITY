@@ -41,8 +41,10 @@ Il run a 1 epoca è soltanto uno smoke test tecnico: non è un risultato sperime
 - `payload/synthetic_inert_payload.bin`: solo byte stampabili sintetici;
 - `extraction/synthetic_inert_payload.bin.no_execute`: output dell'extractor originale, confrontato byte-per-byte;
 - `benign_state_dict.pt`, `maleficnet_attacked_state_dict.pt`;
-- `benign_weights.npy`, `maleficnet_attacked_weights.npy`;
-- `weight_layout.json`, `run_config.json`, `maleficnet.log`.
+- `benign_state_dict.pt`, `maleficnet_attacked_state_dict.pt`;
+- `benign_injector_carrier_weights.npy` and `maleficnet_attacked_injector_carrier_weights.npy`: only the weight tensors used by the original MaleficNet carrier, excluding its final matching key;
+- `benign_detector_weights.npy` and `maleficnet_attacked_detector_weights.npy`: all float32 state-dict tensors in the exact Model X-Ray `extract_weights_pytorch` order, including biases and running statistics;
+- `injector_carrier_layout.json`, `detector_vector_layout.json`, `run_config.json`, `maleficnet.log`.
 
 L'accuracy host prima/dopo viene estratta dal log quando il wrapper upstream la registra. La presenza dei file e il recupero byte-esatto attestano l'esecuzione di injector/extractor; non dimostrano ancora generalizzazione del detector.
 
