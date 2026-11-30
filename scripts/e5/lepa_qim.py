@@ -63,8 +63,8 @@ def _layers(
         start, stop = int(start), int(stop)
         if start != next_start or stop <= start or stop > n_weights:
             raise ValueError("layer_slices must be ordered, contiguous and non-empty")
-        if stop - start < 2:
-            raise ValueError(f"layer_slices[{i}] has fewer than two coefficients")
+        # A one-coefficient tensor is a valid layer segment; it contributes
+        # no pair candidates but remains part of the full layer norm accounting.
         result.append((start, stop))
         next_start = stop
     if next_start != n_weights:
