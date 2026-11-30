@@ -7,20 +7,32 @@ else
   OUT="$(dirname "$ROOT")/Beyond_the_X-Ray_final_report.pdf"
 fi
 
-if ! command -v pandoc >/dev/null 2>&1; then
-  echo "Missing dependency: pandoc. Install pandoc and try again." >&2
-  exit 1
-fi
-if ! command -v xelatex >/dev/null 2>&1; then
-  echo "Missing dependency: xelatex. Install texlive-xetex and try again." >&2
-  exit 1
-fi
+for cmd in pandoc xelatex inkscape; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "Missing dependency: $cmd. Install it and try again." >&2
+    exit 1
+  fi
+done
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+MARKDOWN="$TMP_DIR/final_report.md"
+cp "$ROOT/report/final_report.md" "$MARKDOWN"
+
+# Convert report SVG diagrams to PDF so XeLaTeX does not depend on rsvg-convert.
+while IFS= read -r -d '' svg_file; do
+  relative_path="${svg_file#"$ROOT/report/"}"
+  converted_path="$TMP_DIR/${relative_path%.svg}.pdf"
+  mkdir -p "$(dirname "$converted_path")"
+  inkscape "$svg_file" --export-type=pdf --export-filename="$converted_path" >/dev/null
+  sed -i "s#${relative_path}#${converted_path}#g" "$MARKDOWN"
+done < <(find "$ROOT/report" -type f -name "*.svg" -print0)
 
 mkdir -p "$(dirname "$OUT")"
-pandoc "$ROOT/report/final_report.md" \
-  --from=gfm+tex_math_dollars+tex_math_single_backslash \
+pandoc "$MARKDOWN" \
+  --from=markdown+pipe_tables+fenced_code_blocks+tex_math_dollars+tex_math_single_backslash \
   --pdf-engine=xelatex \
-  --resource-path="$ROOT:$ROOT/report:$ROOT/results" \
+  --resource-path="$ROOT:$ROOT/report:$ROOT/results:$TMP_DIR" \
   --toc --toc-depth=2 \
   -V papersize=a4 \
   -V geometry:margin=20mm \
