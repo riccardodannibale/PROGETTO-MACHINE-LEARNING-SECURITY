@@ -59,6 +59,7 @@ from scripts.e4.run_qim_awgn_pilot import (  # noqa: E402
     sample_awgn,
 )
 
+DEFAULT_E1_EXTRACTION_DIR = Path.home() / "mlsec-local/datasets/ghrp_zoos/d1_uniform_real"
 DEFAULT_OUT_DIR = Path.home() / "mlsec-local/runs/e4/e4_heldout_test_v1"
 BOOTSTRAP_REPLICATES = 10_000
 BOOTSTRAP_SEED = 20261129
@@ -106,27 +107,77 @@ def _read_fit_threshold(
     return threshold
 
 
+def _read_e1_parameter_signature(e1_extraction_dir: Path) -> list[tuple[str, tuple[int, ...]]]:
+    summary_path = (
+        e1_extraction_dir.expanduser().resolve(strict=True) / "extraction_summary.json"
+    )
+    if not summary_path.is_file():
+        raise FileNotFoundError(f"Missing E1 extraction summary: {summary_path}")
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if (
+        int(summary.get("n_parameters_per_model", -1)) != 2864
+        or str(summary.get("dtype")) != "float32"
+    ):
+        raise ValueError("E1 extraction summary has an unexpected weight shape or dtype")
+    raw_signature = summary.get("parameter_signature")
+    if not isinstance(raw_signature, list) or not raw_signature:
+        raise ValueError("E1 extraction summary is missing parameter_signature")
+    signature = [
+        (str(item["name"]), tuple(int(dim) for dim in item["shape"]))
+        for item in raw_signature
+    ]
+    if sum(int(np.prod(shape, dtype=np.int64)) for _, shape in signature) != 2864:
+        raise ValueError("E1 parameter signature does not contain exactly 2864 parameters")
+    return signature
+
+
+def _resolve_host_source(
+    source_dir: Path,
+    *,
+    pool_label: str,
+    e1_signature: list[tuple[str, tuple[int, ...]]],
+) -> tuple[Path, list[tuple[str, tuple[int, ...]]], str]:
+    from scripts.e4.eval_qim_awgn_host_accuracy import resolve_pool_source_root
+
+    path = source_dir.expanduser().resolve(strict=True)
+    summary_path = path / "extraction_summary.json"
+    if summary_path.is_file():
+        source_root, signature = resolve_pool_source_root(path, pool_label=pool_label)
+        source_kind = "extraction_output"
+    else:
+        # The original GHRP source directory is also accepted directly. Its
+        # architecture signature is anchored to the verified E1 extraction;
+        # the E4 source manifest supplies model and checkpoint-relative paths.
+        if not (path / "dataset.pt").is_file():
+            raise FileNotFoundError(
+                f"{pool_label}: expected extraction_summary.json or raw GHRP dataset.pt in {path}"
+            )
+        source_root = path
+        signature = e1_signature
+        source_kind = "raw_source_root"
+    if signature != e1_signature:
+        raise ValueError(f"{pool_label}: parameter signature differs from the E1 reference")
+    return source_root, signature, source_kind
+
+
 def _prepare_host_inputs(
     fixed_extraction_dir: Path,
     random_extraction_dir: Path,
     dataset_arg: Path | None,
     *,
+    e1_extraction_dir: Path = DEFAULT_E1_EXTRACTION_DIR,
     n_images: int,
     image_seed: int,
 ) -> dict[str, Any]:
     # Import the already-tested safe host reconstruction helpers lazily.
-    from scripts.e4.eval_qim_awgn_host_accuracy import (
-        load_val_images_only,
-        resolve_pool_source_root,
-    )
+    from scripts.e4.eval_qim_awgn_host_accuracy import load_val_images_only
 
-    fixed_dir = fixed_extraction_dir.expanduser().resolve(strict=True)
-    random_dir = random_extraction_dir.expanduser().resolve(strict=True)
-    fixed_root, fixed_signature = resolve_pool_source_root(
-        fixed_dir, pool_label="fixed_seed"
+    e1_signature = _read_e1_parameter_signature(e1_extraction_dir)
+    fixed_root, fixed_signature, fixed_kind = _resolve_host_source(
+        fixed_extraction_dir, pool_label="fixed_seed", e1_signature=e1_signature
     )
-    random_root, random_signature = resolve_pool_source_root(
-        random_dir, pool_label="random_seed"
+    random_root, random_signature, random_kind = _resolve_host_source(
+        random_extraction_dir, pool_label="random_seed", e1_signature=e1_signature
     )
     if fixed_signature != random_signature:
         raise ValueError("fixed_seed and random_seed parameter signatures differ")
@@ -155,6 +206,9 @@ def _prepare_host_inputs(
         "random_extraction_dir": random_dir,
         "fixed_source_root": fixed_root,
         "random_source_root": random_root,
+        "fixed_source_kind": fixed_kind,
+        "random_source_kind": random_kind,
+        "e1_parameter_signature": e1_signature,
         "fixed_signature": fixed_signature,
         "dataset_path": dataset_path,
         "dataset_sha256": sha256_file(dataset_path),
@@ -930,6 +984,7 @@ def run(args: argparse.Namespace) -> None:
         args.fixed_extraction_dir,
         args.random_extraction_dir,
         args.dataset,
+        e1_extraction_dir=args.e1_extraction_dir,
         n_images=args.n_images,
         image_seed=args.image_seed,
     )
@@ -942,6 +997,9 @@ def run(args: argparse.Namespace) -> None:
         print(f"Dataset: {host_inputs['dataset_path']}")
         print(f"Fixed source root: {host_inputs['fixed_source_root']}")
         print(f"Random source root: {host_inputs['random_source_root']}")
+        print(f"Source input kinds: fixed={host_inputs['fixed_source_kind']}, "
+              f"random={host_inputs['random_source_kind']}")
+        print(f"E1 parameter signature: {len(host_inputs['e1_parameter_signature'])} tensors")
         print("No E4 TEST weight vectors were indexed or loaded.")
         return
 
@@ -1381,6 +1439,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--fixed-extraction-dir", type=Path, required=True)
     parser.add_argument("--random-extraction-dir", type=Path, required=True)
     parser.add_argument("--dataset", type=Path, default=None)
+    parser.add_argument("--e1-extraction-dir", type=Path, default=DEFAULT_E1_EXTRACTION_DIR)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--n-images", type=int, default=256)
     parser.add_argument("--image-seed", type=int, default=2026)
