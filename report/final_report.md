@@ -4,7 +4,7 @@
 
 **Progetto di Machine Learning Security**  
 **Autori:** Riccardo D'Annibale e Fabrizio Giuseppe Mazzilli  
-**Data di aggiornamento:** 30 novembre 2026
+**Data di aggiornamento:** 4 dicembre 2026
 
 # Come leggere questa relazione
 
@@ -788,10 +788,13 @@ Il branch `main` raccoglie la documentazione descrittiva consolidata nel report 
 
 ## C.1 Cronologia delle attività e perimetro del riscontro docente
 
-I documenti sperimentali conservati nella repository riportano il congelamento del protocollo E2 e l'autorizzazione interna al test al **22 ottobre 2026**. La corrispondenza e-mail qui considerata inizia il **9 novembre 2026**; il 10 novembre il docente ha ritenuto percorribile la direzione generale, precisando che una semplice replica sarebbe stata limitata e suggerendo approcci alternativi o modifiche con una componente concettuale. Il 13 novembre il gruppo ha chiesto un chiarimento sull'originalità dell'encoder personalizzato e dei controlli appaiati.
+I documenti sperimentali conservati nella repository riportano il congelamento del protocollo E2 e l'autorizzazione interna al test al **22 ottobre 2026**. La corrispondenza con i docenti qui ricostruita inizia il **9 novembre 2026**. Il 10 novembre è stato chiesto di mantenere entrambi i docenti in copia e sono stati forniti primi commenti alla proposta; il 13 novembre il gruppo ha chiesto chiarimenti sulla natura del contributo e su come distinguere una semplice replica da un'estensione con contenuto concettuale.
 
-Queste date documentano due sequenze diverse: la cronologia dei registri sperimentali e quella della discussione e-mail. Il materiale disponibile non spiega la differenza temporale, quindi il report non ne ipotizza le ragioni. In particolare, il riscontro del 10 novembre viene interpretato come un commento favorevole alla direzione generale del progetto, **non come approvazione esplicita e retroattiva di ogni dettaglio dell'encoder custom, del protocollo E2 o dell'analisi E3**. La decisione accademica su tali dettagli resta al docente.
+Il **16 novembre 2026** la discussione si è concentrata sulla concretezza del piano: è stato chiesto di chiarire se l'attività si riducesse ad aggiungere esempi al test set. Il gruppo ha precisato che intendeva studiare modifiche steganografiche ai pesi dei checkpoint, generate con payload sintetici e inerti, e valutarne il rilevamento, senza eseguire malware. Il **24 novembre 2026** il gruppo ha inviato una sequenza sperimentale più dettagliata, riassunta nella sezione 10: baseline X-LSB, trasferimento a una seconda famiglia di embedding, micro-perturbazioni, canale rumoroso e possibile remediation noise-aware.
 
+Il **1° dicembre 2026** il professor Dorjan Hitaj ha risposto: *"Yes you can proceed with this line of thought"*. Ha inoltre raccomandato di prestare attenzione alla natura delle perturbazioni, in modo che gli esperimenti possano produrre risultati significativi e potenzialmente nuovi. Questo messaggio approva la direzione generale proposta; non certifica la novità di QIM o di un particolare encoder, né garantisce in anticipo l'esito degli esperimenti. La relazione mantiene quindi le conclusioni circoscritte alle tecniche, alle collezioni e agli split effettivamente valutati.
+
+È importante distinguere le due cronologie: il freeze E2 del **22 ottobre 2026** precede la discussione e-mail di novembre e l'approvazione della direzione generale del 1° dicembre. E2 non viene quindi presentato come un esperimento progettato in risposta a quel successivo scambio, né il riscontro del docente viene interpretato come approvazione retroattiva di ogni dettaglio del protocollo E2 o dei controlli E3.
 
 # Appendice D - Licenze e componenti di terze parti
 
