@@ -41,7 +41,6 @@ Il working tree deve risultare pulito e la riga del submodule non deve iniziare 
 - [x] Working tree locale pulito e submodule Model X-Ray sul commit fissato.
 - [x] `bash scripts/check_setup.sh` completato sul tree sorgente attuale: 48 test superati e `pip check` senza dipendenze rotte. Il commit remoto successivo è vuoto e conserva lo stesso tree.
 - [x] Controllo read-only dell'archivio E4: tutti i 10 file richiesti presenti; 10 bundle per A, 10 per B e 10 per C.
-- [ ] PDF aggiornato da rigenerare e controllare visivamente; il PDF attualmente nella root precede le ultime modifiche a relazione e figura e non va usato come copia finale.
 
 ### Unica verifica ancora aperta
 
