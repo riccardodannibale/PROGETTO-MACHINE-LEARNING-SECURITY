@@ -35,18 +35,16 @@ git submodule status --recursive
 
 Il working tree deve risultare pulito e la riga del submodule non deve iniziare con -, + o U.
 
-### Stato delle verifiche al 4 dicembre 2026 (prima delle ultime correzioni tipografiche)
+### Stato delle verifiche al 4 dicembre 2026 (main corrente)
 
 - [x] Consegna sul branch `main`
 - [x] Working tree locale pulito e submodule Model X-Ray sul commit fissato.
-- [x] `bash scripts/check_setup.sh` completato: 48 test superati e `pip check` senza dipendenze rotte.
-- [x] Conteggio dei bundle E4: 10 per A, 10 per B e 10 per C; `test_access_ledger.json` e `test_evaluation_config.json` presenti nell'archivio locale.
-- [x] PDF rigenerato, pubblicato nella root e confrontato byte per byte con la copia locale.
+- [x] `bash scripts/check_setup.sh` completato sul tree sorgente attuale: 48 test superati e `pip check` senza dipendenze rotte. Il commit remoto successivo è vuoto e conserva lo stesso tree.
+- [x] Controllo read-only dell'archivio E4: tutti i 10 file richiesti presenti; 10 bundle per A, 10 per B e 10 per C.
+- [ ] PDF aggiornato da rigenerare e controllare visivamente; il PDF attualmente nella root precede le ultime modifiche a relazione e figura e non va usato come copia finale.
 
-### Da completare sul commit aggiornato dopo questa revisione
+### Unica verifica ancora aperta
 
-- [ ] Aggiornare il clone all'ultimo commit e rieseguire `bash scripts/check_setup.sh`; conservare l'output finale.
-- [ ] Completare il controllo read-only di tutti i file dell'archivio E4 e conservare insieme CSV, ledger, configurazione e 30 bundle. Non rilanciare il TEST write-once.
 - [ ] Rigenerare il PDF dalla relazione aggiornata, controllare visivamente indice, formule, hash, nomi lunghi, tabelle e figure, quindi sostituire il PDF versionato nella root.
 
 Controllo read-only dell'archivio E4:
