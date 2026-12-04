@@ -159,7 +159,23 @@ def test_save_reload_and_score_consistency() -> None:
             for fpr_key in ("fpr_0.01", "fpr_0.05"):
                 sc, preds, thr = loaded.predict(X_query, method=method, fpr_key=fpr_key)
                 expected_preds = (live_scores[method] > thr).astype(np.int64)
-                assert np.array_equal(preds, expected_preds)
+                # Live and reloaded scores are required to agree within the numerical
+                # round-trip tolerance above. A binary decision can still flip when a
+                # score lies inside that tolerance band around the fixed threshold.
+                # Decisions must agree exactly whenever the live score is outside the band.
+                score_tolerance = 1e-5 + 1e-5 * np.abs(live_scores[method])
+                mismatched = preds != expected_preds
+                assert np.all(
+                    np.abs(live_scores[method][mismatched] - thr)
+                    <= score_tolerance[mismatched]
+                ), (
+                    f"{method}/{fpr_key}: prediction mismatch outside score tolerance; "
+                    f"count={int(mismatched.sum())}"
+                )
+                assert np.array_equal(
+                    preds,
+                    (np.asarray(sc, dtype=np.float64) > thr).astype(np.int64),
+                )
                 assert np.allclose(sc, live_scores[method], atol=1e-5, rtol=1e-5)
 
         cfg = json.loads((fit_dir / "fit_config.json").read_text(encoding="utf-8"))
