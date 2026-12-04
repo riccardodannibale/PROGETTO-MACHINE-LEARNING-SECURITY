@@ -97,10 +97,10 @@ Lo spread-spectrum è una famiglia di tecniche che distribuisce un segnale su mo
 
 La matrice dei codici è generata in modo deterministico, usando una chiave/seme, l'indice del checkpoint e la ripetizione. I codici vengono ortonormalizzati. In forma semplificata, la modifica segue l'idea:
 
-$
+\[
 \mathbf{w}_{\mathrm{mod}} =
 \mathbf{w} + \frac{\alpha\,\lVert\mathbf{w}\rVert_2}{\sqrt{B}}\,\mathbf{C}\mathbf{b}
-$
+\]
 
 Dove:
 
