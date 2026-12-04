@@ -35,6 +35,32 @@ document.write_text(text, encoding="utf-8")
 PY
 done < <(find "$ROOT/report" -type f -name "*.svg" -print0)
 
+# Add PDF-only, invisible break opportunities to long inline-code tokens.
+# This keeps hashes and filenames intact in the Markdown source/GitHub view,
+# while allowing XeLaTeX to wrap them instead of overflowing the page.
+python3 - "$MARKDOWN" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+
+def make_breakable(match: re.Match[str]) -> str:
+    token = match.group(1)
+    if re.fullmatch(r"[0-9A-Fa-f]{40,64}", token):
+        chunks = [token[i:i + 8] for i in range(0, len(token), 8)]
+        return "\x60" + "\u200b".join(chunks) + "\x60"
+    if len(token) > 24:
+        for separator in ("/", "_", "-", "."):
+            token = token.replace(separator, separator + "\u200b")
+        return "\x60" + token + "\x60"
+    return match.group(0)
+
+text = re.sub(r"\x60([^\x60\n]+)\x60", make_breakable, text)
+path.write_text(text, encoding="utf-8")
+PY
+
 mkdir -p "$(dirname "$OUT")"
 pandoc "$MARKDOWN" \
   --from=markdown+pipe_tables+fenced_code_blocks+tex_math_dollars+tex_math_single_backslash \

@@ -133,6 +133,7 @@ The exact local commands are documented in Appendix A of the final report. Do no
 | Path | Purpose |
 |---|---|
 | `report/final_report.md` | Complete Italian report; canonical scientific narrative |
+| `Beyond_the_X-Ray_final_report.pdf` | Versioned PDF deliverable generated from the canonical Markdown report |
 | `CITATION.cff` | Machine-readable software citation metadata |
 | `scripts/` | E1–E4 runners, data preparation, audits, report export and published-results verification |
 | `manifests/` | Frozen E1/E4 protocols, source splits and E4 support selections |
@@ -142,15 +143,19 @@ The exact local commands are documented in Appendix A of the final report. Do no
 | `external/ModelXRay/` | Upstream Model X-Ray submodule pinned to a fixed commit |
 | `configs/` | Locked Ubuntu 24.04 / Python 3.11 dependency environment |
 
-## Exporting the report as PDF
+## Final report PDF
 
-The Markdown report is the canonical editable source. With Pandoc, XeLaTeX and Inkscape installed, run:
+The Markdown file `report/final_report.md` is the canonical editable source. The submitted PDF is versioned at the repository root as `Beyond_the_X-Ray_final_report.pdf`.
+
+With Pandoc, XeLaTeX and Inkscape installed, regenerate the PDF to a temporary path, inspect it, and then replace the tracked delivery copy:
 
 ```bash
-bash scripts/export_report_pdf.sh
+PDF_TMP="$HOME/Beyond_the_X-Ray_final_report.pdf"
+bash scripts/export_report_pdf.sh "$PDF_TMP"
+cp "$PDF_TMP" ./Beyond_the_X-Ray_final_report.pdf
 ```
 
-By default, the generated PDF is written beside the repository, so compiled output does not pollute the Git history. Supply an explicit output path as the first argument to choose another destination.
+After the visual review, commit the refreshed PDF together with any report changes. The export script's default output remains outside the repository; the explicit copy above is what updates the versioned submission artifact.
 
 ## Licences
 

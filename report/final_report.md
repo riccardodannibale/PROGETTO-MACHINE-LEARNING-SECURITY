@@ -32,9 +32,9 @@ La repository contiene anche alcuni **documenti di protocollo storici e immutabi
 
 ## Workflow generale e perimetro della relazione
 
-La figura rappresenta il perimetro originario del progetto: FASE 1 (E1-E3) e FASE 2 pianificata. In seguito è stata realizzata l'estensione E4 QIM/AWGN: protocollo, pilot, training dei detector A/B/C, validation e valutazione held-out finale. I risultati TEST e i relativi limiti sono documentati nella sezione 11.
+La figura conserva la sequenza del piano originario — FASE 1 (E1-E3), seguita da una FASE 2 — e mostra anche che l'estensione E4 QIM/AWGN è stata realizzata successivamente. E4 comprende protocollo, pilot, training dei detector A/B/C, validation e valutazione held-out finale. I risultati TEST e i relativi limiti sono documentati nella sezione 11.
 
-![Workflow originario di Beyond the X-Ray: FASE 1 E1-E3 e FASE 2 pianificata prima dell'estensione E4](figures/workflow_phase1.svg)
+![Piano originario E1-E3 e rappresentazione dell'estensione E4, realizzata successivamente](figures/workflow_phase1.svg)
 
 # 1. Panoramica in parole semplici
 
@@ -97,7 +97,10 @@ Lo spread-spectrum è una famiglia di tecniche che distribuisce un segnale su mo
 
 La matrice dei codici è generata in modo deterministico, usando una chiave/seme, l'indice del checkpoint e la ripetizione. I codici vengono ortonormalizzati. In forma semplificata, la modifica segue l'idea:
 
-`w_modificato = w + (alpha * ||w||_2 / sqrt(B)) * C * b`
+$
+\mathbf{w}_{\mathrm{mod}} =
+\mathbf{w} + \frac{\alpha\,\lVert\mathbf{w}\rVert_2}{\sqrt{B}}\,\mathbf{C}\mathbf{b}
+$
 
 Dove:
 

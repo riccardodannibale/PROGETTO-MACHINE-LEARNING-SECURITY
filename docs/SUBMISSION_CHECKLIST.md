@@ -22,40 +22,85 @@ git switch main
 git pull --ff-only origin main
 git submodule update --init --recursive
 
-# Verifica che il repository non contenga modifiche locali non consegnate.
+# Verifica che il repository sia pulito.
 git status --short
 
 # Verifica ambiente, dipendenze, risultati pubblicati e test automatici.
 bash scripts/check_setup.sh
 
-# Verifica il commit che verrà consegnato.
+# Verifica il commit e il submodule consegnati.
 git log -1 --oneline
 git submodule status --recursive
 ~~~
 
-Il working tree deve risultare pulito (`git status --short` non stampa righe). Il submodule deve risultare sul commit fissato; in `git submodule status` la riga non deve iniziare con -, + o U.
+Il working tree deve risultare pulito e la riga del submodule non deve iniziare con -, + o U.
 
-Prima di inviare, completare anche questi controlli sul commit esatto che verrà consegnato:
+### Stato delle verifiche al 4 dicembre 2026 (prima delle ultime correzioni tipografiche)
 
-- [ ] Rieseguire `bash scripts/check_setup.sh` e conservare l'output. Il risultato di 48 test riportato nel testo è una precedente esecuzione locale, non una CI pubblica.
-- [ ] Verificare che l'archivio locale E4 contenga `test_access_ledger.json` e `test_evaluation_config.json`; conservarli insieme ai CSV completi e ai 30 bundle. Non rilanciare il TEST write-once.
-- [ ] Rigenerare il PDF dal Markdown aggiornato e controllare visivamente indice, formule, tabelle, didascalie e figure.
+- [x] Consegna sul branch `main`
+- [x] Working tree locale pulito e submodule Model X-Ray sul commit fissato.
+- [x] `bash scripts/check_setup.sh` completato: 48 test superati e `pip check` senza dipendenze rotte.
+- [x] Conteggio dei bundle E4: 10 per A, 10 per B e 10 per C; `test_access_ledger.json` e `test_evaluation_config.json` presenti nell'archivio locale.
+- [x] PDF rigenerato, pubblicato nella root e confrontato byte per byte con la copia locale.
 
-## Esportare la relazione in PDF
+### Da completare sul commit aggiornato dopo questa revisione
 
-Il Markdown è la sorgente ufficiale modificabile. Per generare il PDF, con Pandoc, XeLaTeX, Inkscape e i font DejaVu installati:
+- [ ] Aggiornare il clone all'ultimo commit e rieseguire `bash scripts/check_setup.sh`; conservare l'output finale.
+- [ ] Completare il controllo read-only di tutti i file dell'archivio E4 e conservare insieme CSV, ledger, configurazione e 30 bundle. Non rilanciare il TEST write-once.
+- [ ] Rigenerare il PDF dalla relazione aggiornata, controllare visivamente indice, formule, hash, nomi lunghi, tabelle e figure, quindi sostituire il PDF versionato nella root.
+
+Controllo read-only dell'archivio E4:
 
 ~~~bash
-bash scripts/export_report_pdf.sh
+E4="$HOME/mlsec-local/runs/e4"
+OUT="$E4/e4_heldout_test_v1"
+
+for F in \
+  test_access_ledger.json \
+  test_evaluation_config.json \
+  detector_scores_per_checkpoint.csv.gz \
+  detector_metrics_per_fit.csv \
+  detector_metrics_aggregate.csv \
+  detector_paired_BC_differences.csv \
+  decoder_per_checkpoint.csv \
+  decoder_summary_with_ci.csv \
+  host_function_per_checkpoint.csv \
+  host_function_summary_with_ci.csv
+do
+  test -s "$OUT/$F" && echo "PRESENT: $F" || echo "MISSING: $F"
+done
+
+for D in \
+  "$E4/detector_a_xlsb_x23_v1" \
+  "$E4/detectors_bc_qim_v1/detector_B" \
+  "$E4/detectors_bc_qim_v1/detector_C"
+do
+  printf "%s: " "$D"
+  find "$D" -name fit_config.json -type f | wc -l
+done
 ~~~
 
-Il PDF predefinito viene scritto nella directory superiore al repository, non dentro Git. Per specificare un percorso:
+I tre conteggi dei bundle devono essere 10, 10 e 10. Il comando controlla soltanto l'esistenza dei file e non apre né modifica i dati TEST.
+
+## Esportare e versionare la relazione PDF
+
+Il Markdown è la sorgente ufficiale modificabile; il PDF di consegna è versionato nella root come `Beyond_the_X-Ray_final_report.pdf`. Per rigenerarlo, con Pandoc, XeLaTeX, Inkscape e i font DejaVu installati:
 
 ~~~bash
-bash scripts/export_report_pdf.sh "$HOME/Desktop/Beyond_the_X-Ray_final_report.pdf"
+PDF_TMP="$HOME/Beyond_the_X-Ray_final_report.pdf"
+bash scripts/export_report_pdf.sh "$PDF_TMP"
 ~~~
 
-Aprire il PDF generato e controllare indice, formule, tabelle e figure prima di inviarlo. Se manca una dipendenza, il Markdown resta comunque la relazione sorgente completa.
+Aprire il PDF temporaneo e controllare indice, formule, tabelle, didascalie, figure, hash e nomi di file lunghi. Dopo la verifica:
+
+~~~bash
+cp "$PDF_TMP" ./Beyond_the_X-Ray_final_report.pdf
+git add Beyond_the_X-Ray_final_report.pdf
+git commit -m "Refresh final report PDF"
+git push origin main
+~~~
+
+Il PDF temporaneo resta fuori dal repository; soltanto la copia controllata nella root viene versionata.
 
 ## Artefatti locali da conservare
 
