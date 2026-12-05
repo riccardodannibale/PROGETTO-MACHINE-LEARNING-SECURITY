@@ -119,12 +119,13 @@ TEST-unblinding marker are versioned under `results/e5/`. Per-fit outputs,
 per-checkpoint predictions, payload-per-model outputs, caches, detector
 bundles and source checkpoints remain local. The run configuration records
 `project_commit=88061c7b...`; E5 scripts and manifests were committed
-later in `c23337c`. The frozen `e5_detector_protocol_v1.json` also records
-SHA-256 hashes for the detector runner and its implementation helpers;
-the runner checks these hashes before training/evaluation. The run config
-does not duplicate a standalone runner hash, and the execution commit does
-not itself contain the later-committed E5 files, so the temporal Git-provenance
-limitation remains explicit.
+later in `c23337c`. File-level provenance is nevertheless checked: the frozen
+`e5_detector_protocol_v1.json` contains SHA-256 hashes for the detector runner
+and its QIM/AWGN/X-LSB/export helpers, and `load_inputs()` verifies them before
+training and TEST evaluation. The run config does not duplicate the runner
+hash, and the recorded project commit is not itself a Git snapshot containing
+those later-committed files; the protocol's file hashes provide the link to the
+archived implementation.
 
 ## Scientific scope and limitations
 
@@ -200,7 +201,7 @@ The exact local commands are documented in Appendix A of the final report. Do no
 | `report/final_report.md` | Complete Italian report; canonical scientific narrative |
 | `Beyond_the_X-Ray_final_report.pdf` | Versioned PDF deliverable generated from the canonical Markdown report |
 | `CITATION.cff` | Machine-readable software citation metadata |
-| `scripts/` | E1–E5 runners, data preparation, audits, report export and published-results verification |
+| `scripts/` | E1–E5 runners, data preparation, audits (including optional E5 validation-only gamma sweep), report export and published-results verification |
 | `manifests/` | Frozen E1/E4/E5 protocols, source splits and detector support selections |
 | `results/` | Published E1–E3 results, E4 summaries and E5 validation/held-out TEST aggregates |
 | `docs/` | Frozen E2 integrity records, E4 specifications and the [submission checklist](docs/SUBMISSION_CHECKLIST.md) |
