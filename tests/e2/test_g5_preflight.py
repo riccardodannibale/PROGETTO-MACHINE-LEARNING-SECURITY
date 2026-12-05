@@ -5,8 +5,8 @@ import importlib.util
 import sys
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
-SRC = HERE.parent / "scripts/run_e2_paired_v0.py"
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "scripts/run_e2_paired_v0.py"
 sys.path.insert(0, str(SRC.parent))
 spec = importlib.util.spec_from_file_location("e2_g5", SRC)
 e2 = importlib.util.module_from_spec(spec)

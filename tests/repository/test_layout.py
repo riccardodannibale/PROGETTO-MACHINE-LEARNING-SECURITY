@@ -6,7 +6,7 @@ import math
 import re
 from urllib.parse import unquote, urlsplit
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 LINK_RE = re.compile(r"!?\[[^]]*\]\(([^)]+)\)")
 
 required = (
@@ -28,9 +28,23 @@ required = (
     "scripts/export_report_pdf.sh",
     "scripts/verify_published_results.py",
     "scripts/run_e2_paired_v0.py",
-    "tests/test_verify_published_results.py",
-    "tests/test_e2_g5_preflight.py",
-    "tests/test_e2_g7_release_contract.py",
+    "scripts/e1/README.md",
+    "scripts/e1/make_e1_frozen_splits.py",
+    "scripts/e1/plot_e1_comparison.py",
+    "scripts/e1/run_e1_v2_matrix.sh",
+    "scripts/e1/run_e1_v2_test_matrix.sh",
+    "scripts/e2/README.md",
+    "scripts/e3/README.md",
+    "scripts/e3/e3_matched_controls.py",
+    "scripts/e3/e3_compare_controls.py",
+    "scripts/README.md",
+    "tests/README.md",
+    "docs/README.md",
+    "results/README.md",
+    "manifests/README.md",
+    "tests/repository/test_published_results_verifier.py",
+    "tests/e2/test_g5_preflight.py",
+    "tests/e2/test_g7_release_contract.py",
     "docs/E2_PROTOCOL_FROZEN.md",
     "docs/E2_G7_TEST_RELEASE_NOTICE.md",
     "docs/E2_G3_UTILITY_RESULTS.md",

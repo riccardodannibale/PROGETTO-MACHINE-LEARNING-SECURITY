@@ -2,7 +2,7 @@
 from pathlib import Path
 import ast
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/e2_g7_prepare_test_release.py"
 RUNNER = ROOT / "scripts/run_e2_paired_v0.py"
 NOTICE = ROOT / "docs/E2_G7_TEST_RELEASE_NOTICE.md"

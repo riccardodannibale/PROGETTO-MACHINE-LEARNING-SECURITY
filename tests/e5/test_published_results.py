@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 E5 = ROOT / "results" / "e5"
 
 
@@ -112,3 +112,51 @@ def test_e5_test_marker_matches_frozen_protocol_and_split():
     assert sum(x.startswith("qim_") for x in conditions) == 16
     assert sum(x.startswith("random_") for x in conditions) == 16
     assert "xlsb_x23_eta0" in conditions
+
+
+
+def test_e5_high_gamma_exploration_is_validation_only_and_archived():
+    exploratory = E5 / "exploratory_validation_gamma_1_2_5"
+    metadata = json.loads((exploratory / "run_metadata.json").read_text())
+
+    assert metadata["status"] == "exploratory_validation_only"
+    assert metadata["official_protocol_modified"] is False
+    assert metadata["official_validation_cache_modified"] is False
+    assert metadata["detector_retrained"] is False
+    assert metadata["test_cache_accessed"] is False
+    assert metadata["test_weight_rows_indexed"] is False
+    assert metadata["thresholds_recalibrated"] is False
+    assert metadata["threshold_files_unchanged"] is True
+    assert metadata["run_config_sha256_before"] == metadata["run_config_sha256_after"]
+    assert metadata["test_marker_sha256_before"] == metadata["test_marker_sha256_after"]
+    assert metadata["gammas"] == [1.0, 2.0, 5.0]
+    assert metadata["eta"] == 0.0
+    assert metadata["fits_per_detector"] == 10
+    assert metadata["n_validation_identities"] == 150
+
+    rows = read_csv(exploratory / "validation_exploratory_summary.csv")
+    qim_rows = [r for r in rows if r["condition_type"] == "qim"]
+    assert len(qim_rows) == 18
+    assert {r["detector"] for r in qim_rows} == {"A", "B", "C"}
+    assert {float(r["gamma"]) for r in qim_rows} == {1.0, 2.0, 5.0}
+    assert {r["method"] for r in qim_rows} == {"centroid", "nn"}
+    for row in qim_rows:
+        assert row["n_fits"] == "10"
+        assert row["n_source_identities"] == "150"
+        assert float(row["eta"]) == 0.0
+        assert 0.48 <= float(row["auroc_mean"]) <= 0.52
+
+    conditions = read_csv(exploratory / "validation_exploratory_conditions.csv")
+    qim_conditions = {float(r["gamma"]): r for r in conditions if r["condition_type"] == "qim"}
+    assert set(qim_conditions) == {1.0, 2.0, 5.0}
+    for gamma, row in qim_conditions.items():
+        assert row["n_source_identities"] == "150"
+        assert float(row["mean_ber"]) == 0.0
+        assert float(row["exact_recovery_rate"]) == 1.0
+
+    xlsb = next(r for r in conditions if r["condition_type"] == "xlsb_x23")
+    qim_g5_l2 = float(qim_conditions[5.0]["mean_relative_l2_clean"])
+    xlsb_l2 = float(xlsb["mean_relative_l2_clean"])
+    assert abs(qim_g5_l2 - 0.3074) < 0.001
+    assert abs(xlsb_l2 - 0.3117) < 0.001
+    assert abs(qim_g5_l2 - xlsb_l2) < 0.01

@@ -2,7 +2,7 @@
 # E1 v2 validation matrix: one Python/TensorFlow process per fit to avoid OOM.
 # Run only AFTER run_e1_final_v2.py has passed its smoke test and been committed.
 set -Eeuo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 PYTHON="${MODELXRAY_PYTHON:-$HOME/mlsec-local/venvs/modelxray/bin/python}"
 ZOOS="${MODELXRAY_GHRP_DIR:-$HOME/mlsec-local/datasets/ghrp_zoos}"

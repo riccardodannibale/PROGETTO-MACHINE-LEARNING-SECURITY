@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 
-CHECKER = Path(__file__).resolve().parents[1] / 'scripts/verify_published_results.py'
+CHECKER = Path(__file__).resolve().parents[2] / 'scripts/verify_published_results.py'
 CONDS = ('LSB_ID', 'SPREAD_0.24', 'SPREAD_0.16')
 AUROCS = {'ubuntu': {'LSB_ID': 0.9042725, 'SPREAD_0.24': 0.47762, 'SPREAD_0.16': 0.49470125},
           'mac_m4': {'LSB_ID': 0.9043, 'SPREAD_0.24': 0.4745, 'SPREAD_0.16': 0.4910425}}
