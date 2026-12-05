@@ -36,21 +36,17 @@ git submodule status --recursive
 
 Il working tree deve risultare pulito e la riga del submodule non deve iniziare con -, + o U.
 
-### Stato delle verifiche registrate prima dell'ultimo aggiornamento documentale (5 dicembre 2026)
+### Stato delle verifiche finali (5 dicembre 2026)
 
-- [x] Consegna sul branch `main`
-- [x] Working tree locale pulito e submodule Model X-Ray sul commit fissato.
-- [x] Verifica E1-E4 del 4 dicembre: 48 test superati. Sul commit storico `3b4403f`, `bash scripts/check_setup.sh` è stato completato due volte: 52 test superati in entrambe le esecuzioni, 63 `DeprecationWarning` non bloccanti e `pip check` senza dipendenze rotte. Questa verifica precede lo script esplorativo E5 e gli ultimi aggiornamenti della relazione; non certifica il commit attuale.
+- [x] Consegna sul branch `main`; commit finale del PDF: `9b8ab46`.
+- [x] Working tree pulito al momento del controllo e submodule Model X-Ray sul commit fissato `a880e332f556fc71faf8d3753931005d5d019339`.
+- [x] `bash scripts/check_setup.sh` eseguito sul commit `9b8ab46` dopo la pubblicazione del PDF: **52 test superati**, 63 `DeprecationWarning` non bloccanti e `pip check` senza dipendenze rotte.
 - [x] Controllo read-only dell'archivio E4: tutti i 10 file richiesti presenti; 10 bundle per A, 10 per B e 10 per C.
 - [x] E5: 30 fit completati e relativi artefatti obbligatori presenti (10 per detector A/B/C).
 - [x] E5 TEST held-out aperto una sola volta il 5 dicembre 2026; soglie di validation riutilizzate senza modifica.
 - [x] Riepiloghi aggregati E5, configurazione e marcatore TEST pubblicati in `results/e5/`.
-
-### Verifiche residue prima dell'invio
-
-- [ ] Eseguire `bash scripts/check_setup.sh` sul commit definitivo corrente, con working tree pulito. Le 52 verifiche superate sul commit storico `3b4403f` non sostituiscono questo controllo.
-- [ ] Rigenerare il PDF dopo l'aggiunta della sezione 12.7 sullo sweep esplorativo E5; controllare visivamente il nuovo documento e sostituire la copia nella root.
-- [ ] Archiviare gli output dello sweep esplorativo E5 (CSV aggregati, risultati per-fit e `run_metadata.json`) in `results/e5/exploratory_validation_gamma_1_2_5/`, se destinati alla consegna.
+- [x] Output dello sweep esplorativo high-gamma, solo VALIDATION, archiviati in `results/e5/exploratory_validation_gamma_1_2_5/`.
+- [x] PDF aggiornato dopo l'aggiunta della sezione 12.7, rigenerato e versionato nella root con il commit `9b8ab46` (34 pagine, secondo il controllo visivo riportato).
 
 Controllo read-only dell'archivio E4:
 
