@@ -1,0 +1,41 @@
+{
+  "experiment_id": "e5_cifar10_qim_detectability_v1",
+  "numpy": "1.26.4",
+  "pandas": "2.2.2",
+  "project_commit": "88061c7b2489c56987d9ebf62b02a62ff97dd918",
+  "protocol_sha256": "c711429eb5cdf7690927c30d12b302a037c71d7077cd3a1921c96f166fabbee7",
+  "python": "3.11.17",
+  "reference_rms_train_only": 0.1107339084449532,
+  "source_splits_sha256": "1db645fe5aa16462e689f1dcbf4b32d7a30ab13063a19daacf90cf8e3d4fff09",
+  "support_manifest_sha256": "8f6fa43d5bd676f8c0355f8009ed206a6cea1a57935e04b52b8c84a008cda277",
+  "tensorflow": "2.15.1",
+  "test_rows_loaded": 0,
+  "test_vectors_accessed": false,
+  "training": {
+    "architecture": "osl_siamese_cnn",
+    "batch_size": 16,
+    "distance": "l2",
+    "dropout_rate": 0.5,
+    "early_stop_training_loss_range": [
+      0.1,
+      0.4
+    ],
+    "imsize": 100,
+    "learning_rate": 6e-05,
+    "max_epochs": 100,
+    "mode": "ub",
+    "support_examples": 6,
+    "support_label_order": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "triplets_per_class": 10
+  },
+  "upstream_commit": "a880e332f556fc71faf8d3753931005d5d019339",
+  "validation_rows_loaded": 0,
+  "weights_sha256": "26f3646b59f85e798884e120c97bfed95dba195278598fdeb210f960221f2a6f"
+}

@@ -4,10 +4,11 @@ Questa checklist distingue ciò che è versionato nel repository dagli artefatti
 
 ## Contenuto della consegna
 
-- [x] Codice dei runner E1–E4 e test automatici.
+- [x] Codice dei runner E1–E5 e test automatici.
 - [x] Submodule upstream Model X-Ray fissato a un commit specifico.
 - [x] Manifest, split e protocolli congelati.
-- [x] Risultati pubblicati E1–E3 e pilot E4.
+- [x] Codice, manifest e protocollo detector E5 CIFAR-10 versionati.
+- [x] Risultati aggregati pubblicati E1–E5, inclusi i TEST held-out E4 ed E5.
 - [x] Riepiloghi aggregati della valutazione E4 TEST held-out in results/e4/heldout_test_v1/.
 - [x] Relazione scientifica completa in report/final_report.md.
 - [x] Specifiche e istruzioni di riproducibilità in docs/.
@@ -35,16 +36,20 @@ git submodule status --recursive
 
 Il working tree deve risultare pulito e la riga del submodule non deve iniziare con -, + o U.
 
-### Stato delle verifiche al 4 dicembre 2026 (main corrente)
+### Stato delle verifiche al 5 dicembre 2026 (main corrente)
 
 - [x] Consegna sul branch `main`
 - [x] Working tree locale pulito e submodule Model X-Ray sul commit fissato.
-- [x] `bash scripts/check_setup.sh` completato sul tree sorgente attuale: 48 test superati e `pip check` senza dipendenze rotte. Il commit remoto successivo è vuoto e conserva lo stesso tree.
+- [x] `bash scripts/check_setup.sh` sul tree E1-E4 del 4 dicembre: 48 test superati e `pip check` senza dipendenze rotte. Questa verifica precede l'integrazione E5; va ripetuta sul tree corrente prima della consegna.
 - [x] Controllo read-only dell'archivio E4: tutti i 10 file richiesti presenti; 10 bundle per A, 10 per B e 10 per C.
+- [x] E5: 30 fit completati e relativi artefatti obbligatori presenti (10 per detector A/B/C).
+- [x] E5 TEST held-out aperto una sola volta il 5 dicembre 2026; soglie di validation riutilizzate senza modifica.
+- [x] Riepiloghi aggregati E5, configurazione e marcatore TEST pubblicati in `results/e5/`.
 
-### Unica verifica ancora aperta
+### Verifiche residue prima dell'invio
 
-- [ ] Rigenerare il PDF dalla relazione aggiornata, controllare visivamente indice, formule, hash, nomi lunghi, tabelle e figure, quindi sostituire il PDF versionato nella root.
+- [x] `bash scripts/check_setup.sh` completato sul commit finale.
+- [x] PDF aggiornato (32 pagine) rigenerato e controllato visivamente; copia definitiva nella root.
 
 Controllo read-only dell'archivio E4:
 
@@ -107,6 +112,9 @@ I seguenti elementi non sono inclusi nel repository:
 - dataset derivati locali e output intermedi;
 - bundle esportati dei 30 fit E4;
 - output completi per checkpoint della valutazione E4 TEST, configurazione e test_access_ledger.json.
+- Dataset CIFAR-10 CNN-small e matrice completa dei pesi E5.
+- Bundle dei 30 fit E5, cache validation/TEST, `test_per_fit.csv`, `test_predictions.csv` e `test_payload_recovery_per_model.csv`, conservati in `$HOME/mlsec-local/runs/e5/cifar10_detectors_v1/`.
+- Non rieseguire E5 TEST: l'apertura è write-once e il marcatore è già pubblicato.
 
 I riepiloghi aggregati E4 TEST sono versionati in results/e4/heldout_test_v1/; l'archivio completo dell'esecuzione è in $HOME/mlsec-local/runs/e4/e4_heldout_test_v1/. Conservare quest'ultima directory senza modificarla. Il valutatore è write-once: non eseguire nuovamente E4 TEST e non cancellare il registro.
 
@@ -118,3 +126,7 @@ I riepiloghi aggregati E4 TEST sono versionati in results/e4/heldout_test_v1/; l
 - La licenza MIT si applica al codice scritto per il progetto, non modifica la licenza del submodule upstream o dei dati. Consultare l'Appendice D della relazione.
 - I riepiloghi aggregati pubblici non contengono checkpoint, pesi o dati di terze parti.
 - `docs/E2_PROTOCOL_FROZEN.md` conserva intenzionalmente lo stato storico del freeze pre-test del 22 ottobre 2026. L'autorizzazione successiva e gli esiti E2 sono documentati nel registro G7 e nella relazione finale: non modificare il file congelato.
+- E5 non misura direttamente l'accuracy della CNN host: la distorsione L2 non è una misura sostitutiva della funzionalità.
+- Il controllo positivo X-LSB E5 è convincente soprattutto per il detector A; non attribuire la stessa sensibilità a B e C.
+- E5 usa una collezione CIFAR-10 distinta, ma il TEST non è un hold-out esterno rispetto a nuove famiglie di architetture o dataset.
+- Il run E5 registra `project_commit=88061c7b...`; script e manifest sono stati versionati successivamente nel commit `c23337c`. Il run config non contiene un hash SHA-256 autonomo del runner eseguito.

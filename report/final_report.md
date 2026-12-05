@@ -4,20 +4,20 @@
 
 **Progetto di Machine Learning Security**  
 **Autori:** Riccardo D'Annibale e Fabrizio Giuseppe Mazzilli  
-**Data di aggiornamento:** 4 dicembre 2026
+**Data di aggiornamento:** 5 dicembre 2026
 
 # Come leggere questa relazione
 
-**Versione di consegna:** branch remoto `main`. Il repository contiene codice, protocolli congelati, manifest e risultati aggregati pubblicati E1-E4. I modelli esportati dei 30 fit E4, i dataset sorgente, i CSV completi, `test_evaluation_config.json` e `test_access_ledger.json` restano nell'archivio locale e non sono inclusi in Git. Di conseguenza, la repository consente di controllare i riepiloghi aggregati pubblicati, ma non di ricostruire indipendentemente tutti gli score per checkpoint né di verificare in modo indipendente la cronologia di accesso al TEST. Nel testo distinguiamo quindi i risultati aggregati versionati dalle evidenze complete conservate localmente.
+**Versione di consegna:** branch remoto `main`. Il repository contiene codice, protocolli congelati, manifest e risultati aggregati pubblicati E1-E5. Per E4, i modelli esportati dei 30 fit, i dataset sorgente e i risultati completi per checkpoint restano nell'archivio locale. Per E5 sono pubblicati i riepiloghi aggregati di validation e TEST, la configurazione del run e il marcatore dell'apertura del test; i 30 fit, le cache, le predizioni complete e i risultati per modello restano locali. La repository consente quindi di verificare gli aggregati e gli hash pubblicati, ma non di ricostruire autonomamente tutti gli score individuali. La tracciabilità e i limiti di provenienza sono precisati nelle sezioni 11 e 12.
 
 Alcuni runner storici E1/E2 conservano un controllo sul nome del branch `ricky` e sul commit `3ef84f73d994fc447b12bb99f265c203548480e4`. Il commit è antenato di `main`; per una riproduzione locale che richieda quel nome si può creare un branch temporaneo dal commit indicato (Appendice A.2). Il branch temporaneo non deve essere pubblicato: `main` resta l'unico branch di consegna.
 
 Questa relazione descrive il contesto scientifico, il disegno sperimentale, i risultati, i limiti e le procedure necessarie per consultare o riprodurre il lavoro. La parte principale è dedicata a metodo e risultati; le informazioni operative e amministrative sono raccolte nelle appendici.
 
 
-## Sintesi esecutiva: i quattro obiettivi del progetto
+## Sintesi esecutiva: i cinque obiettivi del progetto
 
-Il progetto affronta quattro domande collegate, mantenendo distinti il comportamento del modello host, l'operazione di embedding e il detector few-shot.
+Il progetto affronta cinque obiettivi collegati, mantenendo distinti il comportamento del modello host, l'operazione di embedding e il detector few-shot.
 
 | Obiettivo | Esperimento | Evidenza principale | Stato |
 |---|---|---|---|
@@ -25,14 +25,15 @@ Il progetto affronta quattro domande collegate, mantenendo distinti il comportam
 | Generalizzazione a un secondo embedding spread-spectrum | E2, con controlli E3 | AUROC OOD circa 0,47–0,49 e forte calo della TPR sui modificati | Completato per l'encoder sintetico specifico del progetto |
 | Valutazione di micro-perturbazioni sui pesi | Pilot E4 QIM | A gamma=0,05, norma L2 relativa media 0,468% su 100 modelli | Pilot completato |
 | Valutare il noisy channel e la remediation | Protocollo, training, validation e TEST E4 | 30 fit su 769 identità TEST; AUROC detector circa 0,50, decoder BER fino a 44,12%, delta di accuracy host molto piccolo | Esecuzione E4 completata secondo il run locale; decoder/host misurati; quesito detector/remediation inconclusivo perché B/C sono già al caso in validation pulita e manca un controllo positivo |
+| Caratterizzare la rilevabilità QIM su una seconda collezione di modelli | E5, CIFAR-10 CNN-small | 1.000 checkpoint, 30 fit detector e 150 identità TEST; AUROC QIM prossime a 0,50 e recupero payload dipendente da gamma e AWGN | Completato sul protocollo congelato; nessuna rilevabilità utile osservata dai detector testati |
 
-**Conclusione complessiva:** E1–E3 costituiscono la valutazione principale del trasferimento X-LSB/spread-spectrum. L'estensione E4 è stata eseguita anche sul TEST held-out secondo il run locale descritto nella sezione 11. Il detector non distingue in modo utile i pesi QIM benigni da quelli stego. Non si osserva un vantaggio misurabile di C rispetto a B, ma questo confronto è inconclusivo: B è già al livello del caso sulla validation pulita e manca un controllo positivo della sensibilità della pipeline. Il decoder recupera il payload con rumore nullo o lieve, ma degrada nettamente a eta=0,01 e non recupera alcun messaggio esattamente a eta=0,02. L'accuracy host resta quasi invariata rispetto al corrispondente modello benigno nel campione valutato, pur partendo da un livello assoluto modesto.
+**Conclusione complessiva:** E1-E3 costituiscono la valutazione principale del trasferimento X-LSB/spread-spectrum. E4 ha studiato QIM/AWGN sulla collezione GHRP/STL10, includendo detector, decoder e funzione host. E5 estende la caratterizzazione QIM a una distinta collezione di 1.000 checkpoint CNN-small CIFAR-10. Sul TEST E5, l'AUROC medio QIM resta vicino a 0,50 per tutti i detector e metodi; il controllo X-LSB X=23 è riconosciuto soprattutto dal detector A. Il decoder E5 recupera il payload anche a rumore elevato quando gamma è sufficientemente grande, con una distorsione L2 crescente. E5 non misura direttamente l'accuracy dei modelli host e non dimostra una generalizzazione universale del risultato.
 
 La repository contiene anche alcuni **documenti di protocollo storici e immutabili** relativi all'esperimento E2. Non sono manuali aggiuntivi: sono registri di integrità e autorizzazione che il codice sperimentale controlla tramite hash e percorso. Per questo motivo vengono conservati separatamente e non riscritti dentro questa relazione.
 
 ## Workflow generale e perimetro della relazione
 
-La figura conserva la sequenza del piano originario — FASE 1 (E1-E3), seguita da una FASE 2 — e mostra anche che l'estensione E4 QIM/AWGN è stata realizzata successivamente. E4 comprende protocollo, pilot, training dei detector A/B/C, validation e valutazione held-out finale. I risultati TEST e i relativi limiti sono documentati nella sezione 11.
+La figura conserva la sequenza del piano originario — FASE 1 (E1-E3), seguita da una FASE 2 — e non rappresenta integralmente le estensioni successive. E4 documenta il primo studio QIM/AWGN sulla collezione GHRP/STL10; E5 aggiunge una valutazione separata su checkpoint CNN-small CIFAR-10. I risultati, i protocolli e i limiti delle due estensioni sono documentati rispettivamente nelle sezioni 11 e 12.
 
 ![Piano originario E1-E3 e rappresentazione dell'estensione E4, realizzata successivamente](figures/workflow_phase1.svg)
 
@@ -406,6 +407,12 @@ Il test risolutivo richiede un confronto appaiato: per ogni checkpoint si dovreb
 13. **Remediation E4 non dimostrata.** B e C sono entrambi al livello del caso sulla validation QIM pulita; in assenza di un controllo positivo, il confronto non consente di stabilire se C avrebbe potuto migliorare un detector con capacità di base. Inoltre C è addestrato fino a eta=0,005, mentre il TEST include anche livelli maggiori.
 14. **Confronto A vs B/C non appaiato per collezione sorgente.** A proviene dalla collezione E1 da 1.000 modelli, mentre B/C e il TEST E4 usano una matrice sorgente distinta da 5.119 identità; le prestazioni non isolano il solo effetto dell'embedding.
 15. **Tracciabilità E4 pubblica parziale.** I riepiloghi aggregati sono versionati, ma ledger di accesso, configurazione esecutiva e risultati per checkpoint restano locali; l'esecuzione completa non è ricostruibile dalla sola repository.
+16. **Popolazione E5 circoscritta.** E5 usa 1.000 checkpoint CNN-small CIFAR-10 provenienti da una singola collezione; lo split TEST è separato per identità, ma non costituisce una validazione esterna su ulteriori dataset o famiglie di architetture.
+17. **Controllo positivo E5 limitato.** X-LSB X=23 è riconosciuto soprattutto dal detector A; B e C restano vicini al caso su questo controllo. Non si può quindi affermare che tutti i detector abbiano superato un controllo positivo.
+18. **Funzionalità host E5 non misurata.** La norma L2 relativa quantifica la distorsione dei pesi, ma non sostituisce una valutazione dell'accuracy o della funzionalità della CNN. E5 non autorizza conclusioni sulla conservazione dell'utilità del modello.
+19. **Ripetizioni E5.** I dieci fit valutano le stesse 150 identità TEST: non rappresentano 1.500 identità indipendenti. Le medie AUROC riportate nella sezione 12 sono medie descrittive sulle 16 condizioni gamma-AWGN, non una singola AUROC ottenuta aggregando tutti gli score.
+20. **Tracciabilità E5.** I riepiloghi aggregati, `run_config.json` e il marcatore di apertura del test sono versionati; i risultati per-fit, le predizioni per checkpoint e le cache restano locali. Inoltre `run_config.json` riporta `project_commit` 88061c7b..., mentre gli script e i manifest E5 sono stati aggiunti al repository successivamente con il commit c23337c. Il run non contiene un hash SHA-256 autonomo del file runner eseguito: questa limitazione di provenienza va mantenuta esplicita.
+
 
 La conclusione sostenibile è: **per la collezione GHRP/STL10, il rilevatore Siamese few-shot e i livelli di perturbazione testati, un sistema addestrato e calibrato su X-LSB X=23 non trasferisce le proprie prestazioni di ranking alla specifica implementazione spread-spectrum sintetica valutata in E2.**
 
@@ -415,6 +422,9 @@ Il progetto fornisce una valutazione controllata di un rilevatore few-shot per m
 
 Il lavoro combina un encoder keyed a codici ortogonali sviluppato per questo studio con un protocollo paired ID/OOD e controlli retrospettivi. Il metodo è un prototipo didattico: non è una nuova implementazione di MaleficNet e non permette di concludere che il detector sia superiore o inferiore al paper. Le estensioni scientifiche più rilevanti sono il matching della norma L2 e della capacità del payload, il confronto con la pipeline MaleficNet originale, l'uso di più architetture e collezioni indipendenti, un holdout esterno e una valutazione di utilità su più task.
 
+L'estensione E5 aggiunge un secondo risultato QIM su una collezione distinta: il detector non mostra capacità discriminativa utile sul QIM alle intensità e ai livelli AWGN esaminati. Il recupero del payload migliora aumentando gamma, ma con distorsione relativa L2 maggiore. Il risultato è circoscritto alla collezione CIFAR-10 CNN-small e ai detector, support set e condizioni congelati nel protocollo E5; non è una dimostrazione che ogni implementazione QIM sia invisibile. A differenza di E4, E5 non include una misurazione diretta della funzione host.
+
+
 ## Stato conclusivo della FASE 1
 
 La FASE 1 è composta da tre esperimenti conclusi:
@@ -423,7 +433,7 @@ La FASE 1 è composta da tre esperimenti conclusi:
 2. **E2 — Generalizzazione OOD:** valutazione dello stesso detector su SPREAD_v0, mai presentato durante il training.
 3. **E3 — Experimental controls:** controlli retrospettivi sui risultati E2, senza nuovo training e senza un nuovo test set indipendente.
 
-I risultati, le figure e le limitazioni di E1-E3 costituiscono il nucleo della valutazione sul trasferimento tra famiglie di embedding. L'estensione E4 è stata implementata, addestrata e valutata sul TEST held-out congelato. La valutazione non mostra capacità discriminativa utile del detector sul QIM testato: le AUROC sono prossime a 0,50. Poiché anche il detector B è già al livello del caso sulla validation pulita, il confronto con C non dimostra né il successo né l'inefficacia della remediation noise-aware. Questo esito inconclusivo è distinto dai risultati misurabili del decoder e della funzione host.
+I risultati, le figure e le limitazioni di E1-E3 costituiscono il nucleo della valutazione sul trasferimento tra famiglie di embedding. L'estensione E4 è stata implementata, addestrata e valutata sul TEST held-out congelato; il detector resta al livello del caso sul QIM esaminato e il confronto B/C sulla remediation noise-aware è inconclusivo. E5 estende la caratterizzazione QIM a una distinta collezione CIFAR-10 CNN-small: anche sul suo TEST held-out le AUROC restano prossime a 0,50 per A, B e C. Il decoder E5 mostra invece un trade-off tra recupero del payload e distorsione L2 al variare di gamma e AWGN. E5 non misura direttamente la funzione host. Le due estensioni QIM sono quindi coerenti sul risultato di detectability, ma restano esperimenti distinti su collezioni e protocolli distinti.
 
 ## Rispondenza alla proposta comunicata il 24 novembre 2026
 
@@ -436,6 +446,7 @@ La proposta discussa con i docenti comprendeva la baseline X-LSB, il trasferimen
 | Sviluppare una nuova tecnica di embedding a micro-perturbazioni | E4 usa scalar-dithered QIM, 16 bit, 8 ripetizioni e gamma 0,05 | QIM è un metodo noto, non un algoritmo inventato in questo progetto. Il contributo è l'adattamento sperimentale ai pesi float32 e la sua valutazione appaiata sotto AWGN; non rivendichiamo una nuova famiglia di embedding |
 | Misurare il noisy channel | E4 misura separatamente decoder, detector e funzione host su cinque livelli AWGN | Il decoder e la funzione host producono misure interpretabili; il detector resta al livello del caso per il QIM e il range testati |
 | Valutare la remediation noise-aware | Il detector C è addestrato con eta fino a 0,005 e confrontato con B sullo stesso supporto e sugli stessi split E4 | Confronto eseguito, ma risultato inconclusivo: B è già al livello del caso su validation pulita, manca un controllo positivo di rilevabilità e quindi non si può misurare un recupero affidabile della capacità discriminativa |
+| Estendere la caratterizzazione QIM a una collezione distinta | E5 usa 1.000 checkpoint CNN-small CIFAR-10 con split 700/150/150 e valutazione held-out su 150 identità | E5 fornisce evidenza su una nuova collezione e su un protocollo separato; non è però un confronto controllato di trasferimento STL10-to-CIFAR10, né una valutazione della funzionalità host |
 
 Il TEST E4 include inoltre eta=0,0075, 0,01 e 0,02, valori superiori al massimo eta=0,005 usato per il training noise-aware di C: sono condizioni di stress fuori dal range di augmentation, non una conferma di robustezza entro il range di training. Il detector A è un riferimento di trasferimento: è addestrato/calibrato sulla collezione E1 da 1.000 modelli, mentre E4 usa una diversa matrice sorgente da 5.119 identità con hash differente. Il confronto A contro B/C può quindi riflettere anche una differenza di collezione sorgente e non va interpretato come confronto controllato tra soli metodi di embedding.
 
@@ -564,13 +575,127 @@ E4 TEST porta a quattro conclusioni distinte:
 
 Il TEST è held-out rispetto ai fit e alle soglie congelate di questo protocollo, ma appartiene alla stessa collezione GHRP/STL10 e non equivale a una validazione esterna su una nuova famiglia di architetture o dataset. Le metriche non dimostrano che ogni metodo QIM sia invisibile, né che ogni modello host preservi la propria utilità. Inoltre, il registro di accesso e i risultati per checkpoint non sono versionati, quindi la repository non consente una verifica indipendente dell'intera esecuzione. E4 è completo come esecuzione del protocollo riportato, ma il quesito detector/remediation resta inconclusivo nella configurazione QIM esaminata.
 
+# 12. Estensione E5 — rilevabilità QIM su CIFAR-10
+
+## 12.1 Domanda sperimentale e perimetro
+
+E5 studia se le perturbazioni scalar-dithered QIM inserite nei pesi di reti
+CNN-small addestrate su CIFAR-10 siano distinguibili dai pesi benigni mediante
+detector few-shot basati su Model X-Ray. L'esperimento valuta separatamente
+la rilevabilità del watermark, il recupero del payload dopo AWGN e la
+distorsione relativa dei pesi.
+
+QIM è una tecnica nota: E5 non rivendica un nuovo algoritmo di embedding.
+Il contributo sperimentale è la caratterizzazione della detectability e
+della robustezza del payload su una collezione CIFAR-10 distinta da quella
+GHRP/STL10 utilizzata in E4. E5 non costituisce, da solo, un confronto
+controllato di trasferimento del detector da STL10 a CIFAR-10, perché
+addestramento, support set e valutazione dei detector E5 seguono il
+protocollo separato definito per questa collezione.
+
+## 12.2 Dataset, split e protocollo congelato
+
+La sorgente è la collezione CIFAR-10 CNN-small pubblicata su Zenodo, record
+6620869 (DOI 10.5281/zenodo.6620869, licenza CC BY 4.0). Sono stati usati
+1.000 checkpoint finali, rappresentati da vettori di 2.864 pesi ciascuno,
+in formato float32. La matrice dei pesi ha SHA-256
+`26f3646b59f85e798884e120c97bfed95dba195278598fdeb210f960221f2a6f`.
+
+Lo split source-disjoint è stato congelato prima del training: 700 modelli
+TRAIN, 150 VALIDATION e 150 TEST. L'unità di split è il checkpoint
+identificato dal relativo SHA-256; il seed dello split è 20261204.
+Il manifest `splits.csv` ha SHA-256
+`1db645fe5aa16462e689f1dcbf4b32d7a30ab13063a19daacf90cf8e3d4fff09`.
+
+Il protocollo detector congelato ha SHA-256
+`c711429eb5cdf7690927c30d12b302a037c71d7077cd3a1921c96f166fabbee7`;
+il manifest delle selezioni di supporto ha SHA-256
+`8f6fa43d5bd676f8c0355f8009ed206a6cea1a57935e04b52b8c84a008cda277`.
+Sono stati addestrati tre detector, ciascuno con dieci fit:
+
+- **A — controllo positivo X-LSB:** detector configurato con il controllo X-LSB X=23.
+- **B — QIM clean-support:** supporto QIM senza augmentation noise-aware.
+- **C — QIM noise-aware-support:** supporto noise-aware secondo il protocollo E5 congelato.
+
+Ogni fit usa sei esempi di supporto. Per B e C il gamma di training QIM è 0,10. La valutazione QIM considera gamma pari a 0,025, 0,05, 0,10 e 0,20 e livelli AWGN eta pari a 0, 0,005, 0,01 e 0,02. Il rumore è applicato dopo l'embedding. Il payload contiene 16 bit.
+
+Sono inclusi due controlli: X-LSB X=23 come controllo positivo e perturbazioni random appaiate per distorsione L2. Gli score sono valutati con centroid e nearest-neighbour; le soglie sono calibrate sulla VALIDATION ai target FPR 0,01 e 0,05 e riutilizzate sul TEST senza ricalibrazione.
+
+Il test held-out comprende 150 identità sorgente e tutti i 30 fit (10 per detector). Il marcatore registrato conferma l'apertura del TEST una sola volta, il 5 dicembre 2026 alle 18:10:41, con soglie riutilizzate senza modifica.
+
+## 12.3 Rilevabilità QIM: validation e TEST
+
+La tabella riporta la media descrittiva delle AUROC per detector e metodo sulle 16 combinazioni gamma-AWGN. Ogni condizione è stata valutata con dieci fit. Le medie sono calcolate sulle medie per-condizione pubblicate: non sono AUROC ottenute aggregando tutti gli score individuali.
+
+| Detector | Validation centroid | Validation nearest-neighbour | TEST centroid | TEST nearest-neighbour |
+|---|---:|---:|---:|---:|
+| A | 0,5017 | 0,5009 | 0,5006 | 0,5003 |
+| B | 0,5007 | 0,5004 | 0,5008 | 0,4977 |
+| C | 0,5013 | 0,4966 | 0,5026 | 0,4997 |
+
+I valori TEST sono tutti prossimi a 0,50, cioè al livello del caso. Non emerge una relazione sistematica tra gamma o intensità AWGN e capacità di ranking del detector. In particolare, C non mostra un vantaggio misurabile rispetto a B nella configurazione valutata.
+
+## 12.4 Controlli: X-LSB e perturbazione random L2-matched
+
+| Detector | X-LSB centroid | X-LSB nearest-neighbour | Random centroid | Random nearest-neighbour |
+|---|---:|---:|---:|---:|
+| A | 0,7935 | 0,6863 | 0,4988 | 0,4978 |
+| B | 0,4993 | 0,4770 | 0,5029 | 0,5026 |
+| C | 0,5335 | 0,5025 | 0,5047 | 0,5017 |
+
+Il controllo X-LSB è riconosciuto soprattutto dal detector A. B e C non mostrano una risposta discriminativa convincente a questo controllo. Le perturbazioni random L2-matched restano invece prossime al caso per tutti i detector. Il controllo positivo supporta quindi la sensibilità di A alla condizione X-LSB adottata, ma non dimostra una sensibilità generale di tutti i detector né la capacità di rilevare configurazioni QIM più intense.
+
+## 12.5 Recupero del payload e distorsione
+
+La tabella riporta, per ciascuna combinazione, la percentuale di modelli con recupero esatto e il BER medio. Ogni condizione comprende 150 modelli TEST.
+
+| Gamma | Eta=0 | Eta=0,005 | Eta=0,01 | Eta=0,02 | L2 relativo clean |
+|---:|---:|---:|---:|---:|---:|
+| 0,025 | 100% (BER 0) | 53,3% (0,0362) | 0% (0,4421) | 0% (0,5033) | 0,001528 |
+| 0,05 | 100% (BER 0) | 100% (0) | 54,0% (0,0387) | 0% (0,4537) | 0,003049 |
+| 0,10 | 100% (BER 0) | 100% (0) | 100% (0) | 53,3% (0,0362) | 0,006128 |
+| 0,20 | 100% (BER 0) | 100% (0) | 100% (0) | 100% (0) | 0,012257 |
+
+Il recupero esatto migliora all'aumentare di gamma: a gamma=0,20 il payload è recuperato esattamente in tutti i 150 modelli anche a eta=0,02. Questo incremento di robustezza comporta una distorsione crescente dei pesi, misurata dalla norma L2 relativa: da 0,001528 a gamma=0,025 a 0,012257 a gamma=0,20.
+
+Questi risultati descrivono un trade-off tra robustezza del payload e distorsione. Non implicano che la funzionalità della CNN sia preservata: E5 non ha eseguito un audit di accuracy o di prestazione del modello host. La misura L2 non può essere usata come sostituto di una tale verifica.
+
+## 12.6 Interpretazione, riproducibilità e limiti
+
+E5 porta a quattro conclusioni circoscritte:
+
+1. **Rilevabilità:** i detector A, B e C non distinguono in modo utile il QIM dalle condizioni benigne nel TEST CIFAR-10 considerato; le AUROC sono prossime a 0,50.
+2. **Controlli:** il controllo X-LSB X=23 è riconosciuto soprattutto da A, mentre B e C restano vicini al caso. Il controllo random L2-matched resta anch'esso al livello del caso.
+3. **Payload:** l'affidabilità del decoder cresce con gamma e diminuisce con AWGN; gamma più elevato consente recuperi più robusti, ma aumenta la distorsione L2.
+4. **Funzionalità host:** non è stata misurata in E5 e non si traggono conclusioni sull'accuracy o sull'utilità delle CNN.
+
+Il TEST è separato per identità da TRAIN e VALIDATION, ma appartiene alla stessa collezione CIFAR-10 CNN-small: non è una validazione esterna su nuove architetture o dataset. Le dieci ripetizioni riutilizzano le stesse 150 identità TEST e non vanno conteggiate come identità indipendenti. Il controllo positivo X-LSB non dimostra sensibilità di B e C a ogni forma di embedding.
+
+Sono pubblicati in `results/e5/` i riepiloghi aggregati di validation e TEST, `run_config.json` e `TEST_UNBLINDED_MARKER.json`. I risultati per-fit, le predizioni per checkpoint, i risultati payload per modello, le cache e i checkpoint sorgente restano locali in `$HOME/mlsec-local/runs/e5/cifar10_detectors_v1/` e `$HOME/mlsec-local/datasets/e5_cifar10_small_seed/`.
+
+Per trasparenza, `run_config.json` registra `project_commit` pari a
+`88061c7b2489c56987d9ebf62b02a62ff97dd918`. Gli script e i manifest E5 sono
+stati aggiunti successivamente al repository con il commit `c23337c`.
+La configurazione del run registra gli hash del protocollo, dello split,
+del supporto e dei pesi, ma non un hash SHA-256 autonomo del file runner
+al momento dell'esecuzione. La repository consente quindi di ispezionare
+il codice E5 archiviato e i riepiloghi pubblicati, ma questa differenza
+temporale di versionamento resta un limite della tracciabilità.
+
+E5 è completo come esecuzione del protocollo congelato. Le conclusioni
+restano limitate ai detector, alla collezione CIFAR-10, agli embedding e
+ai livelli di rumore studiati; non dimostrano che QIM sia universalmente
+invisibile né che l'utilità dei modelli host sia preservata.
+
+
 # Riferimenti
 
 1. D. Gilkarov e R. Dubin, *Model X-Ray: Detection of Hidden Malware in AI Model Weights Using Few Shot Learning*, arXiv:2409.19310 (2024); versione journal in *Journal of Information Security and Applications*, vol. 101, settembre 2026, art. 104517, DOI: `10.1016/j.jisa.2026.104517`. Codice: <https://github.com/danigil/ModelXRay>.
 2. D. Hitaj et al., *MaleficNet: Hiding Malware into Deep Neural Networks Using Spread-Spectrum Channel Coding*, ESORICS 2022, DOI: `10.1007/978-3-031-17143-7_21`.
 3. D. Hitaj et al., *Do You Trust Your Model? Emerging Malware Threats in the Deep Learning Ecosystem*, arXiv:2403.03593 (2024).
 4. GHRP/STL10 checkpoint collection, Zenodo record 6631784, licenza CC BY 4.0: <https://zenodo.org/records/6631784>.
-5. Model X-Ray upstream repository, licenza CC BY-NC-ND 4.0: <https://github.com/danigil/ModelXRay>.
+5. CIFAR-10 CNN-small checkpoint collection, Zenodo record 6620869, DOI: `10.5281/zenodo.6620869`, licenza CC BY 4.0: <https://zenodo.org/records/6620869>.
+6. Model X-Ray upstream repository, licenza CC BY-NC-ND 4.0: <https://github.com/danigil/ModelXRay>.
 
 **Ambito del lavoro:** progetto universitario di ricerca. I risultati devono essere interpretati entro le condizioni sperimentali e i limiti esplicitati in questa relazione.
 
@@ -589,14 +714,15 @@ Un controllo dei risultati pubblicati completato correttamente stampa:
 
 `PUBLISHED E2/E3 SUMMARY QA OK`
 
-Questa verifica controlla le tabelle aggregate E2/E3 e le relazioni tra i CSV pubblicati. Non ricostruisce le AUROC partendo da tutte le predizioni raw, non apre i checkpoint originali e non esegue training. La cartella `tests/` contiene 14 moduli: layout e link, verificatore dei risultati, gate E2 e test per preparazione dati, embedding QIM/AWGN, host accuracy, runner detector E4, preflight held-out e metriche/bootstrap del test evaluator. La repository non ha una workflow GitHub Actions attiva: i controlli vengono eseguiti manualmente. La verifica degli aggregati, la suite automatica e la riesecuzione completa degli esperimenti sono tre livelli distinti.
+Lo script `verify_published_results.py` controlla le tabelle aggregate E2/E3 e le relazioni tra i CSV pubblicati. Non ricostruisce le AUROC partendo da tutte le predizioni raw, non apre i checkpoint originali e non esegue training. La cartella `tests/` contiene 15 moduli: layout e link, verificatore dei risultati, gate E2, preparazione dati, embedding QIM/AWGN, host accuracy, runner detector E4, preflight held-out, metriche/bootstrap del test evaluator e verifica degli aggregati E5. Il controllo E5 verifica struttura, conteggi, hash del protocollo e marcatore di apertura, ma non ricostruisce le metriche da predizioni per checkpoint. La repository non ha una workflow GitHub Actions attiva: i controlli vengono eseguiti manualmente. La verifica degli aggregati, la suite automatica e la riesecuzione completa degli esperimenti sono tre livelli distinti.
 
 ## A.2 Clonare la repository correttamente
 
 Per scaricare il progetto includendo anche il submodule Model X-Ray:
 
 ```bash
-git clone --recurse-submodules https://github.com/riccardodannibale/PROGETTO-MACHINE-LEARNING-SECURITY.git
+git clone --recurse-submodules \
+  https://github.com/riccardodannibale/PROGETTO-MACHINE-LEARNING-SECURITY.git
 cd PROGETTO-MACHINE-LEARNING-SECURITY
 ```
 
@@ -658,7 +784,8 @@ Gli script predisposti sono:
 ```bash
 export MODELXRAY_GHRP_DIR="$HOME/mlsec-local/datasets/ghrp_zoos"
 bash scripts/download_d1_stl10.sh --all
-INPUT_ROOT="$(find "$MODELXRAY_GHRP_DIR" -type d -name tune_zoo_stl_small_uniform -print -quit)"
+INPUT_ROOT="$(find "$MODELXRAY_GHRP_DIR" \
+  -type d -name tune_zoo_stl_small_uniform -print -quit)"
 test -n "$INPUT_ROOT"
 python3 scripts/extract_d1_real_weights.py \
   --input-root "$INPUT_ROOT" \
@@ -730,13 +857,17 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `external/ModelXRay/` | Submodule upstream Model X-Ray fissato a un commit preciso. |
 | `manifests/e1_uniform_v1/` | Protocollo e split congelato E1. |
 | `manifests/e4/` | Protocollo QIM/AWGN, addendum esecutivo e selezioni frozen E4. |
-| `scripts/` | Download, estrazione, setup, runner E1–E4, audit e verifica risultati. |
-| `tests/` | 14 moduli di test per layout, integrità E2 e pipeline E4. |
+| `manifests/e5/` | Protocollo E5 CIFAR-10, split congelato e selezioni di supporto dei detector. |
+| `scripts/` | Download, estrazione, setup, runner E1–E5, audit e verifica risultati. |
+| `scripts/e5/` | Bootstrap CIFAR-10, preparazione split, freeze protocollo e runner detector E5. |
+| `tests/` | 15 moduli di test per layout, integrità E2/E4 e controllo degli aggregati E5. |
 | `results/test/`, `results/replicas/` | Risultati E1 su Ubuntu e Mac M4 con metriche e provenienza. |
 | `results/e2_final/` | Tabelle E2, AUROC paired ID/OOD, statistiche cross-platform, manifest e grafici. |
 | `results/e3_final/` | Tabelle E3 per fit, controlli matched, riepiloghi e confronto piattaforme. |
 | `results/e4/` | Pilot QIM/AWGN, accuracy host, confronti piattaforma e configurazioni sanificate. |
 | `results/e4/heldout_test_v1/` | Riepiloghi aggregati versionati della valutazione TEST finale: detector, differenze appaiate B/C, decoder e funzione host. |
+| `results/e5/validation_v1/` | Riepiloghi aggregati E5 di validation per detector e recupero payload. |
+| `results/e5/heldout_test_v1/` | Riepiloghi aggregati E5 del TEST, configurazione e marcatore di apertura write-once. |
 | `results/figures/e1/` | Figure E1 selezionate. |
 | `report/final_report.md` | Sorgente Markdown canonico della relazione scientifica completa. |
 | `report/figures/` | Diagrammi di workflow e architettura del sistema. |
@@ -765,21 +896,24 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `results/e4/heldout_test_v1/detector_paired_bc_auroc.csv` e `detector_paired_bc_auprc.csv` | Differenze appaiate C−B di AUROC e AUPRC, per metodo. |
 | `results/e4/heldout_test_v1/decoder_summary.csv` | BER, recupero esatto e distorsione del payload QIM sul TEST. |
 | `results/e4/heldout_test_v1/host_function_summary.csv` | Accuracy host e differenze paired stego/benign sotto AWGN. |
+| `results/e5/validation_v1/validation_summary.csv` | Metriche aggregate dei detector E5 sulle 16 condizioni gamma-AWGN. |
+| `results/e5/validation_v1/validation_payload_recovery_summary.csv` | BER, recupero esatto e distorsione E5 in validation. |
+| `results/e5/heldout_test_v1/test_summary.csv` | Metriche aggregate centroid e nearest-neighbour dei detector E5 sul TEST. |
+| `results/e5/heldout_test_v1/test_payload_recovery_summary.csv` | BER, recupero esatto e distorsione E5 sul TEST. |
+| `results/e5/heldout_test_v1/run_config.json` e `TEST_UNBLINDED_MARKER.json` | Configurazione, hash e tracciabilità dell'apertura unica del TEST E5. |
 | `docs/SUBMISSION_CHECKLIST.md` | Verifiche finali, esportazione PDF e distinzione tra file pubblicati e artefatti locali. |
 
 ## B.2 File di codice principali
 
-**Preparazione e ambiente:** `download_d1_stl10.sh`, `extract_d1_real_weights.py`, `make_e1_frozen_splits.py`, `setup_linux.sh`, `check_setup.sh`.
+- **Preparazione e ambiente:** `download_d1_stl10.sh`, `extract_d1_real_weights.py`, `make_e1_frozen_splits`, `setup_linux.sh`, `check_setup.sh`.
+- **E1:** `run_e1_final_v2.py`, `run_e1_v2_matrix.sh`, `run_e1_v2_test_matrix.sh`, `plot_e1_comparison.py`.
+- **E2:** `e2_synthetic_spread.py`, `run_e2_paired_v0.py`, `e2_intensity_train_audit.py`, `e2_g3_cnn_forward_train.py`, `e2_g3_train_utility.py`, `e2_g6_audit_validation_v2.py`, `e2_g6_run_validation.sh`, `e2_g7_prepare_test_release.py`, `e2_g7_run_test.sh`, `e2_g7_audit_test.py`, `e2_g7_compare_platforms.py`.
+- **E3 e verifica:** `e3_matched_controls.py`, `e3_compare_controls.py`, `verify_published_results.py`.
+- **E4 QIM/AWGN:** `e4/prepare_e4_dataset.py`, `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py`, `e4/eval_qim_awgn_host_accuracy.py`, `e4/e4_bc_data_generator.py`, `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py`, `e4/evaluate_e4_test.py`, `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py`, `e4/qim_embedding.py`.
+- **E5 QIM/CIFAR-10:** `e5/e5_bootstrap_cifar10.sh`, `e5/prepare_e5_splits.py`, `e5/freeze_e5_detector_protocol.py`, `e5/run_e5_detector_experiment.py`.
 
-**E1:** `run_e1_final_v2.py`, `run_e1_v2_matrix.sh`, `run_e1_v2_test_matrix.sh`, `plot_e1_comparison.py`.
+Gli script diagnostici ad hoc, i riepiloghi di sviluppo duplicati e gli output esplorativi non necessari alla consegna non fanno parte dell'albero main; i quattro registri docs/ rimasti sono necessari alla provenienza dei gate E2.
 
-**E2:** `e2_synthetic_spread.py`, `run_e2_paired_v0.py`, `e2_intensity_train_audit.py`, `e2_g3_cnn_forward_train.py`, `e2_g3_train_utility.py`, `e2_g6_audit_validation_v2.py`, `e2_g6_run_validation.sh`, `e2_g7_prepare_test_release.py`, `e2_g7_run_test.sh`, `e2_g7_audit_test.py`, `e2_g7_compare_platforms.py`.
-
-**E3 e verifica:** `e3_matched_controls.py`, `e3_compare_controls.py`, `verify_published_results.py`.
-
-**E4 QIM/AWGN:** `e4/prepare_e4_dataset.py`, `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py`, `e4/eval_qim_awgn_host_accuracy.py`, `e4/e4_bc_data_generator.py`, `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py`, `e4/evaluate_e4_test.py`, `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py`, `e4/qim_embedding.py`.
-
-Gli script diagnostici ad hoc, i riepiloghi di sviluppo duplicati e gli output esplorativi non necessari alla consegna non fanno parte dell'albero `main`; i quattro registri `docs/` rimasti sono necessari alla provenienza dei gate E2.
 
 # Appendice C - Registri E2 e cronologia
 
