@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -146,6 +147,34 @@ def main() -> int:
     if list(map(int, xlsb_rows)) != val_rows:
         raise RuntimeError("X-LSB validation cache row order does not match the frozen validation split.")
 
+    # Compute the actual X-LSB X=23 weight-space distortion on these same
+    # VALIDATION identities (not the TEST split), using the exact payload
+    # generator and upstream embedding routine used for the positive-control cache.
+    from model_xray.data.attack_pipeline import img_pp_xlsb_attack
+    xlsb_l2_values: list[float] = []
+    with tempfile.TemporaryDirectory(prefix="e5_xlsb_l2_validation_") as tmp:
+        tmp_dir = Path(tmp)
+        for row_index in val_rows:
+            benign = np.asarray(weights[int(row_index)], dtype=np.float32).copy()
+            payload = e5.deterministic_payload(
+                master_seed=42, repeat=0, x=23, row_index=int(row_index)
+            )
+            payload_path = tmp_dir / f"xlsb_x23_row_{int(row_index):04d}.bin"
+            payload_path.write_bytes(payload)
+            modified = img_pp_xlsb_attack(
+                benign[None, :].copy(),
+                imsize=100,
+                x=23,
+                payload_filepath=str(payload_path),
+                image_rep=None,
+            )
+            modified = np.asarray(modified, dtype=np.float32)
+            if modified.shape != (1, 2864) or not np.isfinite(modified).all():
+                raise RuntimeError(f"Unexpected X-LSB modified weight shape/values for row {row_index}.")
+            xlsb_l2_values.append(e5.relative_l2(benign, modified[0]))
+    xlsb_l2_mean = float(np.mean(xlsb_l2_values))
+    xlsb_l2_sd = float(np.std(xlsb_l2_values, ddof=1))
+
     # Create a completely separate exploratory cache; official E5 caches are untouched.
     exp_dir.mkdir(parents=True, exist_ok=False)
     cache_dir = exp_dir / "cache"
@@ -181,7 +210,8 @@ def main() -> int:
                 "gamma": None,
                 "eta": 0.0,
                 "n_source_identities": 150,
-                "mean_relative_l2_clean": None,
+                "mean_relative_l2_clean": xlsb_l2_mean,
+                "sd_relative_l2_clean": xlsb_l2_sd,
                 "mean_ber": None,
                 "exact_recovery_rate": None,
             })
@@ -197,6 +227,7 @@ def main() -> int:
             "eta": float(meta["eta"]),
             "n_source_identities": int(meta["n_source_identities"]),
             "mean_relative_l2_clean": meta.get("mean_random_l2_relative"),
+            "sd_relative_l2_clean": None,
             "mean_ber": None,
             "exact_recovery_rate": None,
         }
@@ -206,6 +237,7 @@ def main() -> int:
                 raise RuntimeError(f"QIM payload metrics hash mismatch: {payload_path}")
             payload = pd.read_csv(payload_path)
             row["mean_relative_l2_clean"] = float(payload["relative_l2_clean"].mean())
+            row["sd_relative_l2_clean"] = float(payload["relative_l2_clean"].std(ddof=1))
             row["mean_ber"] = float(payload["ber"].mean())
             row["exact_recovery_rate"] = float(payload["exact_recovery"].mean())
         condition_rows.append(row)
@@ -334,6 +366,7 @@ def main() -> int:
     print("\nCONDITION DISTORTION / PAYLOAD SUMMARY")
     print(conditions_df.to_string(index=False), flush=True)
     print(f"\nEXPLORATORY RUN COMPLETE: {exp_dir}")
+    print(f"X-LSB X=23 mean relative L2 on the same VALIDATION identities: {xlsb_l2_mean:.6f} ± {xlsb_l2_sd:.6f}")
     print("No TEST split rows were indexed and no TEST cache was accessed; the full weights file was hashed for integrity only. No fits or thresholds were changed.")
     return 0
 
