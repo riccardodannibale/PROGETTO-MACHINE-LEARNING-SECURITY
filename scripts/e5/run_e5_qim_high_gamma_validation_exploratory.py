@@ -334,7 +334,7 @@ def main() -> int:
     print("\nCONDITION DISTORTION / PAYLOAD SUMMARY")
     print(conditions_df.to_string(index=False), flush=True)
     print(f"\nEXPLORATORY RUN COMPLETE: {exp_dir}")
-    print("TEST weights/cache were not accessed; no fits or thresholds were changed.")
+    print("No TEST split rows were indexed and no TEST cache was accessed; the full weights file was hashed for integrity only. No fits or thresholds were changed.")
     return 0
 
 
