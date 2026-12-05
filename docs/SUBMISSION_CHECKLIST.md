@@ -40,7 +40,7 @@ Il working tree deve risultare pulito e la riga del submodule non deve iniziare 
 
 - [x] Consegna sul branch `main`
 - [x] Working tree locale pulito e submodule Model X-Ray sul commit fissato.
-- [x] `bash scripts/check_setup.sh` sul tree E1-E4 del 4 dicembre: 48 test superati e `pip check` senza dipendenze rotte. Questa verifica precede l'integrazione E5; va ripetuta sul tree corrente prima della consegna.
+- [x] Verifica storica E1-E4 del 4 dicembre: 48 test superati. Sullo snapshot finale del 5 dicembre (commit `3b4403f`), `bash scripts/check_setup.sh` è stato completato due volte: 52 test superati in entrambe le esecuzioni, 63 `DeprecationWarning` non bloccanti e `pip check` senza dipendenze rotte.
 - [x] Controllo read-only dell'archivio E4: tutti i 10 file richiesti presenti; 10 bundle per A, 10 per B e 10 per C.
 - [x] E5: 30 fit completati e relativi artefatti obbligatori presenti (10 per detector A/B/C).
 - [x] E5 TEST held-out aperto una sola volta il 5 dicembre 2026; soglie di validation riutilizzate senza modifica.
