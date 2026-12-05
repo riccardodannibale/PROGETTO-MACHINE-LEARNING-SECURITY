@@ -1,0 +1,303 @@
+{
+  "awgn": {
+    "channel_model_id": "iid-awgn-train-rms-scaled-v1",
+    "eta_grid": [
+      0.0,
+      0.005,
+      0.01,
+      0.02
+    ],
+    "paired_noise": "identical realization added to benign and modified member of each pair",
+    "reference_rms_source": "all and only E5 TRAIN checkpoint weights",
+    "scale_mode": "pooled-rms",
+    "support_noise_repeat_domain": "repeat index",
+    "test_noise_repeat": 200,
+    "validation_noise_repeat": 100
+  },
+  "detectors": {
+    "A": {
+      "role": "CIFAR-10 in-domain positive control",
+      "support_condition": "upstream Model X-Ray X-LSB X=23"
+    },
+    "B": {
+      "role": "QIM few-shot baseline",
+      "support_condition": "QIM gamma=0.10, eta=0 for all 3 support identities"
+    },
+    "C": {
+      "role": "QIM noise-aware few-shot detector",
+      "support_condition": "QIM gamma=0.10, one each at eta=0,0.005,0.01"
+    }
+  },
+  "frozen_at_utc_date": "2026-12-05",
+  "implementation": {
+    "model_xray_submodule_commit": "a880e332f556fc71faf8d3753931005d5d019339",
+    "project_commit_at_freeze": "88061c7b2489c56987d9ebf62b02a62ff97dd918",
+    "sha256": {
+      "awgn_channel": "1c002fcab9cd41aab202e6072163c43aacf58d78b54376d48c4c747018c7f23f",
+      "detector_runner": "e9eead7fab403506521c8d6c9cf0c799b2e5f1814b0171b436b00d4b154e7ed8",
+      "few_shot_export_helpers": "81e80bb0ca9d9afde5f3872d12e00ce7a8b4e2795c3c6dbf0868b14ced59291a",
+      "freeze_script": "c933d1c3111f2badcead128cd38289cd381b3fe74a021886316c40f65f734a8f",
+      "qim_embedding": "d5871618da33b1c98c30df696cdf653d1bf6590db957ee6898ed9d65045c9d21",
+      "xlsb_detector_helpers": "d5006e3df5efe8662eda0fc218d16ccee3e7b8d03a68ef4d6bda7a58e0b9691f"
+    }
+  },
+  "matched_random_control": {
+    "definition": "independent isotropic Gaussian perturbation rescaled per checkpoint to exactly match the clean QIM perturbation L2 norm for the corresponding gamma; same AWGN realization as its benign pair",
+    "enabled": true,
+    "purpose": "test whether detection is specific to QIM structure or responds to generic weight perturbation"
+  },
+  "pilot": {
+    "gamma_eta_results": [
+      {
+        "eta": 0.0,
+        "exact_recovery_rate": 1.0,
+        "gamma": 0.025,
+        "mean_ber": 0.0,
+        "mean_stego_clean_relative_l2": 0.0015317857750737,
+        "n_models": 100
+      },
+      {
+        "eta": 0.005,
+        "exact_recovery_rate": 0.5,
+        "gamma": 0.025,
+        "mean_ber": 0.04,
+        "mean_stego_clean_relative_l2": 0.0015317857750737,
+        "n_models": 100
+      },
+      {
+        "eta": 0.01,
+        "exact_recovery_rate": 0.0,
+        "gamma": 0.025,
+        "mean_ber": 0.424375,
+        "mean_stego_clean_relative_l2": 0.0015317857750737,
+        "n_models": 100
+      },
+      {
+        "eta": 0.02,
+        "exact_recovery_rate": 0.0,
+        "gamma": 0.025,
+        "mean_ber": 0.495625,
+        "mean_stego_clean_relative_l2": 0.0015317857750737,
+        "n_models": 100
+      },
+      {
+        "eta": 0.0,
+        "exact_recovery_rate": 1.0,
+        "gamma": 0.05,
+        "mean_ber": 0.0,
+        "mean_stego_clean_relative_l2": 0.0030543809952241,
+        "n_models": 100
+      },
+      {
+        "eta": 0.005,
+        "exact_recovery_rate": 1.0,
+        "gamma": 0.05,
+        "mean_ber": 0.0,
+        "mean_stego_clean_relative_l2": 0.0030543809952241,
+        "n_models": 100
+      },
+      {
+        "eta": 0.01,
+        "exact_recovery_rate": 0.65,
+        "gamma": 0.05,
+        "mean_ber": 0.033125,
+        "mean_stego_clean_relative_l2": 0.0030543809952241,
+        "n_models": 100
+      },
+      {
+        "eta": 0.02,
+        "exact_recovery_rate": 0.0,
+        "gamma": 0.05,
+        "mean_ber": 0.4275,
+        "mean_stego_clean_relative_l2": 0.0030543809952241,
+        "n_models": 100
+      },
+      {
+        "eta": 0.0,
+        "exact_recovery_rate": 1.0,
+        "gamma": 0.1,
+        "mean_ber": 0.0,
+        "mean_stego_clean_relative_l2": 0.0061197227512368,
+        "n_models": 100
+      },
+      {
+        "eta": 0.005,
+        "exact_recovery_rate": 1.0,
+        "gamma": 0.1,
+        "mean_ber": 0.0,
+        "mean_stego_clean_relative_l2": 0.0061197227512368,
+        "n_models": 100
+      },
+      {
+        "eta": 0.01,
+        "exact_recovery_rate": 1.0,
+        "gamma": 0.1,
+        "mean_ber": 0.0,
+        "mean_stego_clean_relative_l2": 0.0061197227512368,
+        "n_models": 100
+      },
+      {
+        "eta": 0.02,
+        "exact_recovery_rate": 0.56,
+        "gamma": 0.1,
+        "mean_ber": 0.034375,
+        "mean_stego_clean_relative_l2": 0.0061197227512368,
+        "n_models": 100
+      },
+      {
+        "eta": 0.0,
+        "exact_recovery_rate": 1.0,
+        "gamma": 0.2,
+        "mean_ber": 0.0,
+        "mean_stego_clean_relative_l2": 0.0122348460002581,
+        "n_models": 100
+      },
+      {
+        "eta": 0.005,
+        "exact_recovery_rate": 1.0,
+        "gamma": 0.2,
+        "mean_ber": 0.0,
+        "mean_stego_clean_relative_l2": 0.0122348460002581,
+        "n_models": 100
+      },
+      {
+        "eta": 0.01,
+        "exact_recovery_rate": 1.0,
+        "gamma": 0.2,
+        "mean_ber": 0.0,
+        "mean_stego_clean_relative_l2": 0.0122348460002581,
+        "n_models": 100
+      },
+      {
+        "eta": 0.02,
+        "exact_recovery_rate": 1.0,
+        "gamma": 0.2,
+        "mean_ber": 0.0,
+        "mean_stego_clean_relative_l2": 0.0122348460002581,
+        "n_models": 100
+      }
+    ],
+    "interpretation_rule": "descriptive TRAIN-only design evidence; not detector validation and not TEST evidence",
+    "n_train_models": 100,
+    "pilot_config_sha256": "870e8c2f615b3217e25b4ed04d8c718bfe7e0084e8d1765105ff68ed8edbcf54",
+    "pilot_manifest_sha256": "70c981e458f6c51e6c61959af20307fbc4e4e22cb78e1b8221e27dc9243f09a5",
+    "pilot_summary_sha256": "287de7e8efd9eb45315c22e5e8b2b568df9eb79437418e982484d08b9316494e",
+    "seed": 20261205
+  },
+  "primary_metrics": [
+    "AUROC",
+    "AUPRC",
+    "TPR_at_validation_calibrated_FPR_0.01",
+    "FPR",
+    "BER",
+    "exact_payload_recovery",
+    "relative_L2_distortion"
+  ],
+  "protocol_id": "e5_cifar10_qim_detectability_v1",
+  "qim": {
+    "algorithm_id": "scalar-dithered-qim-v1",
+    "bits": 16,
+    "evaluation_gamma_grid": [
+      0.025,
+      0.05,
+      0.1,
+      0.2
+    ],
+    "master_seed": 20261205,
+    "payload": "deterministic inert per-checkpoint synthetic payload",
+    "repetitions": 8,
+    "training_gamma": 0.1
+  },
+  "research_questions": [
+    "How does few-shot detectability vary across QIM embedding strength?",
+    "How does AWGN affect QIM detection and blind payload recovery?",
+    "Does noise-aware support training improve detection under a fixed false-positive constraint?",
+    "Can detectors distinguish QIM from a generic perturbation with matched L2 distortion?",
+    "How does CIFAR-10 in-domain X-LSB performance compare with QIM and cross-family baselines?"
+  ],
+  "scope_limitations": [
+    "Synthetic inert payloads; not a claim of malicious payload functionality.",
+    "CIFAR-10 source population is one CNN architecture/family with 2,864 flattened parameters.",
+    "Detector A is an in-domain CIFAR-10 X-LSB positive control, not the STL10-to-CIFAR10 transfer result.",
+    "Host task-accuracy analysis is a separate secondary evaluation and is not included in this detector protocol."
+  ],
+  "source": {
+    "dataset_id": null,
+    "doi": "10.5281/zenodo.6620869",
+    "dtype": "float32",
+    "n_models": 1000,
+    "n_parameters": 2864,
+    "source_inventory_sha256": "003ee2e1cb1d8b60efe63bf35b394099dd41152d48910cb32a8a01a8d919defd",
+    "source_splits_sha256": "1db645fe5aa16462e689f1dcbf4b32d7a30ab13063a19daacf90cf8e3d4fff09",
+    "split_counts": {
+      "test": 150,
+      "train": 700,
+      "validation": 150
+    },
+    "split_unit": "source checkpoint identity / checkpoint SHA-256",
+    "weights_sha256": "26f3646b59f85e798884e120c97bfed95dba195278598fdeb210f960221f2a6f"
+  },
+  "status": "frozen_before_detector_training_and_validation_analysis",
+  "support_selection": {
+    "A_B_C_share_support_identities_and_fit_seed": true,
+    "C_eta_assignment_seed_rule": "20261205 + 10000 + repeat",
+    "csv": "e5_support_selection_v1.csv",
+    "csv_sha256": "8f6fa43d5bd676f8c0355f8009ed206a6cea1a57935e04b52b8c84a008cda277",
+    "fit_seed_rule": "20261205 + 1000 * repeat",
+    "fits_per_detector": 10,
+    "seed_rule": "20261205 + repeat",
+    "selection_rng": "NumPy PCG64",
+    "support_identities_per_fit": 3
+  },
+  "test": {
+    "access_before_all_training_and_validation_artifacts_frozen": false,
+    "evaluation_allowed_only_with_explicit_unblind_flag": true,
+    "n_source_identities": 150,
+    "single_final_evaluation": true,
+    "source_split": "test"
+  },
+  "training": {
+    "architecture": "osl_siamese_cnn",
+    "batch_size": 16,
+    "distance": "l2",
+    "dropout_rate": 0.5,
+    "early_stop_training_loss_range": [
+      0.1,
+      0.4
+    ],
+    "imsize": 100,
+    "learning_rate": 6e-05,
+    "max_epochs": 100,
+    "mode": "ub",
+    "support_examples": 6,
+    "support_label_order": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "triplets_per_class": 10
+  },
+  "validation": {
+    "conditions": [
+      "xlsb_x23_eta0",
+      "qim_gamma_grid_x_awgn_eta_grid",
+      "random_l2_matched_gamma_grid_x_awgn_eta_grid"
+    ],
+    "n_source_identities": 150,
+    "source_split": "validation",
+    "threshold_calibration": {
+      "A": "X-LSB X=23, eta=0 validation condition",
+      "B": "QIM gamma=0.10, eta=0 validation condition",
+      "C": "QIM gamma=0.10, eta=0 validation condition",
+      "target_fpr": [
+        0.01,
+        0.05
+      ],
+      "threshold_rule": "max TPR subject to empirical FPR <= target, strict score > threshold, conservative largest-threshold tie-break",
+      "thresholds_reused_unchanged_across_all_gamma_eta_and_random-control_conditions": true
+    }
+  }
+}

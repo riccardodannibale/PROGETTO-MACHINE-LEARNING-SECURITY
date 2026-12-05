@@ -1,0 +1,129 @@
+{
+  "full_experiment_protocol_status": "draft_pending_pilot_grid_and_detector_controls",
+  "important_boundary": "This split manifest is frozen before pilot analysis. E5 TEST weights must remain unopened until detector fits, calibration thresholds, gamma grid, metrics and evaluator are frozen.",
+  "planned_controls": [
+    "benign negative control",
+    "X-LSB X=23 positive control",
+    "higher-strength QIM positive-control condition",
+    "L2-matched random perturbation control (subject to finalized implementation)"
+  ],
+  "protocol_id": "e5_cifar10_qim_detectability_v1",
+  "research_questions": [
+    "How does few-shot detectability vary with QIM embedding distortion?",
+    "How does AWGN affect detector performance and blind payload recovery?",
+    "Does noise-aware support training improve detection under a fixed false-positive constraint?",
+    "How much does embedding perturb the CIFAR10 host model's task accuracy?",
+    "How well do STL10-trained detectors transfer to the CIFAR10 model population?"
+  ],
+  "source_dataset": {
+    "archive": "cifar_small_seed.zip",
+    "archive_md5": "6ee3e8b200f33b11a7b4e8147d5f1b7f",
+    "archive_sha256": "061210089058d49041c7f06883fcf843a5d8d078c83f4441b7cb80bd34e00f31",
+    "checkpoint_identity": "SHA-256 of each selected final checkpoint",
+    "dataset_id": "modelzoo_cifar10_cnn_small_seed_zenodo_6620869",
+    "doi": "10.5281/zenodo.6620869",
+    "dtype": "float32",
+    "extraction_summary_sha256": "c8eb0574ae459b3b1ecfdd1553cec249ea8cb9d7d14ddaa5d10fd62eca1be69f",
+    "license": "CC-BY-4.0",
+    "n_models": 1000,
+    "n_parameters_per_model": 2864,
+    "overlap_with_e1_by_checkpoint_sha256": 0,
+    "overlap_with_e4_by_checkpoint_sha256": 0,
+    "parameter_signature": [
+      {
+        "name": "module_list.0.weight",
+        "shape": [
+          8,
+          3,
+          5,
+          5
+        ]
+      },
+      {
+        "name": "module_list.0.bias",
+        "shape": [
+          8
+        ]
+      },
+      {
+        "name": "module_list.3.weight",
+        "shape": [
+          6,
+          8,
+          5,
+          5
+        ]
+      },
+      {
+        "name": "module_list.3.bias",
+        "shape": [
+          6
+        ]
+      },
+      {
+        "name": "module_list.6.weight",
+        "shape": [
+          4,
+          6,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "module_list.6.bias",
+        "shape": [
+          4
+        ]
+      },
+      {
+        "name": "module_list.9.weight",
+        "shape": [
+          20,
+          36
+        ]
+      },
+      {
+        "name": "module_list.9.bias",
+        "shape": [
+          20
+        ]
+      },
+      {
+        "name": "module_list.11.weight",
+        "shape": [
+          10,
+          20
+        ]
+      },
+      {
+        "name": "module_list.11.bias",
+        "shape": [
+          10
+        ]
+      }
+    ],
+    "parameter_signature_matches_e1": true,
+    "record_url": "https://zenodo.org/records/6620869",
+    "source_manifest_sha256": "fd9d21295eed278c34272954f8e5eec3a8831bb2bf173b0366671dc885163664",
+    "weights_sha256": "26f3646b59f85e798884e120c97bfed95dba195278598fdeb210f960221f2a6f"
+  },
+  "split": {
+    "counts": {
+      "test": 150,
+      "train": 700,
+      "validation": 150
+    },
+    "fractions": {
+      "test": 0.15,
+      "train": 0.7,
+      "validation": 0.15
+    },
+    "no_checkpoint_weight_rows_read_by_splitter": true,
+    "rng": "NumPy PCG64",
+    "seed": 20261204,
+    "source_disjoint": true,
+    "split_csv_sha256": "1db645fe5aa16462e689f1dcbf4b32d7a30ab13063a19daacf90cf8e3d4fff09",
+    "unit": "source checkpoint identity"
+  },
+  "split_freeze_status": "source_split_frozen_before_pilot"
+}
