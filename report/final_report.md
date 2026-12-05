@@ -898,15 +898,15 @@ Gli script sono raggruppati per esperimento nelle sottocartelle E1/E3/E4/E5. Alc
 | E2 wrapper | `scripts/e2_g6_run_validation.sh`, `scripts/e2_g7_prepare_test_release.py`, `scripts/e2_g7_run_test.sh`, `scripts/e2_g7_compare_platforms.py` | Orchestrazione dei gate E2; non aggirare i controlli di integrità. |
 | E3 | `scripts/e3/e3_matched_controls.py` | Calcolare i controlli appaiati post-hoc. |
 | E3 confronto | `scripts/e3/e3_compare_controls.py` | Confrontare i controlli tra piattaforme. |
-| E4 dataset | `e4/prepare_e4_dataset.py` | Preparare il pool E4 e lo split source-disjoint. |
-| E4 QIM/AWGN pilot | `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py` | Misurare embedding, recupero payload e risposta al rumore. |
-| E4 host accuracy | `e4/eval_qim_awgn_host_accuracy.py` | Misurare la funzione del modello host sotto embedding e AWGN. |
-| E4 detector training | `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py` | Addestrare i detector A/B/C secondo il protocollo congelato. |
-| E4 preflight | `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py` | Verificare ambiente, hash, selezioni, artefatti e isolamento del test set. |
-| E4 test evaluator | `e4/evaluate_e4_test.py` | Valutare A/B/C, decoder QIM e funzione host sul test held-out con soglie congelate. |
-| E5 detector | `e5/run_e5_detector_experiment.py` | Addestrare i detector E5, calibrare su VALIDATION e valutare una sola volta sul TEST secondo il protocollo congelato. |
-| E5 sweep esplorativo | `e5/run_e5_qim_high_gamma_validation_exploratory.py` | Analisi opzionale gamma 1/2/5 solo su VALIDATION, senza retraining, ricalibrazione o accesso alle righe TEST. Non è parte del protocollo ufficiale E5. |
-| Risultati | `verify_published_results.py` | Verificare le tabelle aggregate pubblicate. |
+| E4 dataset | `scripts/e4/prepare_e4_dataset.py` | Preparare il pool E4 e lo split source-disjoint. |
+| E4 QIM/AWGN pilot | `scripts/e4/run_qim_pilot.py`, `scripts/e4/run_qim_awgn_pilot.py` | Misurare embedding, recupero payload e risposta al rumore. |
+| E4 host accuracy | `scripts/e4/eval_qim_awgn_host_accuracy.py` | Misurare la funzione del modello host sotto embedding e AWGN. |
+| E4 detector training | `scripts/e4/run_detector_a_xlsb.py`, `scripts/e4/run_detectors_bc_qim.py` | Addestrare i detector A/B/C secondo il protocollo congelato. |
+| E4 preflight | `scripts/e4/preflight_detector_training.py`, `scripts/e4/preflight_e4_test_evaluation.py` | Verificare ambiente, hash, selezioni, artefatti e isolamento del test set. |
+| E4 test evaluator | `scripts/e4/evaluate_e4_test.py` | Valutare A/B/C, decoder QIM e funzione host sul test held-out con soglie congelate. |
+| E5 detector | `scripts/e5/run_e5_detector_experiment.py` | Addestrare i detector E5, calibrare su VALIDATION e valutare una sola volta sul TEST secondo il protocollo congelato. |
+| E5 sweep esplorativo | `scripts/e5/run_e5_qim_high_gamma_validation_exploratory.py` | Analisi opzionale gamma 1/2/5 solo su VALIDATION, senza retraining, ricalibrazione o accesso alle righe TEST. Non è parte del protocollo ufficiale E5. |
+| Risultati | `scripts/verify_published_results.py` | Verificare le tabelle aggregate pubblicate. |
 
 Lo sweep esplorativo ad alto gamma è separato dal protocollo E5 congelato. Riutilizza i 30 fit A/B/C già esportati, valuta QIM e controlli random L2-matched a `eta=0`, include il controllo X-LSB già presente nella cache VALIDATION e non seleziona nuove soglie. Per avviarlo:
 
@@ -944,6 +944,7 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `scripts/` | Entry point comuni e script storici E1/E2 il cui percorso è vincolato dai controlli di integrità. |
 | `scripts/e1/`, `scripts/e3/`, `scripts/e4/`, `scripts/e5/` | Helper e runner raggruppati per esperimento. |
 | `scripts/e2/README.md` | Indice E2: i runner restano nella radice per preservare i path/hash congelati. |
+| `scripts/README.md` | Indice degli script e motivazione dei percorsi storici. |
 | `tests/e2/`, `tests/e4/`, `tests/e5/`, `tests/repository/` | Suite organizzate per esperimento e per controlli generali (15 moduli). |
 | `tests/README.md` | Mappa delle suite e comando di esecuzione. |
 | `results/test/`, `results/replicas/` | Risultati E1 su Ubuntu e Mac M4 con metriche e provenienza. |
@@ -957,6 +958,8 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `report/final_report.md` | Sorgente Markdown canonico della relazione scientifica completa. |
 | `report/figures/` | Diagrammi di workflow e architettura del sistema. |
 | `docs/` | Registri E2 necessari ai controlli di integrità, specifiche tecniche E4 e checklist di consegna. |
+| `docs/README.md` | Indice dei documenti di consegna e dei registri immutabili. |
+| `manifests/README.md`, `results/README.md` | Indici di split/protocolli e degli output pubblicati. |
 
 ## B.1 File di risultati da consultare
 
