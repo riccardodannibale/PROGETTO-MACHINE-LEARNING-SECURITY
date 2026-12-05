@@ -25,9 +25,9 @@ Il progetto affronta cinque obiettivi collegati, mantenendo distinti il comporta
 | Generalizzazione a un secondo embedding spread-spectrum | E2, con controlli E3 | AUROC OOD circa 0,47–0,49 e forte calo della TPR sui modificati | Completato per l'encoder sintetico specifico del progetto |
 | Valutazione di micro-perturbazioni sui pesi | Pilot E4 QIM | A gamma=0,05, norma L2 relativa media 0,468% su 100 modelli | Pilot completato |
 | Valutare il noisy channel e la remediation | Protocollo, training, validation e TEST E4 | 30 fit su 769 identità TEST; AUROC detector circa 0,50, decoder BER fino a 44,12%, delta di accuracy host molto piccolo | Esecuzione E4 completata secondo il run locale; decoder/host misurati; quesito detector/remediation inconclusivo perché B/C sono già al caso in validation pulita e manca un controllo positivo |
-| Caratterizzare la rilevabilità QIM su una seconda collezione di modelli | E5, CIFAR-10 CNN-small | 1.000 checkpoint, 30 fit detector e 150 identità TEST; AUROC QIM prossime a 0,50 e recupero payload dipendente da gamma e AWGN | Completato sul protocollo congelato; nessuna rilevabilità utile osservata dai detector testati |
+| Caratterizzare la rilevabilità QIM su una seconda collezione di modelli | E5, CIFAR-10 CNN-small | TEST QIM vicino a 0,50; sweep esplorativo VALIDATION fino a gamma=5 ancora vicino al caso, anche con L2 relativo circa 30,7% | Protocollo congelato completato; sweep aggiuntivo esplorativo, senza accesso al TEST |
 
-**Conclusione complessiva:** E1-E3 costituiscono la valutazione principale del trasferimento X-LSB/spread-spectrum. E4 ha studiato QIM/AWGN sulla collezione GHRP/STL10, includendo detector, decoder e funzione host. E5 estende la caratterizzazione QIM a una distinta collezione di 1.000 checkpoint CNN-small CIFAR-10. Sul TEST E5, l'AUROC medio QIM resta vicino a 0,50 per tutti i detector e metodi; il controllo X-LSB X=23 è riconosciuto soprattutto dal detector A. Il decoder E5 recupera il payload anche a rumore elevato quando gamma è sufficientemente grande, con una distorsione L2 crescente. E5 non misura direttamente l'accuracy dei modelli host e non dimostra una generalizzazione universale del risultato.
+**Conclusione complessiva:** E1-E3 costituiscono la valutazione principale del trasferimento X-LSB/spread-spectrum. E4 ha studiato QIM/AWGN sulla collezione GHRP/STL10, includendo detector, decoder e funzione host. E5 estende la caratterizzazione QIM a una distinta collezione di 1.000 checkpoint CNN-small CIFAR-10. Sul TEST E5, l'AUROC medio QIM resta vicino a 0,50 per tutti i detector e metodi; il controllo X-LSB X=23 è riconosciuto soprattutto dal detector A. Un'analisi esplorativa separata, condotta solo su VALIDATION e senza riaprire il TEST, estende gamma fino a 5: anche a una distorsione L2 relativa media di circa 30,7%, il ranking QIM resta vicino al caso, mentre X-LSB di norma comparabile è riconosciuto dal detector A. Il decoder E5 recupera il payload QIM esattamente nella griglia esplorativa senza AWGN. E5 non misura direttamente l'accuracy dei modelli host e non dimostra una generalizzazione universale del risultato.
 
 La repository contiene anche alcuni **documenti di protocollo storici e immutabili** relativi all'esperimento E2. Non sono manuali aggiuntivi: sono registri di integrità e autorizzazione che il codice sperimentale controlla tramite hash e percorso. Per questo motivo vengono conservati separatamente e non riscritti dentro questa relazione.
 
@@ -688,9 +688,70 @@ file archiviati successivamente nel repository.
 E5 è completo come esecuzione del protocollo congelato. Le conclusioni
 restano limitate ai detector, alla collezione CIFAR-10, agli embedding e
 ai livelli di rumore studiati; non dimostrano che QIM sia universalmente
-invisibile né che l'utilità dei modelli host sia preservata.
+invisibile né che l'utilità dei modelli host sia preservata. La successiva
+analisi ad alto gamma su VALIDATION è esplorativa e va interpretata
+separatamente dal TEST ufficiale (sezione 12.7).
 
+## 12.7 Sweep esplorativo ad alto gamma su VALIDATION
 
+Dopo il completamento del TEST ufficiale è stato eseguito uno sweep
+aggiuntivo con gamma pari a 1, 2 e 5 e AWGN eta=0. Lo scopo era verificare,
+in modo esplorativo, se una perturbazione QIM molto più intensa diventasse
+più facilmente riconoscibile. L'analisi riutilizza i 30 fit A/B/C già
+addestrati e le 150 identità VALIDATION; non esegue nuovo training, non
+modifica le soglie congelate e non accede alle righe o alla cache TEST.
+Il file completo dei pesi è stato letto soltanto per il controllo SHA-256
+di integrità. Le dieci ripetizioni riutilizzano le stesse identità e non
+rappresentano dieci campioni indipendenti.
+
+La tabella riporta AUROC centroid e nearest-neighbour come media ± SD
+sulle dieci fit per ciascun detector e gamma.
+
+| Detector | Gamma 1 centroid | Gamma 1 NN | Gamma 2 centroid | Gamma 2 NN | Gamma 5 centroid | Gamma 5 NN |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 0,5042 ± 0,0062 | 0,5018 ± 0,0087 | 0,5005 ± 0,0104 | 0,5007 ± 0,0097 | 0,5073 ± 0,0131 | 0,5073 ± 0,0128 |
+| B | 0,5009 ± 0,0109 | 0,5031 ± 0,0151 | 0,5016 ± 0,0093 | 0,5036 ± 0,0147 | 0,5056 ± 0,0162 | 0,5010 ± 0,0158 |
+| C | 0,5044 ± 0,0117 | 0,5028 ± 0,0127 | 0,5001 ± 0,0111 | 0,5016 ± 0,0163 | 0,4998 ± 0,0106 | 0,5096 ± 0,0150 |
+
+Nessuna delle condizioni QIM mostra una separazione utile dal caso:
+tutti i valori medi restano vicini a 0,50. I controlli random con norma
+L2 appaiata restano anch'essi nell'intorno del caso; questo confronto
+descrive soltanto le perturbazioni e le distorsioni effettivamente
+testate, non dimostra che la magnitudine sia l'unico determinante della
+rilevabilità.
+
+| Gamma QIM | L2 relativo clean (media ± SD) | BER medio | Recupero payload esatto |
+|---:|---:|---:|---:|
+| 1 | 0,060913 ± 0,002827 | 0 | 100% |
+| 2 | 0,122903 ± 0,005532 | 0 | 100% |
+| 5 | 0,307399 ± 0,013307 | 0 | 100% |
+
+Il payload da 16 bit viene quindi recuperato esattamente su tutte le 150
+identità VALIDATION nelle tre condizioni senza rumore, mentre la
+distorsione cresce fino a circa 30,7% a gamma=5.
+
+Il confronto più informativo riguarda X-LSB X=23. Sulle stesse 150
+identità VALIDATION, il suo L2 relativo medio è 0,311725 ± 0,009406,
+molto vicino al valore QIM a gamma=5 (0,307399 ± 0,013307). Il detector
+A ottiene per X-LSB un'AUROC centroid di 0,7904 ± 0,0504, contro
+0,5073 ± 0,0131 per QIM gamma=5. B e C non mostrano invece una risposta
+discriminativa convincente al controllo X-LSB. Il confronto indica che,
+per il detector A addestrato sul controllo X-LSB, una distorsione L2 di
+entità simile non è sufficiente a spiegare la rilevabilità: conta anche
+la struttura della perturbazione e la specificità del detector. Non
+dimostra che ogni possibile perturbazione QIM sia invisibile, né che
+ogni perturbazione della stessa norma sia equivalente.
+
+Questa analisi non costituisce un nuovo TEST held-out, non individua una
+soglia universale di rilevabilità e non misura la funzionalità delle CNN
+host. I risultati restano limitati alle tre intensità, a eta=0, ai 150
+modelli VALIDATION e ai detector già addestrati. Gli output completi dello
+sweep sono generati localmente nella directory
+`$HOME/mlsec-local/runs/e5/cifar10_detectors_v1/validation_exploratory_gamma_1_2_5_v1/`;
+i riepiloghi per-fit, i riepiloghi aggregati, le condizioni di distorsione
+e il run metadata sono artefatti separati dai risultati ufficiali E5.
+
+ 
 # Riferimenti
 
 1. D. Gilkarov e R. Dubin, *Model X-Ray: Detection of Hidden Malware in AI Model Weights Using Few Shot Learning*, arXiv:2409.19310 (2024); versione journal in *Journal of Information Security and Applications*, vol. 101, settembre 2026, art. 104517, DOI: `10.1016/j.jisa.2026.104517`. Codice: <https://github.com/danigil/ModelXRay>.
