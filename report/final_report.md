@@ -155,6 +155,10 @@ Il paper Model X-Ray pubblicato nel 2026 descrive la rappresentazione Grayscale-
 
 Anche il confronto OOD è diverso. Il paper valuta il trasferimento verso MaleficNet; E2 valuta `e2-keyed-orthogonal-spread-v0-educational`, un encoder sviluppato per questo progetto e ispirato allo spread-spectrum, ma privo della pipeline originale MaleficNet. Il risultato E2 non contraddice quindi il trasferimento OOD riportato dal paper: riguarda un encoder, una capacità di payload, un'intensità e un protocollo differenti. La formulazione corretta è che il detector non trasferisce il ranking alla specifica variante didattica qui testata.
 
+**Collocazione rispetto alla letteratura sulla steganalisi dei modelli.** La steganalisi dei parametri di reti neurali precede questo progetto: Yin et al. studiano bias statistici nei parametri e classificatori basati su tali caratteristiche [9]. Model X-Ray propone invece una rappresentazione GF e un detector few-shot Siamese per l'analisi white-box dei pesi [1]. Un filone distinto studia la steganalisi black-box tramite caratteristiche implicite ottenute dalle uscite dei modelli, senza accedere ai parametri [10]. Il nostro progetto resta nel perimetro white-box e riutilizza la pipeline Model X-Ray: non propone una nuova rappresentazione universale né un nuovo detector generale.
+
+**Collocazione rispetto a QIM.** Quantization Index Modulation è una tecnica consolidata di information embedding e digital watermarking [7]. È stata inoltre applicata direttamente ai pesi di reti neurali per watermarking statico e reversibile [8]. Pertanto non rivendichiamo come novità né QIM in sé né la sua applicazione ai pesi DNN. La domanda affrontata qui è più circoscritta: come si comporta uno specifico embedding scalar-dithered QIM, con payload inerte, quando viene analizzato da detector few-shot basati su Model X-Ray e sottoposto a un canale AWGN; il focus è sulla rilevabilità, sul recupero blind del payload e sul trade-off distorsione/robustezza, non sull'autenticazione reversibile del watermark.
+
 ## 2.8 Metriche: come leggere i numeri
 
 | Metrica | Significato pratico |
@@ -585,10 +589,7 @@ detector few-shot basati su Model X-Ray. L'esperimento valuta separatamente
 la rilevabilità del watermark, il recupero del payload dopo AWGN e la
 distorsione relativa dei pesi.
 
-QIM è una tecnica nota: E5 non rivendica un nuovo algoritmo di embedding.
-Il contributo sperimentale è la caratterizzazione della detectability e
-della robustezza del payload su una collezione CIFAR-10 distinta da quella
-GHRP/STL10 utilizzata in E4. E5 non costituisce, da solo, un confronto
+QIM è una tecnica nota e già applicata al watermarking statico dei pesi DNN [7, 8]: E5 non rivendica un nuovo algoritmo di embedding né la prima applicazione di QIM ai pesi di reti neurali. Il contributo sperimentale è la caratterizzazione della detectability e della robustezza del payload di questa specifica variante scalar-dithered sotto AWGN, con detector few-shot Model X-Ray e controlli appaiati, su una collezione CIFAR-10 distinta da quella GHRP/STL10 usata in E4. E5 non costituisce, da solo, un confronto
 controllato di trasferimento del detector da STL10 a CIFAR-10, perché
 addestramento, support set e valutazione dei detector E5 seguono il
 protocollo separato definito per questa collezione.
@@ -696,6 +697,10 @@ invisibile né che l'utilità dei modelli host sia preservata.
 4. GHRP/STL10 checkpoint collection, Zenodo record 6631784, licenza CC BY 4.0: <https://zenodo.org/records/6631784>.
 5. CIFAR-10 CNN-small checkpoint collection, Zenodo record 6620869, DOI: `10.5281/zenodo.6620869`, licenza CC BY 4.0: <https://zenodo.org/records/6620869>.
 6. Model X-Ray upstream repository, licenza CC BY-NC-ND 4.0: <https://github.com/danigil/ModelXRay>.
+7. B. Chen e G. W. Wornell, *Quantization Index Modulation: A Class of Provably Good Methods for Digital Watermarking and Information Embedding*, IEEE Transactions on Information Theory, 47(4), 1423–1443 (2001), DOI: `10.1109/18.923725`.
+8. J. Qin, S. Lyu, F. Yang, J. Deng, Z. Xia e X. Cao, *Reversible Quantization Index Modulation for Static Deep Neural Network Watermarking*, arXiv:2305.17879 (2023): <https://arxiv.org/abs/2305.17879>.
+9. Y. Yin, W. Zhang, N. Yu e K. Chen, *Steganalysis of neural networks based on parameter statistical bias*, JUSTC, 52(1) (2022), DOI: `10.52396/JUSTC-2021-0197`.
+10. J. Cao, Z. Wang, Y. Hao et al., *Steganalysis of neural networks using implicit features*, Cybersecurity, 9, 83 (2026), DOI: `10.1186/s42400-025-00519-6`.
 
 **Ambito del lavoro:** progetto universitario di ricerca. I risultati devono essere interpretati entro le condizioni sperimentali e i limiti esplicitati in questa relazione.
 
