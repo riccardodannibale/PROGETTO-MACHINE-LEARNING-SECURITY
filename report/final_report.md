@@ -876,33 +876,37 @@ Dopo aver predisposto ambiente e `weights.npy`, la matrice di validation E1 può
 export MODELXRAY_PYTHON="$HOME/mlsec-local/venvs/modelxray/bin/python"
 export MODELXRAY_GHRP_DIR="$HOME/mlsec-local/datasets/ghrp_zoos"
 export E1_V2_OUT_DIR="$HOME/mlsec-local/runs/e1_v2_validation"
-bash scripts/run_e1_v2_matrix.sh
+bash scripts/e1/run_e1_v2_matrix.sh
 ```
 
 Il wrapper E1 test usa percorsi locali predefiniti per validation/test; richiede branch `ricky`, working tree pulito, preflight valido e conferma esplicita. Non eseguire `--run` come semplice smoke test. Per E2 la sequenza è più restrittiva: runner sul branch `ricky`, dieci fit di validation, audit G6, file locale di autorizzazione G7 e soltanto dopo test ID/OOD. L'ordine è implementato nei wrapper `e2_g6_run_validation.sh`, `e2_g6_audit_validation_v2.py`, `e2_g7_prepare_test_release.py`, `e2_g7_run_test.sh` ed `e2_g7_audit_test.py`. Non aggirare i blocchi e non riutilizzare output ufficiali.
 
 ## A.6 Entry point degli esperimenti
 
+Gli script sono raggruppati per esperimento nelle sottocartelle E1/E3/E4/E5. Alcuni entry point storici E1/E2 restano direttamente in `scripts/`: il protocollo E2 e i relativi audit verificano percorsi e hash originali di questi file. Non spostarli né rinominarli senza versionare un nuovo protocollo e ripetere gli audit autorizzati.
+
 | Esperimento | Script principale | Scopo |
 |---|---|---|
-| Preparazione | `extract_d1_real_weights.py` | Estrarre i pesi dai checkpoint originali. |
-| E1 | `run_e1_final_v2.py` | Eseguire il baseline X-LSB. |
-| E1 matrice | `run_e1_v2_matrix.sh` | Eseguire le configurazioni di validation. |
-| E1 test | `run_e1_v2_test_matrix.sh` | Eseguire il test E1 dopo i preflight. |
-| E2 embedding | `e2_synthetic_spread.py` | Implementare il payload spread-spectrum didattico. |
-| E2 | `run_e2_paired_v0.py` | Eseguire il confronto paired ID/OOD. |
-| E2 QA | `e2_g6_audit_validation_v2.py`, `e2_g7_audit_test.py` | Verificare gli output della validation e del test. |
-| E3 | `e3_matched_controls.py` | Calcolare i controlli appaiati. |
-| E3 confronto | `e3_compare_controls.py` | Confrontare i controlli tra piattaforme. |
-| E4 dataset | `e4/prepare_e4_dataset.py` | Preparare il pool E4 e lo split source-disjoint. |
-| E4 QIM/AWGN pilot | `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py` | Misurare embedding, recupero payload e risposta al rumore. |
-| E4 host accuracy | `e4/eval_qim_awgn_host_accuracy.py` | Misurare la funzione del modello host sotto embedding e AWGN. |
-| E4 detector training | `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py` | Addestrare i detector A/B/C secondo il protocollo congelato. |
-| E4 preflight | `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py` | Verificare ambiente, hash, selezioni, artefatti e isolamento del test set. |
-| E4 test evaluator | `e4/evaluate_e4_test.py` | Valutare A/B/C, decoder QIM e funzione host sul test held-out con soglie congelate. |
-| E5 detector | `e5/run_e5_detector_experiment.py` | Addestrare i detector E5, calibrare su VALIDATION e valutare una sola volta sul TEST secondo il protocollo congelato. |
-| E5 sweep esplorativo | `e5/run_e5_qim_high_gamma_validation_exploratory.py` | Analisi opzionale gamma 1/2/5 solo su VALIDATION, senza retraining, ricalibrazione o accesso alle righe TEST. Non è parte del protocollo ufficiale E5. |
-| Risultati | `verify_published_results.py` | Verificare le tabelle aggregate pubblicate. |
+| Preparazione dati | `scripts/download_d1_stl10.sh`, `scripts/extract_d1_real_weights.py` | Acquisire ed estrarre i checkpoint condivisi da E1/E2. |
+| E1 split | `scripts/e1/make_e1_frozen_splits.py` | Preparare split source-disjoint prima del freeze. |
+| E1 runner congelato | `scripts/run_e1_final_v2.py` | Runner X-LSB mantenuto nella posizione storica perché il suo hash è verificato dai gate E2. |
+| E1 matrice | `scripts/e1/run_e1_v2_matrix.sh` | Eseguire le configurazioni di validation. |
+| E1 test | `scripts/e1/run_e1_v2_test_matrix.sh` | Preflight e runner del test E1; non rilanciare il test già aperto. |
+| E1 figure | `scripts/e1/plot_e1_comparison.py` | Rigenerare le figure dai riepiloghi pubblicati. |
+| E2 | `scripts/run_e2_paired_v0.py`, `scripts/e2_synthetic_spread.py` | Runner e embedding spread-spectrum didattico, mantenuti nei percorsi congelati. |
+| E2 audit | `scripts/e2_intensity_train_audit.py`, `scripts/e2_g3_cnn_forward_train.py`, `scripts/e2_g3_train_utility.py`, `scripts/e2_g6_audit_validation_v2.py`, `scripts/e2_g7_audit_test.py` | Pilot, controlli, audit e autorizzazione del protocollo E2; i gate dipendono dai percorsi storici. |
+| E2 wrapper | `scripts/e2_g6_run_validation.sh`, `scripts/e2_g7_prepare_test_release.py`, `scripts/e2_g7_run_test.sh`, `scripts/e2_g7_compare_platforms.py` | Orchestrazione dei gate E2; non aggirare i controlli di integrità. |
+| E3 | `scripts/e3/e3_matched_controls.py` | Calcolare i controlli appaiati post-hoc. |
+| E3 confronto | `scripts/e3/e3_compare_controls.py` | Confrontare i controlli tra piattaforme. |
+| E4 dataset | `scripts/e4/prepare_e4_dataset.py` | Preparare il pool E4 e lo split source-disjoint. |
+| E4 QIM/AWGN pilot | `scripts/e4/run_qim_pilot.py`, `scripts/e4/run_qim_awgn_pilot.py` | Misurare embedding, recupero payload e risposta al rumore. |
+| E4 host accuracy | `scripts/e4/eval_qim_awgn_host_accuracy.py` | Misurare la funzione del modello host sotto embedding e AWGN. |
+| E4 detector training | `scripts/e4/run_detector_a_xlsb.py`, `scripts/e4/run_detectors_bc_qim.py` | Addestrare i detector A/B/C secondo il protocollo congelato. |
+| E4 preflight | `scripts/e4/preflight_detector_training.py`, `scripts/e4/preflight_e4_test_evaluation.py` | Verificare ambiente, hash, selezioni, artefatti e isolamento del test set. |
+| E4 test evaluator | `scripts/e4/evaluate_e4_test.py` | Valutare A/B/C, decoder QIM e funzione host sul test held-out con soglie congelate. |
+| E5 detector | `scripts/e5/run_e5_detector_experiment.py` | Addestrare i detector E5, calibrare su VALIDATION e valutare una sola volta sul TEST secondo il protocollo congelato. |
+| E5 sweep esplorativo | `scripts/e5/run_e5_qim_high_gamma_validation_exploratory.py` | Analisi opzionale gamma 1/2/5 solo su VALIDATION, senza retraining, ricalibrazione o accesso alle righe TEST. Non è parte del protocollo ufficiale E5. |
+| Risultati | `scripts/verify_published_results.py` | Verificare le tabelle aggregate pubblicate. |
 
 Lo sweep esplorativo ad alto gamma è separato dal protocollo E5 congelato. Riutilizza i 30 fit A/B/C già esportati, valuta QIM e controlli random L2-matched a `eta=0`, include il controllo X-LSB già presente nella cache VALIDATION e non seleziona nuove soglie. Per avviarlo:
 
@@ -937,9 +941,12 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `manifests/e1_uniform_v1/` | Protocollo e split congelato E1. |
 | `manifests/e4/` | Protocollo QIM/AWGN, addendum esecutivo e selezioni frozen E4. |
 | `manifests/e5/` | Protocollo E5 CIFAR-10, split congelato e selezioni di supporto dei detector. |
-| `scripts/` | Download, estrazione, setup, runner E1–E5, audit e verifica risultati. |
-| `scripts/e5/` | Bootstrap CIFAR-10, preparazione split, freeze protocollo e runner detector E5. |
-| `tests/` | 15 moduli di test per layout, integrità E2/E4 e controllo degli aggregati E5. |
+| `scripts/` | Entry point comuni e script storici E1/E2 il cui percorso è vincolato dai controlli di integrità. |
+| `scripts/e1/`, `scripts/e3/`, `scripts/e4/`, `scripts/e5/` | Helper e runner raggruppati per esperimento. |
+| `scripts/e2/README.md` | Indice E2: i runner restano nella radice per preservare i path/hash congelati. |
+| `scripts/README.md` | Indice degli script e motivazione dei percorsi storici. |
+| `tests/e2/`, `tests/e4/`, `tests/e5/`, `tests/repository/` | Suite organizzate per esperimento e per controlli generali (15 moduli). |
+| `tests/README.md` | Mappa delle suite e comando di esecuzione. |
 | `results/test/`, `results/replicas/` | Risultati E1 su Ubuntu e Mac M4 con metriche e provenienza. |
 | `results/e2_final/` | Tabelle E2, AUROC paired ID/OOD, statistiche cross-platform, manifest e grafici. |
 | `results/e3_final/` | Tabelle E3 per fit, controlli matched, riepiloghi e confronto piattaforme. |
@@ -951,6 +958,8 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `report/final_report.md` | Sorgente Markdown canonico della relazione scientifica completa. |
 | `report/figures/` | Diagrammi di workflow e architettura del sistema. |
 | `docs/` | Registri E2 necessari ai controlli di integrità, specifiche tecniche E4 e checklist di consegna. |
+| `docs/README.md` | Indice dei documenti di consegna e dei registri immutabili. |
+| `manifests/README.md`, `results/README.md` | Indici di split/protocolli e degli output pubblicati. |
 
 ## B.1 File di risultati da consultare
 
@@ -984,10 +993,13 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 
 ## B.2 File di codice principali
 
-- **Preparazione e ambiente:** `download_d1_stl10.sh`, `extract_d1_real_weights.py`, `make_e1_frozen_splits`, `setup_linux.sh`, `check_setup.sh`.
-- **E1:** `run_e1_final_v2.py`, `run_e1_v2_matrix.sh`, `run_e1_v2_test_matrix.sh`, `plot_e1_comparison.py`.
-- **E2:** `e2_synthetic_spread.py`, `run_e2_paired_v0.py`, `e2_intensity_train_audit.py`, `e2_g3_cnn_forward_train.py`, `e2_g3_train_utility.py`, `e2_g6_audit_validation_v2.py`, `e2_g6_run_validation.sh`, `e2_g7_prepare_test_release.py`, `e2_g7_run_test.sh`, `e2_g7_audit_test.py`, `e2_g7_compare_platforms.py`.
-- **E3 e verifica:** `e3_matched_controls.py`, `e3_compare_controls.py`, `verify_published_results.py`.
+- **Preparazione dati e ambiente comune:** `scripts/download_d1_stl10.sh`, `scripts/extract_d1_real_weights.py`, `scripts/setup_linux.sh`, `scripts/check_setup.sh`.
+- **E1:** gli helper, le matrici e i plot sono in `scripts/e1/`; il runner `scripts/run_e1_final_v2.py` resta nella radice per compatibilità con gli hash E2.
+- **E2:** gli entry point congelati restano nella radice di `scripts/` (indice e motivazione in `scripts/e2/README.md`); i loro percorsi sono verificati da preflight, audit e registri G7.
+- **E3:** `scripts/e3/e3_matched_controls.py` e `scripts/e3/e3_compare_controls.py`.
+- **Verifica e distribuzione:** `scripts/verify_published_results.py`, `scripts/export_report_pdf.sh`.
+- **E4 QIM/AWGN:** `scripts/e4/`, con preparazione dataset, embedding, pilot, host accuracy, detector, preflight e valutatore held-out.
+- **E5 QIM/CIFAR-10:** `scripts/e5/`, con bootstrap, split, freeze protocollo, runner detector e sweep esplorativo validation-only.
 - **E4 QIM/AWGN:** `e4/prepare_e4_dataset.py`, `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py`, `e4/eval_qim_awgn_host_accuracy.py`, `e4/e4_bc_data_generator.py`, `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py`, `e4/evaluate_e4_test.py`, `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py`, `e4/qim_embedding.py`.
 - **E5 QIM/CIFAR-10:** `e5/e5_bootstrap_cifar10.sh`, `e5/prepare_e5_splits.py`, `e5/freeze_e5_detector_protocol.py`, `e5/run_e5_detector_experiment.py`, `e5/run_e5_qim_high_gamma_validation_exploratory.py` (quest'ultimo è un audit opzionale su VALIDATION, separato dal protocollo congelato).
 

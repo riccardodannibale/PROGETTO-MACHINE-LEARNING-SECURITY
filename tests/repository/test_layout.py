@@ -6,7 +6,7 @@ import math
 import re
 from urllib.parse import unquote, urlsplit
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 LINK_RE = re.compile(r"!?\[[^]]*\]\(([^)]+)\)")
 
 required = (
@@ -28,9 +28,37 @@ required = (
     "scripts/export_report_pdf.sh",
     "scripts/verify_published_results.py",
     "scripts/run_e2_paired_v0.py",
-    "tests/test_verify_published_results.py",
-    "tests/test_e2_g5_preflight.py",
-    "tests/test_e2_g7_release_contract.py",
+    "scripts/e1/README.md",
+    "scripts/e1/make_e1_frozen_splits.py",
+    "scripts/e1/plot_e1_comparison.py",
+    "scripts/e1/run_e1_v2_matrix.sh",
+    "scripts/e1/run_e1_v2_test_matrix.sh",
+    "scripts/e2/README.md",
+    "scripts/e3/README.md",
+    "scripts/e3/e3_matched_controls.py",
+    "scripts/e3/e3_compare_controls.py",
+    "scripts/README.md",
+    "tests/README.md",
+    "tests/e2/test_g5_preflight.py",
+    "tests/e2/test_g7_release_contract.py",
+    "tests/e4/test_bc_data_generator.py",
+    "tests/e4/test_bc_training_runner.py",
+    "tests/e4/test_detector_a_xlsb.py",
+    "tests/e4/test_final_preflight.py",
+    "tests/e4/test_host_accuracy.py",
+    "tests/e4/test_prepare_dataset.py",
+    "tests/e4/test_qim.py",
+    "tests/e4/test_qim_awgn_pilot.py",
+    "tests/e4/test_qim_pilot.py",
+    "tests/e4/test_test_evaluator.py",
+    "tests/e5/test_published_results.py",
+    "tests/repository/test_layout.py",
+    "docs/README.md",
+    "results/README.md",
+    "manifests/README.md",
+    "tests/repository/test_published_results_verifier.py",
+    "tests/e2/test_g5_preflight.py",
+    "tests/e2/test_g7_release_contract.py",
     "docs/E2_PROTOCOL_FROZEN.md",
     "docs/E2_G7_TEST_RELEASE_NOTICE.md",
     "docs/E2_G3_UTILITY_RESULTS.md",
@@ -104,12 +132,20 @@ host = read_csv("results/e4/heldout_test_v1/host_function_summary.csv")
 if len(host) != 5 or any(not math.isfinite(float(r["delta_stego_awgn_vs_benign_awgn_fraction"])) for r in host):
     raise SystemExit("E4 TEST host-function summary: invalid rows or nonfinite delta")
 
-for path in (".github", "REPRODUCING.md", "docs/README.md", "docs/experimental_design.md",
+for path in (".github", "REPRODUCING.md", "docs/experimental_design.md",
              "docs/results_and_limitations.md", "docs/setup.md", "report/final_report.pdf",
              "report/final_report.docx", "results/analysis", "results/validation",
              "results/pilots", "report/Relazione_Beyond_the_XRay.md",
              "report/Relazione_Beyond_the_XRay.pdf", "report/Relazione_Beyond_the_XRay.docx",
              "report/final_report-1.pdf", "docs/E4_QIM_PILOT.md",
+             "tests/test_e2_g5_preflight.py", "tests/test_e2_g7_release_contract.py",
+             "tests/test_e4_bc_data_generator.py", "tests/test_e4_bc_training_runner.py",
+             "tests/test_e4_detector_a_xlsb.py", "tests/test_e4_final_preflight.py",
+             "tests/test_e4_host_accuracy.py", "tests/test_e4_prepare_dataset.py",
+             "tests/test_e4_qim.py", "tests/test_e4_qim_awgn_pilot.py",
+             "tests/test_e4_qim_pilot.py", "tests/test_e4_test_evaluator.py",
+             "tests/test_e5_published_results.py", "tests/test_repository_layout.py",
+             "tests/test_verify_published_results.py",
              "tests/test_e2_g2_audit_helpers.py",
              "tests/test_e2_g3_utility_helpers.py", "tests/test_e2_g6_csv_roundtrip.py",
              "tests/test_e2_g7_audit_helpers.py", "tests/test_e2_spread_synthetic.py", "tests/test_e3_controls.py"):

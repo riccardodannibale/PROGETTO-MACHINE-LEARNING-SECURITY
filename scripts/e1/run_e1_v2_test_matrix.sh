@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # E1 v2 test finale: protocollo congelato; una nuova istanza Python per fit.
-# Uso: bash scripts/run_e1_v2_test_matrix.sh --preflight
-#      bash scripts/run_e1_v2_test_matrix.sh --run
+# Uso: bash scripts/e1/run_e1_v2_test_matrix.sh --preflight
+#      bash scripts/e1/run_e1_v2_test_matrix.sh --run
 # Non altera la validation, non cambia i parametri e non modifica Model X-Ray.
 set -Eeuo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 PYTHON="${MODELXRAY_PYTHON:-$HOME/mlsec-local/venvs/modelxray/bin/python}"
 ZOOS="${MODELXRAY_GHRP_DIR:-$HOME/mlsec-local/datasets/ghrp_zoos}"
@@ -13,7 +13,7 @@ VALIDATION="$HOME/mlsec-local/runs/e1_v2_validation"
 TEST="$HOME/mlsec-local/runs/e1_v2_test"
 
 if [[ $# -ne 1 || ( "$1" != "--preflight" && "$1" != "--run" ) ]]; then
-  echo "Uso: bash scripts/run_e1_v2_test_matrix.sh --preflight|--run" >&2
+  echo "Uso: bash scripts/e1/run_e1_v2_test_matrix.sh --preflight|--run" >&2
   exit 2
 fi
 

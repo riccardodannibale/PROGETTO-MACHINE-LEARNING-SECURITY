@@ -2,7 +2,7 @@
 """Rigenera figure comparative E1 v2 Ubuntu vs Mac dai summary CSV versionati.
 
 Non carica checkpoint, non esegue training, non apre mai i singoli dati test.
-Lanciarlo dalla repo con: python scripts/plot_e1_comparison.py
+Lanciarlo dalla repo con: python scripts/e1/plot_e1_comparison.py
 """
 from __future__ import annotations
 import argparse
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 XS=(1,8,16,23)
 
 def read(path):

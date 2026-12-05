@@ -214,11 +214,18 @@ The exact local commands are documented in Appendix A of the final report. Do no
 | `report/final_report.md` | Complete Italian report; canonical scientific narrative |
 | `Beyond_the_X-Ray_final_report.pdf` | Versioned PDF deliverable generated from the canonical Markdown report |
 | `CITATION.cff` | Machine-readable software citation metadata |
-| `scripts/` | E1–E5 runners, data preparation, audits (including optional E5 validation-only gamma sweep), report export and published-results verification |
+| `scripts/e1/`, `scripts/e3/`, `scripts/e4/`, `scripts/e5/` | Experiment-specific helpers and runners grouped by experiment |
+| `scripts/README.md` | Script map and explanation of compatibility constraints |
+| `scripts/e2/README.md` | E2 script index; hash-locked historical entrypoints intentionally remain in `scripts/` root |
+| `scripts/` root | Shared setup/verification tools and E1/E2 entrypoints whose historical paths are checked by frozen protocols |
 | `manifests/` | Frozen E1/E4/E5 protocols, source splits and detector support selections |
-| `results/` | Published E1–E3 results, E4 summaries and E5 validation/held-out TEST aggregates |
+| `manifests/README.md` | Index of frozen protocols and split manifests |
+| `results/` | E1 historical outputs, E2/E3 aggregates, E4 summaries and E5 validation/held-out TEST aggregates |
+| `results/README.md` | Map of published aggregates and local-only artifacts |
 | `docs/` | Frozen E2 integrity records, E4 specifications and the [submission checklist](docs/SUBMISSION_CHECKLIST.md) |
-| `tests/` | 15 test modules for repository layout, E2/E4 integrity and E5 published-result checks |
+| `docs/README.md` | Index of hand-in documentation and immutable protocol records |
+| `tests/e2/`, `tests/e4/`, `tests/e5/`, `tests/repository/` | 15 test modules grouped by experiment and repository-level checks |
+| `tests/README.md` | Test-suite map and run command |
 | `external/ModelXRay/` | Upstream Model X-Ray submodule pinned to a fixed commit |
 | `configs/` | Locked Ubuntu 24.04 / Python 3.11 dependency environment |
 
