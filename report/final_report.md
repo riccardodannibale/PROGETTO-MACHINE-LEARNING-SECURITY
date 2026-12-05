@@ -677,11 +677,13 @@ Sono pubblicati in `results/e5/` i riepiloghi aggregati di validation e TEST, `r
 Per trasparenza, `run_config.json` registra `project_commit` pari a
 `88061c7b2489c56987d9ebf62b02a62ff97dd918`. Gli script e i manifest E5 sono
 stati aggiunti successivamente al repository con il commit `c23337c`.
-La configurazione del run registra gli hash del protocollo, dello split,
-del supporto e dei pesi, ma non un hash SHA-256 autonomo del file runner
-al momento dell'esecuzione. La repository consente quindi di ispezionare
-il codice E5 archiviato e i riepiloghi pubblicati, ma questa differenza
-temporale di versionamento resta un limite della tracciabilità.
+La tracciabilità a livello di file è però preservata: il protocollo detector
+congelato registra SHA-256 autonomi del runner E5 e dei moduli helper
+(QIM, AWGN, X-LSB e export few-shot); `load_inputs()` verifica questi hash
+prima del training e della valutazione. `run_config.json` non duplica
+l'hash del runner, e `project_commit` non è uno snapshot Git contenente
+quei file, ma il controllo SHA-256 del protocollo collega l'esecuzione ai
+file archiviati successivamente nel repository.
 
 E5 è completo come esecuzione del protocollo congelato. Le conclusioni
 restano limitate ai detector, alla collezione CIFAR-10, agli embedding e
@@ -837,6 +839,8 @@ Il wrapper E1 test usa percorsi locali predefiniti per validation/test; richiede
 | E4 detector training | `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py` | Addestrare i detector A/B/C secondo il protocollo congelato. |
 | E4 preflight | `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py` | Verificare ambiente, hash, selezioni, artefatti e isolamento del test set. |
 | E4 test evaluator | `e4/evaluate_e4_test.py` | Valutare A/B/C, decoder QIM e funzione host sul test held-out con soglie congelate. |
+| E5 detector | `e5/run_e5_detector_experiment.py` | Addestrare i detector E5, calibrare su VALIDATION e valutare una sola volta sul TEST secondo il protocollo congelato. |
+| E5 sweep esplorativo | `e5/run_e5_qim_high_gamma_validation_exploratory.py` | Analisi opzionale gamma 1/2/5 solo su VALIDATION, senza retraining, ricalibrazione o accesso alle righe TEST. Non è parte del protocollo ufficiale E5. |
 | Risultati | `verify_published_results.py` | Verificare le tabelle aggregate pubblicate. |
 
 I runner usano alcuni percorsi predefiniti sotto `$HOME/mlsec-local`. La matrice E1 validation consente override tramite `MODELXRAY_PYTHON`, `MODELXRAY_GHRP_DIR` ed `E1_V2_OUT_DIR`; il wrapper E1 test mantiene invece i percorsi validation/test sotto `$HOME/mlsec-local/runs/`. I wrapper E2 G6/G7 hanno a loro volta percorsi locali predefiniti. Non sono stati modificati perché legati alla provenienza del protocollo; per una riesecuzione conforme bisogna predisporre tali percorsi o seguire il loro `--help`/preflight, senza alterare i controlli di integrità.
@@ -915,7 +919,7 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 - **E2:** `e2_synthetic_spread.py`, `run_e2_paired_v0.py`, `e2_intensity_train_audit.py`, `e2_g3_cnn_forward_train.py`, `e2_g3_train_utility.py`, `e2_g6_audit_validation_v2.py`, `e2_g6_run_validation.sh`, `e2_g7_prepare_test_release.py`, `e2_g7_run_test.sh`, `e2_g7_audit_test.py`, `e2_g7_compare_platforms.py`.
 - **E3 e verifica:** `e3_matched_controls.py`, `e3_compare_controls.py`, `verify_published_results.py`.
 - **E4 QIM/AWGN:** `e4/prepare_e4_dataset.py`, `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py`, `e4/eval_qim_awgn_host_accuracy.py`, `e4/e4_bc_data_generator.py`, `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py`, `e4/evaluate_e4_test.py`, `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py`, `e4/qim_embedding.py`.
-- **E5 QIM/CIFAR-10:** `e5/e5_bootstrap_cifar10.sh`, `e5/prepare_e5_splits.py`, `e5/freeze_e5_detector_protocol.py`, `e5/run_e5_detector_experiment.py`.
+- **E5 QIM/CIFAR-10:** `e5/e5_bootstrap_cifar10.sh`, `e5/prepare_e5_splits.py`, `e5/freeze_e5_detector_protocol.py`, `e5/run_e5_detector_experiment.py`, `e5/run_e5_qim_high_gamma_validation_exploratory.py` (quest'ultimo è un audit opzionale su VALIDATION, separato dal protocollo congelato).
 
 Gli script diagnostici ad hoc, i riepiloghi di sviluppo duplicati e gli output esplorativi non necessari alla consegna non fanno parte dell'albero main; i quattro registri docs/ rimasti sono necessari alla provenienza dei gate E2.
 
