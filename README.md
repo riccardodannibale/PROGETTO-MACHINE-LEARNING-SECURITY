@@ -119,8 +119,12 @@ TEST-unblinding marker are versioned under `results/e5/`. Per-fit outputs,
 per-checkpoint predictions, payload-per-model outputs, caches, detector
 bundles and source checkpoints remain local. The run configuration records
 `project_commit=88061c7b...`; E5 scripts and manifests were committed
-later in `c23337c`. It does not record a standalone SHA-256 of the runner
-file used at execution time.
+later in `c23337c`. The frozen `e5_detector_protocol_v1.json` also records
+SHA-256 hashes for the detector runner and its implementation helpers;
+the runner checks these hashes before training/evaluation. The run config
+does not duplicate a standalone runner hash, and the execution commit does
+not itself contain the later-committed E5 files, so the temporal Git-provenance
+limitation remains explicit.
 
 ## Scientific scope and limitations
 
@@ -156,7 +160,7 @@ bash scripts/check_setup.sh
 
 The setup script creates the locked Python 3.11.17 environment under `$HOME/mlsec-local/venvs/modelxray`. The check script requires a clean `main` working tree, verifies the pinned Model X-Ray submodule, imports the scientific packages, runs `pip check`, validates the published E2/E3 tables and executes the project test suite. The suite also checks the required E4 held-out summary files and, through the E5 published-results test, the E5 aggregate CSV schemas, fit counts, payload grids, protocol hashes and TEST marker. It does not retrain models or regenerate upstream figures.
 
-A local run on 30 November 2026, using the revision evaluated for E4 TEST, was reported as **48 passed tests** and 63 deprecation warnings. This is an operator-reported historical result, not a GitHub Actions result (there is no active workflow and no CI log in the repository). The E5 result-integrity test was added later; rerun the complete suite and `bash scripts/check_setup.sh` on the exact final commit before delivery. The published-results verifier checks aggregate E2/E3 tables; it does not reconstruct every metric from raw predictions.
+The E4-only test run on 30 November 2026 passed **48 tests** with 63 deprecation warnings. The final delivery snapshot, commit `3b4403f` (5 December 2026), was subsequently checked locally with `bash scripts/check_setup.sh` twice: **52 tests passed** on both runs, with 63 non-blocking `DeprecationWarning` warnings and `pip check` reporting no broken requirements. These are operator-reported local checks, not GitHub Actions results: this repository has no active workflow or CI log. The published-results verifier checks aggregate E2/E3 tables; it does not reconstruct every metric from raw predictions.
 
 For the delivery checklist, the PDF export command and a precise list of the versioned versus local-only artifacts, see [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md).
 
