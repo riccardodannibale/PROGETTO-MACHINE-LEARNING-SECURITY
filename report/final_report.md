@@ -644,7 +644,7 @@ I valori TEST sono tutti prossimi a 0,50, cioè al livello del caso. Non emerge 
 | B | 0,4993 | 0,4770 | 0,5029 | 0,5026 |
 | C | 0,5335 | 0,5025 | 0,5047 | 0,5017 |
 
-Il controllo X-LSB è riconosciuto soprattutto dal detector A. B e C non mostrano una risposta discriminativa convincente a questo controllo. Le perturbazioni random L2-matched restano invece prossime al caso per tutti i detector. Il controllo positivo supporta quindi la sensibilità di A alla condizione X-LSB adottata, ma non dimostra una sensibilità generale di tutti i detector né la capacità di rilevare configurazioni QIM più intense.
+Il controllo X-LSB è riconosciuto soprattutto dal detector A. B e C non mostrano una risposta discriminativa convincente a questo controllo. Le perturbazioni random L2-matched restano invece prossime al caso per tutti i detector. Il controllo positivo supporta quindi la sensibilità di A alla condizione X-LSB adottata, ma non dimostra una sensibilità generale di tutti i detector né la capacità di rilevare configurazioni QIM più intense. Il controllo random permette un confronto tra struttura QIM e perturbazione non strutturata a norma appaiata soltanto nel range di distorsione effettivamente testato; non dimostra che la magnitudine sia l'unico determinante della rilevabilità, né che tutte le perturbazioni con la stessa norma siano equivalenti.
 
 ## 12.5 Recupero del payload e distorsione
 
@@ -842,6 +842,15 @@ Il wrapper E1 test usa percorsi locali predefiniti per validation/test; richiede
 | E5 detector | `e5/run_e5_detector_experiment.py` | Addestrare i detector E5, calibrare su VALIDATION e valutare una sola volta sul TEST secondo il protocollo congelato. |
 | E5 sweep esplorativo | `e5/run_e5_qim_high_gamma_validation_exploratory.py` | Analisi opzionale gamma 1/2/5 solo su VALIDATION, senza retraining, ricalibrazione o accesso alle righe TEST. Non è parte del protocollo ufficiale E5. |
 | Risultati | `verify_published_results.py` | Verificare le tabelle aggregate pubblicate. |
+
+Lo sweep esplorativo ad alto gamma è separato dal protocollo E5 congelato. Riutilizza i 30 fit A/B/C già esportati, valuta QIM e controlli random L2-matched a `eta=0`, include il controllo X-LSB già presente nella cache VALIDATION e non seleziona nuove soglie. Per avviarlo:
+
+~~~bash
+ENV_PY="$HOME/mlsec-local/venvs/modelxray/bin/python"
+"$ENV_PY" scripts/e5/run_e5_qim_high_gamma_validation_exploratory.py --confirm-validation-only
+~~~
+
+Il programma seleziona esclusivamente le 150 righe VALIDATION, calcola l'RMS di riferimento sul solo TRAIN, non riaddestra i detector, non modifica soglie o cache ufficiali e non indicizza righe TEST. Il file completo dei pesi viene letto per il controllo SHA-256 di integrità, ma i vettori della partizione TEST non vengono indicizzati. Gli output sono locali in `$HOME/mlsec-local/runs/e5/cifar10_detectors_v1/validation_exploratory_gamma_1_2_5_v1/`. L'analisi è esplorativa, usa le stesse identità VALIDATION per tutti i fit e non costituisce una nuova valutazione held-out né una soglia universale di rilevabilità.
 
 I runner usano alcuni percorsi predefiniti sotto `$HOME/mlsec-local`. La matrice E1 validation consente override tramite `MODELXRAY_PYTHON`, `MODELXRAY_GHRP_DIR` ed `E1_V2_OUT_DIR`; il wrapper E1 test mantiene invece i percorsi validation/test sotto `$HOME/mlsec-local/runs/`. I wrapper E2 G6/G7 hanno a loro volta percorsi locali predefiniti. Non sono stati modificati perché legati alla provenienza del protocollo; per una riesecuzione conforme bisogna predisporre tali percorsi o seguire il loro `--help`/preflight, senza alterare i controlli di integrità.
 
