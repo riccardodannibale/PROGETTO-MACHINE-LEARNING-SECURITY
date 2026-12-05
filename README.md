@@ -102,9 +102,16 @@ remain close to chance. This supports a narrow comparison between QIM and
 unstructured perturbations at the tested distortion levels; it does not prove
 that magnitude alone determines detectability or establish a universal
 threshold. The optional `scripts/e5/run_e5_qim_high_gamma_validation_exploratory.py`
-checks gamma 1, 2 and 5 on VALIDATION only using the existing fits; it is
-separate from the frozen E5 protocol and has not been used to alter official
-TEST results.
+was executed after the official TEST, using the existing fits and the 150
+VALIDATION identities only. At gamma 1, 2 and 5 (eta=0), all three detectors
+remain near chance (centroid AUROC ranges from 0.4998 to 0.5073). At gamma=5,
+QIM has mean relative L2 distortion 0.3074 and exact payload recovery on all
+150 validation identities. X-LSB X=23 has a comparable mean relative L2
+distortion (0.3117), but detector A reaches centroid AUROC 0.7904 on X-LSB
+versus 0.5073 on QIM gamma=5. This is a validation-only exploratory
+comparison, not a new held-out test or a universal detectability threshold.
+The official E5 TEST was not reopened, thresholds were not modified and no
+detector was retrained.
 
 **TEST payload recovery (150 models per condition):**
 
