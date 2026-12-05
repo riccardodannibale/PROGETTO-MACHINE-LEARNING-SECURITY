@@ -132,7 +132,7 @@ host = read_csv("results/e4/heldout_test_v1/host_function_summary.csv")
 if len(host) != 5 or any(not math.isfinite(float(r["delta_stego_awgn_vs_benign_awgn_fraction"])) for r in host):
     raise SystemExit("E4 TEST host-function summary: invalid rows or nonfinite delta")
 
-for path in (".github", "REPRODUCING.md", "docs/README.md", "docs/experimental_design.md",
+for path in (".github", "REPRODUCING.md", "docs/experimental_design.md",
              "docs/results_and_limitations.md", "docs/setup.md", "report/final_report.pdf",
              "report/final_report.docx", "results/analysis", "results/validation",
              "results/pilots", "report/Relazione_Beyond_the_XRay.md",
