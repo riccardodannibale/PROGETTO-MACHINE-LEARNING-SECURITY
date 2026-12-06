@@ -60,9 +60,21 @@ required = (
     "manifests/e1_uniform_v1/splits.csv",
     "external/ModelXRay",
 )
-readmes = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("README.md") if p.relative_to(ROOT).as_posix() != "README.md" and "external" not in p.parts and ".git" not in p.parts]
+# Inspect only files tracked by Git: pytest and other tools create cache
+# directories (for example .pytest_cache/README.md) during the test run.
+import subprocess
+
+tracked = subprocess.run(
+    ["git", "ls-files", "-z"],
+    cwd=ROOT,
+    check=True,
+    capture_output=True,
+).stdout.decode("utf-8").split("\\0")
+readmes = [p for p in tracked if p.endswith("/README.md") and p != "README.md"
+           and not p.startswith("external/")]
 if readmes:
-    raise SystemExit("Only the root README.md is retained; found: " + ", ".join(sorted(readmes)))
+    raise SystemExit("Only the root README.md is retained; tracked nested files: "
+                     + ", ".join(sorted(readmes)))
 
 missing = [p for p in required if not (ROOT / p).exists()]
 if missing:
