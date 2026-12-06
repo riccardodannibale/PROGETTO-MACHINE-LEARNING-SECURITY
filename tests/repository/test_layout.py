@@ -69,7 +69,7 @@ tracked = subprocess.run(
     cwd=ROOT,
     check=True,
     capture_output=True,
-).stdout.decode("utf-8").split("\\0")
+).stdout.decode("utf-8").split(chr(0))
 readmes = [p for p in tracked if p.endswith("/README.md") and p != "README.md"
            and not p.startswith("external/")]
 if readmes:
