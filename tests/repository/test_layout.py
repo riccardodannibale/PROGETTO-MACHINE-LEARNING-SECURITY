@@ -4,6 +4,7 @@ from pathlib import Path
 import csv
 import math
 import re
+import subprocess
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,8 +63,6 @@ required = (
 )
 # Inspect only files tracked by Git: pytest and other tools create cache
 # directories (for example .pytest_cache/README.md) during the test run.
-import subprocess
-
 tracked = subprocess.run(
     ["git", "ls-files", "-z"],
     cwd=ROOT,
