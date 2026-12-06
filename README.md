@@ -3,7 +3,7 @@
 **Detecting steganographic modifications in neural-network weights**  
 Machine Learning Security project by Riccardo D'Annibale and Fabrizio Giuseppe Mazzilli.
 
-This is an empirical study of a few-shot steganalysis detector inspired by Model X-Ray. It evaluates how detector response changes across specific modifications of neural-network weights. It proposes neither a new detector nor a new embedding algorithm.
+This is an empirical study of a few-shot steganalysis detector inspired by Model X-Ray. It evaluates how detector response changes across specific modifications of neural-network weights. It proposes neither a new detector nor a new embedding algorithm. The experiments use inert synthetic payloads only; no malware is embedded or executed.
 
 ## Experiments
 
