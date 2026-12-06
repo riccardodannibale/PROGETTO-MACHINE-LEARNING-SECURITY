@@ -8,7 +8,7 @@ authors:
   - family-names: "Mazzilli"
     given-names: "Fabrizio Giuseppe"
 version: "1.0.0"
-date-released: "2026-11-30"
+date-released: "2026-12-06"
 url: "https://github.com/riccardodannibale/PROGETTO-MACHINE-LEARNING-SECURITY"
 license: MIT
 keywords:
@@ -18,4 +18,4 @@ keywords:
   - model-x-ray
   - quantization-index-modulation
   - additive-white-gaussian-noise
-abstract: "A controlled study of few-shot detection of steganographic modifications in neural-network weights. The project evaluates X-LSB detection, transfer to a project-specific synthetic spread-spectrum embedding, matched controls, and a QIM/AWGN extension with a held-out test evaluation."
+abstract: "An experimental study of few-shot steganalysis of neural-network weights. The project evaluates X-LSB detection, transfer to a project-specific keyed spread-spectrum encoder, and scalar-dithered QIM under AWGN, separating detector performance from payload recovery and reporting the limits of the evaluated checkpoint collections."

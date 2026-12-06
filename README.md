@@ -7,6 +7,27 @@ This project studies a few-shot detector inspired by **Model X-Ray**. It examine
 
 The host CNN, the payload embedded in its weights, and the Model X-Ray detector are separate components. The project uses inert synthetic payloads only: it does not embed or execute malware.
 
+## Scientific contribution and positioning
+
+This is an **experimental security study**, not a proposal for a new embedding algorithm or a new detector. It reuses the upstream Model X-Ray few-shot detector and asks how its scores change under specific, deliberately different modifications of neural-network weights.
+
+The study is motivated by a concrete gap between *a detector that works on one perturbation* and *a detector that generalizes to other perturbations*. Model X-Ray reports out-of-distribution transfer from X-LSB training to the MaleficNet attack. E2 tests a different, project-specific keyed orthogonal spread-spectrum encoder. Its result is deliberately narrower: transfer to the tested encoder does not follow automatically from the transfer reported for MaleficNet. The encoder is not the original MaleficNet implementation, so E2 does not contradict or reproduce that paper.
+
+The project adds three pieces of experimental evidence:
+
+1. **Perturbation-specific transfer:** a paired ID/OOD evaluation of X-LSB versus the project's synthetic spread-spectrum implementation, with retrospective matched controls (E1-E3).
+2. **Detection versus decoding:** a scalar-dithered QIM/AWGN study that reports detector AUROC separately from payload BER/exact recovery and, where measured, host-task utility (E4-E5). QIM itself is established prior art, including static DNN watermarking; our contribution is its evaluation under this specific Model X-Ray protocol, not a new QIM method.
+3. **Structure versus magnitude:** E5 includes random L2-matched controls and a separate, validation-only high-gamma comparison. At similar relative L2 distortion, the X-LSB positive control is more detectable by detector A than QIM gamma=5. This suggests perturbation structure and detector specificity matter beyond L2 magnitude alone; it is exploratory, validation-only evidence, not a held-out confirmation.
+
+**Scope:** E5 uses a second checkpoint collection, but still one CNN-small architecture family with the same parameter signature. E5 does not measure host CNN accuracy. The report therefore makes no universal claim that QIM or spread-spectrum is undetectable, that model utility is preserved, or that Model X-Ray is superior to other steganalysis systems.
+
+## Selected related work
+
+- **Embedding and model steganography:** [StegoNet (2020)](https://doi.org/10.1145/3427228.3427268), [EvilModel (2021)](https://doi.org/10.1109/ISCC53001.2021.9631425), [MaleficNet (2022)](https://doi.org/10.1007/978-3-031-17143-7_21), and the [general steganographic framework (2023)](https://doi.org/10.1016/j.ins.2023.119250).
+- **White-box steganalysis:** [Yin et al. (2022)](https://doi.org/10.52396/JUSTC-2021-0197), [Zhao et al. (2023)](https://doi.org/10.1145/3577163.3595100), and [Model X-Ray (2026)](https://doi.org/10.1016/j.jisa.2026.104517).
+- **Black-box steganalysis:** [Tang et al. (2023)](https://doi.org/10.3390/sym15051079) and [Cao et al. (2026)](https://doi.org/10.1186/s42400-025-00519-6). These inspect model outputs rather than internal weights; they are not evaluated in this project.
+- **QIM and recent directions:** [Chen and Wornell (2001)](https://doi.org/10.1109/18.923725) introduced QIM; [Qin et al. (2023)](https://arxiv.org/abs/2305.17879) applied reversible QIM to static DNN watermarking. A 2026 [survey of neural-network model steganography](https://doi.org/10.11834/jig.250267) and recent low-distortion/compression-based methods [Xie and Wang (2026)](https://doi.org/10.1109/TMM.2026.3651012), [Hao et al. (2026)](https://doi.org/10.1109/TDSC.2025.3645268) show that the embedding side of the field continues to evolve.
+
 ## Research objectives and status
 
 | Objective | Experiment | Evidence in this repository | Status |
@@ -174,7 +195,7 @@ bash scripts/check_setup.sh
 
 The setup script creates the locked Python 3.11.17 environment under `$HOME/mlsec-local/venvs/modelxray`. The check script requires a clean `main` working tree, verifies the pinned Model X-Ray submodule, imports the scientific packages, runs `pip check`, validates the published E2/E3 tables and executes the project test suite. The suite also checks the required E4 held-out summary files and, through the E5 published-results test, the E5 aggregate CSV schemas, fit counts, payload grids, protocol hashes and TEST marker. It does not retrain models or regenerate upstream figures.
 
-The E4-only test run on 30 November 2026 passed **48 tests** with 63 deprecation warnings. The final delivery snapshot, commit `3b4403f` (5 December 2026), was subsequently checked locally with `bash scripts/check_setup.sh` twice: **52 tests passed** on both runs, with 63 non-blocking `DeprecationWarning` warnings and `pip check` reporting no broken requirements. These are operator-reported local checks, not GitHub Actions results: this repository has no active workflow or CI log. The published-results verifier checks aggregate E2/E3 tables; it does not reconstruct every metric from raw predictions.
+The E4-only test run on 30 November 2026 passed **48 tests** with 63 deprecation warnings. The final delivery snapshot, commit `3b4403f` (5 December 2026), was subsequently checked locally with `bash scripts/check_setup.sh` twice: **52 tests passed** on both runs, with 63 non-blocking `DeprecationWarning` warnings and `pip check` reporting no broken requirements. After the repository-organization merge, the integrated `main` commit `d5f5d42` was checked locally with `bash scripts/check_setup.sh`: **53 tests passed** in 27.30 seconds, with 63 non-blocking deprecation warnings and no broken requirements. These are operator-reported local checks, not GitHub Actions results; this repository has no active workflow or CI log. The published-results verifier checks aggregate E2/E3 tables; it does not reconstruct every metric from raw predictions.
 
 For the delivery checklist, the PDF export command and a precise list of the versioned versus local-only artifacts, see [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md).
 
