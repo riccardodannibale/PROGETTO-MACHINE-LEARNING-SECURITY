@@ -978,11 +978,11 @@ Il controllo round-trip ha eliminato i mismatch. Non sono stati modificati detec
 
 # Appendice B - Struttura della repository
 
-La versione ripulita è organizzata per separare documentazione completa, codice, prove dei risultati e registri sperimentali.
+La repository è organizzata per separare codice, protocolli, risultati e verifiche. La navigazione iniziale è nel solo README.md; le istruzioni operative e i limiti di riproducibilità sono raccolti in REPRODUCIBILITY.md.
 
 | Percorso | Contenuto e motivo per cui è mantenuto |
 |---|---|
-| `README.md` | Pagina iniziale con obiettivi, risultati chiave, limiti e verifica. |
+| `README.md`, `REPRODUCIBILITY.md` | Pagina iniziale essenziale e guida operativa alla riproducibilità. |
 | `CITATION.cff` | Metadati machine-readable per citare il software. |
 | `LICENSE`, `.gitignore`, `.gitmodules` | Licenza del progetto, esclusioni dei file locali e configurazione del submodule. |
 | `configs/` | Dipendenze fissate per l'ambiente di riferimento Ubuntu/Python. |
@@ -992,10 +992,8 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `manifests/e5/` | Protocollo E5 CIFAR-10, split congelato e selezioni di supporto dei detector. |
 | `scripts/` | Entry point comuni e script storici E1/E2 il cui percorso è vincolato dai controlli di integrità. |
 | `scripts/e1/`, `scripts/e3/`, `scripts/e4/`, `scripts/e5/` | Helper e runner raggruppati per esperimento. |
-| `scripts/e2/README.md` | Indice E2: i runner restano nella radice per preservare i path/hash congelati. |
-| `scripts/README.md` | Indice degli script e motivazione dei percorsi storici. |
+| `scripts/e2/INDEX.md` | Indice E2: i runner restano nella radice per preservare i path/hash congelati. |
 | `tests/e2/`, `tests/e4/`, `tests/e5/`, `tests/repository/` | Suite organizzate per esperimento e per controlli generali (15 moduli). |
-| `tests/README.md` | Mappa delle suite e comando di esecuzione. |
 | `results/test/`, `results/replicas/` | Risultati E1 su Ubuntu e Mac M4 con metriche e provenienza. |
 | `results/e2_final/` | Tabelle E2, AUROC paired ID/OOD, statistiche cross-platform, manifest e grafici. |
 | `results/e3_final/` | Tabelle E3 per fit, controlli matched, riepiloghi e confronto piattaforme. |
@@ -1007,8 +1005,6 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 | `report/final_report.md` | Sorgente Markdown canonico della relazione scientifica completa. |
 | `report/figures/` | Diagrammi di workflow e architettura del sistema. |
 | `docs/` | Registri E2 necessari ai controlli di integrità, specifiche tecniche E4 e checklist di consegna. |
-| `docs/README.md` | Indice dei documenti di consegna e dei registri immutabili. |
-| `manifests/README.md`, `results/README.md` | Indici di split/protocolli e degli output pubblicati. |
 
 ## B.1 File di risultati da consultare
 
@@ -1044,7 +1040,7 @@ La versione ripulita è organizzata per separare documentazione completa, codice
 
 - **Preparazione dati e ambiente comune:** `scripts/download_d1_stl10.sh`, `scripts/extract_d1_real_weights.py`, `scripts/setup_linux.sh`, `scripts/check_setup.sh`.
 - **E1:** gli helper, le matrici e i plot sono in `scripts/e1/`; il runner `scripts/run_e1_final_v2.py` resta nella radice per compatibilità con gli hash E2.
-- **E2:** gli entry point congelati restano nella radice di `scripts/` (indice e motivazione in `scripts/e2/README.md`); i loro percorsi sono verificati da preflight, audit e registri G7.
+- **E2:** gli entry point congelati restano nella radice di `scripts/` (indice e motivazione in `scripts/e2/INDEX.md`); i loro percorsi sono verificati da preflight, audit e registri G7.
 - **E3:** `scripts/e3/e3_matched_controls.py` e `scripts/e3/e3_compare_controls.py`.
 - **Verifica e distribuzione:** `scripts/verify_published_results.py`, `scripts/export_report_pdf.sh`.
 - **E4 QIM/AWGN:** `scripts/e4/`, con preparazione dataset, embedding, pilot, host accuracy, detector, preflight e valutatore held-out.

@@ -80,4 +80,4 @@ python scripts/e4/run_detectors_bc_qim.py --only-repeat 0
 python scripts/e4/run_detectors_bc_qim.py --detectors B
 \`\`\`
 
-The instruction above describes the gate that applied before the held-out evaluation. All 30 A/B/C fits were exported, validation thresholds and manifests were frozen, and the dedicated evaluator passed its dry-run before the TEST split was opened on 30 November 2026. The held-out evaluation is complete; see [E4 TEST evaluation](E4_TEST_EVALUATION.md) and the [published aggregate results](../../results/e4/heldout_test_v1/README.md). Do not rerun the write-once evaluator against the same output directory.
+The instruction above describes the gate that applied before the held-out evaluation. All 30 A/B/C fits were exported, validation thresholds and manifests were frozen, and the dedicated evaluator passed its dry-run before the TEST split was opened on 30 November 2026. The held-out evaluation is complete; see [E4 TEST evaluation](E4_TEST_EVALUATION.md) and the [published aggregate results](../../REPRODUCIBILITY.md#3-experiment-map). Do not rerun the write-once evaluator against the same output directory.

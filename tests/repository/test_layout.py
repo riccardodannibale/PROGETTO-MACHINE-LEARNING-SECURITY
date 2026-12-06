@@ -4,6 +4,7 @@ from pathlib import Path
 import csv
 import math
 import re
+import subprocess
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -11,6 +12,7 @@ LINK_RE = re.compile(r"!?\[[^]]*\]\(([^)]+)\)")
 
 required = (
     "README.md",
+    "REPRODUCIBILITY.md",
     "LICENSE",
     "CITATION.cff",
     "docs/SUBMISSION_CHECKLIST.md",
@@ -18,7 +20,6 @@ required = (
     "docs/e4/E4_TEST_EVALUATION_PREFLIGHT.md",
     "docs/e4/E4_BC_TRAINING_RUNNER_SPEC.md",
     "scripts/check_setup.sh",
-    "results/e4/heldout_test_v1/README.md",
     "results/e4/heldout_test_v1/detector_centroid_fpr05_summary.csv",
     "results/e4/heldout_test_v1/detector_paired_bc_auroc.csv",
     "results/e4/heldout_test_v1/detector_paired_bc_auprc.csv",
@@ -28,17 +29,14 @@ required = (
     "scripts/export_report_pdf.sh",
     "scripts/verify_published_results.py",
     "scripts/run_e2_paired_v0.py",
-    "scripts/e1/README.md",
+    "scripts/e2/INDEX.md",
+
     "scripts/e1/make_e1_frozen_splits.py",
     "scripts/e1/plot_e1_comparison.py",
     "scripts/e1/run_e1_v2_matrix.sh",
     "scripts/e1/run_e1_v2_test_matrix.sh",
-    "scripts/e2/README.md",
-    "scripts/e3/README.md",
     "scripts/e3/e3_matched_controls.py",
     "scripts/e3/e3_compare_controls.py",
-    "scripts/README.md",
-    "tests/README.md",
     "tests/e2/test_g5_preflight.py",
     "tests/e2/test_g7_release_contract.py",
     "tests/e4/test_bc_data_generator.py",
@@ -53,9 +51,6 @@ required = (
     "tests/e4/test_test_evaluator.py",
     "tests/e5/test_published_results.py",
     "tests/repository/test_layout.py",
-    "docs/README.md",
-    "results/README.md",
-    "manifests/README.md",
     "tests/repository/test_published_results_verifier.py",
     "tests/e2/test_g5_preflight.py",
     "tests/e2/test_g7_release_contract.py",
@@ -66,6 +61,20 @@ required = (
     "manifests/e1_uniform_v1/splits.csv",
     "external/ModelXRay",
 )
+# Inspect only files tracked by Git: pytest and other tools create cache
+# directories (for example .pytest_cache/README.md) during the test run.
+tracked = subprocess.run(
+    ["git", "ls-files", "-z"],
+    cwd=ROOT,
+    check=True,
+    capture_output=True,
+).stdout.decode("utf-8").split(chr(0))
+readmes = [p for p in tracked if p.endswith("/README.md") and p != "README.md"
+           and not p.startswith("external/")]
+if readmes:
+    raise SystemExit("Only the root README.md is retained; tracked nested files: "
+                     + ", ".join(sorted(readmes)))
+
 missing = [p for p in required if not (ROOT / p).exists()]
 if missing:
     raise SystemExit("Missing required submission paths: " + ", ".join(missing))
