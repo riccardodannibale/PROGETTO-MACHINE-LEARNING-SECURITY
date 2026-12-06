@@ -14,12 +14,11 @@ required = (
     "REPRODUCIBILITY.md",
     "LICENSE",
     "CITATION.cff",
-
+    "docs/SUBMISSION_CHECKLIST.md",
     "docs/e4/E4_TEST_EVALUATION.md",
     "docs/e4/E4_TEST_EVALUATION_PREFLIGHT.md",
     "docs/e4/E4_BC_TRAINING_RUNNER_SPEC.md",
     "scripts/check_setup.sh",
-
     "results/e4/heldout_test_v1/detector_centroid_fpr05_summary.csv",
     "results/e4/heldout_test_v1/detector_paired_bc_auroc.csv",
     "results/e4/heldout_test_v1/detector_paired_bc_auprc.csv",
@@ -35,12 +34,8 @@ required = (
     "scripts/e1/plot_e1_comparison.py",
     "scripts/e1/run_e1_v2_matrix.sh",
     "scripts/e1/run_e1_v2_test_matrix.sh",
-
-
     "scripts/e3/e3_matched_controls.py",
     "scripts/e3/e3_compare_controls.py",
-
-
     "tests/e2/test_g5_preflight.py",
     "tests/e2/test_g7_release_contract.py",
     "tests/e4/test_bc_data_generator.py",
@@ -55,9 +50,6 @@ required = (
     "tests/e4/test_test_evaluator.py",
     "tests/e5/test_published_results.py",
     "tests/repository/test_layout.py",
-
-
-
     "tests/repository/test_published_results_verifier.py",
     "tests/e2/test_g5_preflight.py",
     "tests/e2/test_g7_release_contract.py",
@@ -68,7 +60,7 @@ required = (
     "manifests/e1_uniform_v1/splits.csv",
     "external/ModelXRay",
 )
-readmes = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("README.md") if "external" not in p.parts and ".git" not in p.parts]
+readmes = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("README.md") if p.relative_to(ROOT).as_posix() != "README.md" and "external" not in p.parts and ".git" not in p.parts]
 if readmes:
     raise SystemExit("Only the root README.md is retained; found: " + ", ".join(sorted(readmes)))
 
