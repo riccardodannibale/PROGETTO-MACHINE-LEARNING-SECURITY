@@ -21,7 +21,8 @@ Repository canonica: main. Tag di consegna pubblicato: v1.2-consegna.
 - [x] Suite automatica: **53 test superati**, 63 DeprecationWarning non bloccanti.
 - [x] PDF aggiornato e incluso nel commit.
 
-## Revisione di semplificazione (PR #30, 6 dicembre 2026)\n\n- [x] Un solo README.md nella root; guida operativa consolidata in REPRODUCIBILITY.md.\n- [x] Indici README secondari ridondanti rimossi; registri di protocollo e specifiche tecniche conservati.\n- [x] Relazione e PDF aggiornati; il PDF è stato rigenerato dopo le modifiche alla relazione.\n- [x] Sul commit della PR `e5394b6`: `pip check` OK, QA E2/E3 OK, **53 test superati in 31,06 secondi** (63 DeprecationWarning non bloccanti).\n- [ ] Eseguire `bash scripts/check_setup.sh` sul `main` risultante dal merge prima di creare il tag `v1.3-consegna`.
+## Revisione di semplificazione (PR #30, 6 dicembre 2026)\n\n- [x] Un solo README.md nella root; guida operativa consolidata in REPRODUCIBILITY.md.\n- [x] Indici README secondari ridondanti rimossi; registri di protocollo e specifiche tecniche conservati.\n- [x] Relazione e PDF aggiornati; il PDF è stato rigenerato dopo le modifiche alla relazione.\n- [x] Sul commit della PR `e5394b6`: `pip check` OK, QA E2/E3 OK, **53 test superati in 31,06 secondi** (63 DeprecationWarning non bloccanti).\n- [x] Verifica completa post-merge su `main` al commit `3ee15d7509592f60c6cf4941e8488c51e7a4adcb`: working tree pulito, branch temporaneo rimosso, submodule fissato, dipendenze/import OK, QA E2/E3 OK, **53 test superati in 27,27 secondi** (63 DeprecationWarning non bloccanti), `check_setup.sh` concluso con `All submission checks completed successfully`.
+- [ ] Creare e pubblicare il tag annotato `v1.3-consegna` sul commit aggiornato di `main`.
 
 ## Verifica dopo il merge
 
