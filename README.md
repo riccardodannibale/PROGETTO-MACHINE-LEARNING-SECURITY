@@ -13,6 +13,13 @@ This is an empirical study of a few-shot steganalysis detector inspired by Model
 - **E4 — QIM/AWGN:** scalar-dithered QIM, noise, payload decoding and a limited host-function audit. The B/C detector and noise-aware-remediation comparison is inconclusive because the detectors are near chance on clean validation and no effective positive control was established.
 - **E5 — CIFAR-10 collection:** QIM and controls on a separate CNN-small checkpoint collection. The high-gamma comparison is exploratory and validation-only.
 
+## Dataset sources and provenance
+
+- **E1/E2 — GHRP/STL10:** checkpoints from the GHRP Small CNN Zoo, Zenodo [record 6631784](https://zenodo.org/records/6631784). E1 uses the uniform-seed collection as its reference; E2 reuses the E1 source split.
+- **E4 — QIM/AWGN:** a separate pool of **5,119 source identities** is derived from the fixed-seed and random-seed STL10 pools in the same Zenodo record. The preparation script excludes E1 identity/hash overlaps and duplicate checkpoint hashes. The derived `weights.npy` SHA-256 is `1e3b24093286d85715e3a2377639e33444d7ad5c9b8449f82ecac4d02b1fb4b0`; the E4 source-manifest SHA-256 is `e6802239d48564654464768ca33af31001de08efb4f63b8d79bba2946fba83b8`. The full row-level E4 source manifest remains local, so its public hash documents integrity but does not enable independent reconstruction of every source identity.
+- **E5 — CIFAR-10:** CNN-small checkpoints from Zenodo [record 6620869](https://zenodo.org/records/6620869), DOI `10.5281/zenodo.6620869`, CC BY 4.0.
+
+Acquisition commands, extraction rules, checksums and public/local artifact boundaries are documented in [REPRODUCIBILITY.md](REPRODUCIBILITY.md). Dataset licences are those declared by their original records and are distinct from the project-code licence.
 ## Main findings and limits
 
 1. The detector recognizes the strongest tested X-LSB condition (X=23), but this performance does not transfer to the project's spread-spectrum implementation.
