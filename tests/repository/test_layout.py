@@ -29,6 +29,7 @@ required = (
     "scripts/export_report_pdf.sh",
     "scripts/verify_published_results.py",
     "scripts/run_e2_paired_v0.py",
+    "scripts/e2/INDEX.md",
 
     "scripts/e1/make_e1_frozen_splits.py",
     "scripts/e1/plot_e1_comparison.py",
