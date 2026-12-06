@@ -978,22 +978,79 @@ Il controllo round-trip ha eliminato i mismatch. Non sono stati modificati detec
 
 # Appendice B - Struttura della repository
 
-La navigazione iniziale è nel solo README.md; le istruzioni operative e i limiti di riproducibilità sono raccolti in REPRODUCIBILITY.md.
+La repository è organizzata per separare codice, protocolli, risultati e verifiche. La navigazione iniziale è nel solo README.md; le istruzioni operative e i limiti di riproducibilità sono raccolti in REPRODUCIBILITY.md.
 
-| Directory | Contenuto |
+| Percorso | Contenuto e motivo per cui è mantenuto |
 |---|---|
-| scripts/e1/, scripts/e3/, scripts/e4/, scripts/e5/ | Helper e runner raggruppati per esperimento. |
-| scripts/ (radice) | Utility comuni e entry point storici E1/E2 il cui percorso e hash fanno parte della provenienza congelata. L'indice E2 è in scripts/e2/INDEX.md. |
-| manifests/e1_uniform_v1/, manifests/e4/, manifests/e5/ | Split, selezioni di supporto e protocolli congelati. Non rigenerare dopo l'apertura dei rispettivi TEST. |
-| results/test/, results/replicas/ | Risultati E1 su Ubuntu e replica Mac M4. |
-| results/e2_final/, results/e3_final/ | Risultati paired ID/OOD E2 e controlli retrospettivi E3; i nomi storici sono mantenuti per compatibilità. |
-| results/e4/, results/e5/ | Pilot, riepiloghi validation e TEST, configurazioni e marker di provenienza. Lo sweep high-gamma E5 è solo validation. |
-| tests/e2/, tests/e4/, tests/e5/, tests/repository/ | Test di protocollo, componenti sperimentali e integrità della consegna. |
-| docs/ | Registri storici E2 e specifiche tecniche E4 che fanno parte della catena di provenienza. |
-| configs/, external/ModelXRay/ | Lock dell'ambiente e submodule upstream fissato a un commit preciso. |
-| report/ | Sorgente Markdown della relazione e figure. Il PDF di consegna è nella radice. |
+| `README.md`, `REPRODUCIBILITY.md` | Pagina iniziale essenziale e guida operativa alla riproducibilità. |
+| `CITATION.cff` | Metadati machine-readable per citare il software. |
+| `LICENSE`, `.gitignore`, `.gitmodules` | Licenza del progetto, esclusioni dei file locali e configurazione del submodule. |
+| `configs/` | Dipendenze fissate per l'ambiente di riferimento Ubuntu/Python. |
+| `external/ModelXRay/` | Submodule upstream Model X-Ray fissato a un commit preciso. |
+| `manifests/e1_uniform_v1/` | Protocollo e split congelato E1. |
+| `manifests/e4/` | Protocollo QIM/AWGN, addendum esecutivo e selezioni frozen E4. |
+| `manifests/e5/` | Protocollo E5 CIFAR-10, split congelato e selezioni di supporto dei detector. |
+| `scripts/` | Entry point comuni e script storici E1/E2 il cui percorso è vincolato dai controlli di integrità. |
+| `scripts/e1/`, `scripts/e3/`, `scripts/e4/`, `scripts/e5/` | Helper e runner raggruppati per esperimento. |
+| `scripts/e2/INDEX.md` | Indice E2: i runner restano nella radice per preservare i path/hash congelati. |
+| `tests/e2/`, `tests/e4/`, `tests/e5/`, `tests/repository/` | Suite organizzate per esperimento e per controlli generali (15 moduli). |
+| `results/test/`, `results/replicas/` | Risultati E1 su Ubuntu e Mac M4 con metriche e provenienza. |
+| `results/e2_final/` | Tabelle E2, AUROC paired ID/OOD, statistiche cross-platform, manifest e grafici. |
+| `results/e3_final/` | Tabelle E3 per fit, controlli matched, riepiloghi e confronto piattaforme. |
+| `results/e4/` | Pilot QIM/AWGN, accuracy host, confronti piattaforma e configurazioni sanificate. |
+| `results/e4/heldout_test_v1/` | Riepiloghi aggregati versionati della valutazione TEST finale: detector, differenze appaiate B/C, decoder e funzione host. |
+| `results/e5/validation_v1/` | Riepiloghi aggregati E5 di validation per detector e recupero payload. |
+| `results/e5/heldout_test_v1/` | Riepiloghi aggregati E5 del TEST, configurazione e marcatore di apertura write-once. |
+| `results/figures/e1/` | Figure E1 selezionate. |
+| `report/final_report.md` | Sorgente Markdown canonico della relazione scientifica completa. |
+| `report/figures/` | Diagrammi di workflow e architettura del sistema. |
+| `docs/` | Registri E2 necessari ai controlli di integrità, specifiche tecniche E4 e checklist di consegna. |
 
-I README secondari sono stati rimossi per evitare indici duplicati. I documenti di protocollo e le specifiche tecniche non sono README e restano versionati perché necessari a interpretare e verificare gli esperimenti. Non spostare i percorsi storici E1/E2 né rinominare i risultati senza una nuova versione del protocollo e relativi audit.
+## B.1 File di risultati da consultare
+
+| File | Perché è importante |
+|---|---|
+| `results/test/e1_uniform_v2/summary.csv` | Tabella riassuntiva finale E1 Ubuntu. |
+| `results/test/e1_uniform_v2/metrics_per_run.csv` | Metriche E1 per fit e configurazione. |
+| `results/test/e1_uniform_v2/run_config.json` | Configurazione E1 registrata. |
+| `results/replicas/e1_mac_m4/summary.csv` | Riepilogo E1 Mac M4. |
+| `results/replicas/e1_mac_m4/metrics_per_run.csv` | Metriche E1 Mac M4 per fit. |
+| `results/e2_final/ubuntu/summary.csv` e `mac_m4/summary.csv` | Medie E2 per piattaforma, metodo e condizione. |
+| `results/e2_final/ubuntu/paired_auroc_per_repeat.csv` e `mac_m4/paired_auroc_per_repeat.csv` | Confronto ID/OOD per ciascun fit. |
+| `results/e2_final/e2_cross_platform_statistics.csv` | Statistiche cross-platform e differenze OOD-ID. |
+| `results/e2_final/source_manifest.json` | Provenienza e hash delle tabelle E2 pubblicate. |
+| `results/e3_final/*/e3_controls_summary.csv` | Riepilogo dei controlli E3. |
+| `results/e3_final/*/e3_controls_per_fit.csv` | Dettagli dei controlli per ripetizione. |
+| `results/e3_final/cross_platform/` | Confronto E3 tra Ubuntu e Mac M4. |
+| `results/e4/pilot_stratified_100_median_rms_ubuntu/` e `..._mac/` | Configurazioni e tabelle per-model/aggregate dei pilot QIM/AWGN e host accuracy. |
+| `results/e4/platform_comparison_ubuntu_vs_mac_metrics.csv` | Differenze quantitative tra i pilot su Ubuntu e Mac M4. |
+| `results/e4/platform_comparison_report.json` | Riepilogo del confronto tra piattaforme. |
+| `results/e4/heldout_test_v1/detector_centroid_fpr05_summary.csv` | Metriche aggregate centroid A/B/C sul TEST per eta, con IC bootstrap al 95%. |
+| `results/e4/heldout_test_v1/detector_paired_bc_auroc.csv` e `detector_paired_bc_auprc.csv` | Differenze appaiate C−B di AUROC e AUPRC, per metodo. |
+| `results/e4/heldout_test_v1/decoder_summary.csv` | BER, recupero esatto e distorsione del payload QIM sul TEST. |
+| `results/e4/heldout_test_v1/host_function_summary.csv` | Accuracy host e differenze paired stego/benign sotto AWGN. |
+| `results/e5/validation_v1/validation_summary.csv` | Metriche aggregate dei detector E5 sulle 16 condizioni gamma-AWGN. |
+| `results/e5/validation_v1/validation_payload_recovery_summary.csv` | BER, recupero esatto e distorsione E5 in validation. |
+| `results/e5/heldout_test_v1/test_summary.csv` | Metriche aggregate centroid e nearest-neighbour dei detector E5 sul TEST. |
+| `results/e5/heldout_test_v1/test_payload_recovery_summary.csv` | BER, recupero esatto e distorsione E5 sul TEST. |
+| `results/e5/heldout_test_v1/run_config.json` e `TEST_UNBLINDED_MARKER.json` | Configurazione, hash e tracciabilità dell'apertura unica del TEST E5. |
+| `docs/SUBMISSION_CHECKLIST.md` | Verifiche finali, esportazione PDF e distinzione tra file pubblicati e artefatti locali. |
+
+## B.2 File di codice principali
+
+- **Preparazione dati e ambiente comune:** `scripts/download_d1_stl10.sh`, `scripts/extract_d1_real_weights.py`, `scripts/setup_linux.sh`, `scripts/check_setup.sh`.
+- **E1:** gli helper, le matrici e i plot sono in `scripts/e1/`; il runner `scripts/run_e1_final_v2.py` resta nella radice per compatibilità con gli hash E2.
+- **E2:** gli entry point congelati restano nella radice di `scripts/` (indice e motivazione in `scripts/e2/INDEX.md`); i loro percorsi sono verificati da preflight, audit e registri G7.
+- **E3:** `scripts/e3/e3_matched_controls.py` e `scripts/e3/e3_compare_controls.py`.
+- **Verifica e distribuzione:** `scripts/verify_published_results.py`, `scripts/export_report_pdf.sh`.
+- **E4 QIM/AWGN:** `scripts/e4/`, con preparazione dataset, embedding, pilot, host accuracy, detector, preflight e valutatore held-out.
+- **E5 QIM/CIFAR-10:** `scripts/e5/`, con bootstrap, split, freeze protocollo, runner detector e sweep esplorativo validation-only.
+- **E4 QIM/AWGN:** `e4/prepare_e4_dataset.py`, `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py`, `e4/eval_qim_awgn_host_accuracy.py`, `e4/e4_bc_data_generator.py`, `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py`, `e4/evaluate_e4_test.py`, `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py`, `e4/qim_embedding.py`.
+- **E5 QIM/CIFAR-10:** `e5/e5_bootstrap_cifar10.sh`, `e5/prepare_e5_splits.py`, `e5/freeze_e5_detector_protocol.py`, `e5/run_e5_detector_experiment.py`, `e5/run_e5_qim_high_gamma_validation_exploratory.py` (quest'ultimo è un audit opzionale su VALIDATION, separato dal protocollo congelato).
+
+Gli script diagnostici ad hoc, i riepiloghi di sviluppo duplicati e gli output esplorativi non necessari alla consegna non fanno parte dell'albero main; i quattro registri docs/ rimasti sono necessari alla provenienza dei gate E2.
+
+
 # Appendice C - Registri E2 e cronologia
 
 Le sigle G3, G4, G5, G6 e G7 sono etichette interne dei gate di sviluppo e di integrità E2; non indicano esperimenti scientifici aggiuntivi rispetto a E1, E2 ed E3. In breve: G3 identifica il pilot di utilità; G4 il protocollo congelato; G5 il runner e il preflight; G6 l'audit della validation; G7 l'autorizzazione e l'audit del test.
