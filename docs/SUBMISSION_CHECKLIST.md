@@ -21,7 +21,7 @@ Repository canonica: main. Tag di consegna pubblicato: v1.2-consegna.
 - [x] Suite automatica: **53 test superati**, 63 DeprecationWarning non bloccanti.
 - [x] PDF aggiornato e incluso nel commit.
 
-La successiva revisione di semplificazione modifica documentazione e test di layout. Dopo il merge, rieseguire bash scripts/check_setup.sh sul nuovo main e aggiornare questo record con il commit e l'esito effettivo prima di creare il tag conclusivo aggiornato.
+## Revisione di semplificazione (PR #30, 6 dicembre 2026)\n\n- [x] Un solo README.md nella root; guida operativa consolidata in REPRODUCIBILITY.md.\n- [x] Indici README secondari ridondanti rimossi; registri di protocollo e specifiche tecniche conservati.\n- [x] Relazione e PDF aggiornati; il PDF è stato rigenerato dopo le modifiche alla relazione.\n- [x] Sul commit della PR `e5394b6`: `pip check` OK, QA E2/E3 OK, **53 test superati in 31,06 secondi** (63 DeprecationWarning non bloccanti).\n- [ ] Eseguire `bash scripts/check_setup.sh` sul `main` risultante dal merge prima di creare il tag `v1.3-consegna`.
 
 ## Verifica dopo il merge
 
