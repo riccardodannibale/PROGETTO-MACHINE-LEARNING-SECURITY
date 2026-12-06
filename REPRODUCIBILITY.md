@@ -54,10 +54,11 @@ The E2 runner has a historical local branch-name guard. Its temporary local alia
 
 ## 5. Data sources and integrity
 
-The source datasets are not stored in Git.
+The source datasets and derived weight matrices are not stored in Git.
 
-- **E1/E2/E4:** GHRP/STL10 checkpoints, [Zenodo record 6631784](https://zenodo.org/records/6631784). The extracted E1 matrix is expected to have shape (1000, 2864), dtype float32 and SHA-256 `5a03ff6349010405fd05c7c27aee746143259fdf0a000acb4c9e05cbc8dd60ad`.
-- **E5:** CIFAR-10 CNN-small checkpoints, [Zenodo record 6620869](https://zenodo.org/records/6620869), DOI 10.5281/zenodo.6620869, CC BY 4.0. Expected matrix shape (1000, 2864), dtype float32 and SHA-256 `26f3646b59f85e798884e120c97bfed95dba195278598fdeb210f960221f2a6f`.
+- **E1/E2 — GHRP/STL10 uniform-seed reference:** [Zenodo record 6631784](https://zenodo.org/records/6631784), archive `stl_small_seed.zip`. E1 uses 1,000 checkpoint identities; E2 reuses the E1 source split. The extracted matrix has shape `(1000, 2864)`, dtype `float32` and SHA-256 `5a03ff6349010405fd05c7c27aee746143259fdf0a000acb4c9e05cbc8dd60ad`.
+- **E4 — GHRP/STL10 QIM source pool:** two separate source pools, `stl_small_hyp_fix` and `stl_small_hyp_rand`, from the same [Zenodo record 6631784](https://zenodo.org/records/6631784). `scripts/e4/prepare_e4_dataset.py` excludes E1 model-ID/checkpoint-hash overlaps and duplicate checkpoint hashes across pools, then creates a source-identity-disjoint split. The resulting matrix contains **5,119** identities and has shape `(5119, 2864)`, dtype `float32`, SHA-256 `1e3b24093286d85715e3a2377639e33444d7ad5c9b8449f82ecac4d02b1fb4b0`. The corresponding `e4_source_manifest.csv` SHA-256 is `e6802239d48564654464768ca33af31001de08efb4f63b8d79bba2946fba83b8`. The full row-level source manifest, original checkpoints and matrix remain local; therefore the hash provides an integrity fingerprint, not public row-by-row provenance. The source record's licence applies to the dataset; it is separate from the project-code licence.
+- **E5 — CIFAR-10 CNN-small:** [Zenodo record 6620869](https://zenodo.org/records/6620869), DOI `10.5281/zenodo.6620869`, CC BY 4.0. The expected matrix shape is `(1000, 2864)`, dtype `float32` and SHA-256 `26f3646b59f85e798884e120c97bfed95dba195278598fdeb210f960221f2a6f`.
 
 Appendix A of the report gives the acquisition/extraction commands, required directory structure, exact experiment runners and local output locations.
 
