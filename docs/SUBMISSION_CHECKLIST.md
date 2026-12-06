@@ -81,6 +81,13 @@ done
 
 I tre conteggi dei bundle devono essere 10, 10 e 10. Il comando controlla soltanto l'esistenza dei file e non apre né modifica i dati TEST.
 
+### Ultimo controllo sul main integrato prima della revisione documentale (commit `d5f5d42`)
+
+- [x] Branch canonico `main`; il branch temporaneo `cleanup/organized-layout` è stato eliminato dopo il merge della PR #28.
+- [x] `bash scripts/check_setup.sh` eseguito sul `main` integrato: **53 test superati in 27,30 secondi**, 63 `DeprecationWarning` non bloccanti, `pip check` senza dipendenze rotte e QA E2/E3 superata.
+- [x] Submodule Model X-Ray fissato a `a880e332f556fc71faf8d3753931005d5d019339`.
+- [ ] Dopo il merge della revisione documentale qui descritta: rigenerare il PDF, ispezionarlo, quindi rieseguire `bash scripts/check_setup.sh` sul nuovo `main`.
+
 ## Esportare e versionare la relazione PDF
 
 Il Markdown è la sorgente ufficiale modificabile; il PDF di consegna è versionato nella root come `Beyond_the_X-Ray_final_report.pdf`. Per rigenerarlo, con Pandoc, XeLaTeX, Inkscape e i font DejaVu installati:
@@ -100,6 +107,19 @@ git push origin main
 ~~~
 
 Il PDF temporaneo resta fuori dal repository; soltanto la copia controllata nella root viene versionata.
+
+## Tag di consegna
+
+Dopo aver rigenerato e ispezionato il PDF aggiornato, aver eseguito `bash scripts/check_setup.sh` su `main` e aver confermato il working tree pulito, creare il tag annotato:
+
+~~~bash
+git switch main
+git pull --ff-only origin main
+git tag -a v1.0-consegna -m "Beyond the X-Ray - final university submission"
+git push origin v1.0-consegna
+~~~
+
+Il tag deve puntare al commit che contiene sia il Markdown definitivo sia il PDF corrispondente. Non creare il tag prima dell'ultimo aggiornamento del PDF.
 
 ## Artefatti locali da conservare
 
