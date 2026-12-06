@@ -4,7 +4,7 @@
 
 **Progetto di Machine Learning Security**  
 **Autori:** Riccardo D'Annibale e Fabrizio Giuseppe Mazzilli  
-**Data di aggiornamento:** 5 dicembre 2026
+**Data di aggiornamento:** 6 dicembre 2026
 
 # Come leggere questa relazione
 
@@ -30,6 +30,27 @@ Il progetto affronta cinque obiettivi collegati, mantenendo distinti il comporta
 **Conclusione complessiva:** E1-E3 costituiscono la valutazione principale del trasferimento X-LSB/spread-spectrum. E4 ha studiato QIM/AWGN sulla collezione GHRP/STL10, includendo detector, decoder e funzione host. E5 estende la caratterizzazione QIM a una distinta collezione di 1.000 checkpoint CNN-small CIFAR-10. Sul TEST E5, l'AUROC medio QIM resta vicino a 0,50 per tutti i detector e metodi; il controllo X-LSB X=23 è riconosciuto soprattutto dal detector A. Un'analisi esplorativa separata, condotta solo su VALIDATION e senza riaprire il TEST, estende gamma fino a 5: anche a una distorsione L2 relativa media di circa 30,7%, il ranking QIM resta vicino al caso, mentre X-LSB di norma comparabile è riconosciuto dal detector A. Il decoder E5 recupera il payload QIM esattamente nella griglia esplorativa senza AWGN. E5 non misura direttamente l'accuracy dei modelli host e non dimostra una generalizzazione universale del risultato.
 
 La repository contiene anche alcuni **documenti di protocollo storici e immutabili** relativi all'esperimento E2. Non sono manuali aggiuntivi: sono registri di integrità e autorizzazione che il codice sperimentale controlla tramite hash e percorso. Per questo motivo vengono conservati separatamente e non riscritti dentro questa relazione.
+
+## Contributo scientifico e perimetro della novità
+
+### Domanda scientifica
+
+Il progetto non propone un nuovo algoritmo di embedding né un nuovo detector. La domanda è se e in quali condizioni un detector few-shot addestrato su una specifica famiglia di modifiche dei pesi mantenga capacità discriminativa su perturbazioni generate con meccanismi differenti, e se la rilevabilità osservata sia spiegata soltanto dall'ampiezza numerica della modifica.
+
+### Contributi effettivamente prodotti
+
+1. **Trasferimento dipendente dall'implementazione (E1-E3).** Model X-Ray riporta trasferimento OOD dalla condizione X-LSB verso MaleficNet. E2 non riproduce MaleficNet: implementa un encoder keyed a codici ortogonali distinto e verifica se il trasferimento si estende anche a quella realizzazione. Nelle condizioni adottate l'AUROC scende da circa 0,90 su X-LSB X=23 a circa 0,47-0,49 sullo spread-spectrum del progetto. Il contributo è la caratterizzazione di questa specifica variante, non una confutazione del risultato OOD di Model X-Ray. E3 aiuta a diagnosticare la caduta della TPR, ma è un controllo retrospettivo sugli stessi risultati E2.
+2. **Separazione tra rilevabilità e recupero (E4-E5).** QIM è una tecnica consolidata e la sua applicazione al watermarking statico DNN è già stata studiata. Il progetto ne valuta una specifica variante scalar-dithered sui vettori di pesi, sotto AWGN e con detector few-shot Model X-Ray. La valutazione separa AUROC del detector, BER/recupero esatto del decoder e, solo dove effettivamente misurata, funzione host. In E5 il payload QIM può essere recuperato in molte condizioni mentre le AUROC detector restano prossime a 0,50: il recupero del messaggio e la rilevabilità del modello sono proprietà distinte nelle condizioni testate.
+3. **Struttura della perturbazione rispetto alla sua magnitudine (E5).** I controlli random L2-matched restano vicini al caso nel range ufficiale testato. Nello sweep aggiuntivo VALIDATION-only, QIM gamma=5 e X-LSB X=23 hanno distorsioni relative L2 medie comparabili (circa 0,307 e 0,312), ma il detector A ottiene AUROC centroid circa 0,507 su QIM e 0,790 su X-LSB. Questo è un indizio che la norma L2 da sola non spiega la risposta del detector; poiché il confronto è esplorativo e su VALIDATION, non viene presentato come risultato confermativo sul TEST.
+4. **Protocollo sperimentale tracciabile.** Il lavoro documenta split per identità, manifest e hash, soglie calibrate su validation e mantenute sul test, fit ripetuti, controlli matched e la distinzione tra output aggregati pubblici e artefatti raw conservati localmente.
+
+### Cosa non viene rivendicato
+
+Non rivendichiamo la prima applicazione di QIM ai pesi DNN, una nuova variante universale di spread-spectrum, un nuovo detector, la riproduzione di MaleficNet o la superiorità di Model X-Ray rispetto ai metodi di steganalisi statistici e black-box. Non affermiamo che QIM o spread-spectrum siano generalmente invisibili, né che l'utility dei modelli host sia preservata in E5. La seconda collezione E5 è distinta da quella GHRP/STL10, ma appartiene ancora alla stessa famiglia generale di CNN-small e non dimostra generalizzazione ad architetture indipendenti.
+
+### Sintesi della novità sostenibile
+
+Il contributo è una **caratterizzazione sperimentale comparativa**: documenta come una specifica implementazione spread-spectrum e una specifica variante scalar-dithered QIM si comportano quando vengono analizzate da Model X-Ray, distinguendo trasferimento del detector, recupero del payload, distorsione e funzionalità host. L'osservazione più interessante è che, nel confronto esplorativo E5, perturbazioni con distorsione L2 simile inducono risposte molto diverse nel detector A. È un risultato circoscritto e utile per formulare ipotesi successive, non una nuova soluzione generale alla steganalisi dei modelli.
 
 ## Workflow generale e perimetro della relazione
 
@@ -158,6 +179,23 @@ Anche il confronto OOD è diverso. Il paper valuta il trasferimento verso Malefi
 **Collocazione rispetto alla letteratura sulla steganalisi dei modelli.** La steganalisi dei parametri di reti neurali precede questo progetto: Yin et al. studiano bias statistici nei parametri e classificatori basati su tali caratteristiche [9]. Model X-Ray propone invece una rappresentazione GF e un detector few-shot Siamese per l'analisi white-box dei pesi [1]. Un filone distinto studia la steganalisi black-box tramite caratteristiche implicite ottenute dalle uscite dei modelli, senza accedere ai parametri [10]. Il nostro progetto resta nel perimetro white-box e riutilizza la pipeline Model X-Ray: non propone una nuova rappresentazione universale né un nuovo detector generale.
 
 **Collocazione rispetto a QIM.** Quantization Index Modulation è una tecnica consolidata di information embedding e digital watermarking [7]. È stata inoltre applicata direttamente ai pesi di reti neurali per watermarking statico e reversibile [8]. Pertanto non rivendichiamo come novità né QIM in sé né la sua applicazione ai pesi DNN. La domanda affrontata qui è più circoscritta: come si comporta uno specifico embedding scalar-dithered QIM, con payload inerte, quando viene analizzato da detector few-shot basati su Model X-Ray e sottoposto a un canale AWGN; il focus è sulla rilevabilità, sul recupero blind del payload e sul trade-off distorsione/robustezza, non sull'autenticazione reversibile del watermark.
+
+### 2.7.1 Mappa comparativa dei filoni correlati
+
+La letteratura si divide in filoni con obiettivi diversi; non è corretto trattare watermarking, steganografia e steganalisi come sinonimi.
+
+| Filone | Lavori rappresentativi | Meccanismo e obiettivo | Relazione con questo progetto |
+|---|---|---|---|
+| Watermarking dei parametri | Uchida et al. [11]; Qin et al. [8] | Inserire una firma nei pesi per proprietà, autenticazione o integrità; Qin et al. studiano anche QIM reversibile | Dimostra che watermarking e QIM nei DNN sono già noti; non è la novità rivendicata qui |
+| Model steganography / stegomalware | StegoNet [12], EvilModel [13], EvilModel 2.0 [14], MaleficNet [2], Yang et al. [15] | Nascondere payload nei parametri o durante il training; MaleficNet utilizza spread-spectrum con codifica di canale ed error correction | Motiva la minaccia; il nostro encoder spread-spectrum è un'implementazione educativa distinta da MaleficNet |
+| Steganalisi white-box statistica | Yin et al. [9], Zhao et al. [16] | Analisi di statistiche dei parametri; Zhao et al. costruiscono anche un modello di riferimento tramite fine-tuning e combinano momenti statistici | Approcci alternativi alla rappresentazione GF; non sono stati implementati né confrontati direttamente |
+| Steganalisi white-box few-shot | Model X-Ray [1] | Rappresentazione GF dei pesi e detector Siamese few-shot; il paper riporta anche trasferimento OOD verso MaleficNet | Detector upstream riutilizzato come riferimento sperimentale |
+| Steganalisi black-box | Tang et al. [17], Cao et al. [10] | Analisi di vettori di output o feature implicite ottenute interrogando il modello, senza accedere ai pesi | Approcci complementari non testati nel progetto |
+| QIM e direzioni recenti | Chen e Wornell [7], Long et al. [18], Xie e Wang [19], Hao et al. [20] | Fondamenti QIM, rassegna del campo e nuove strategie di embedding a bassa distorsione o durante la compressione | Contestualizzano il trade-off e l'evoluzione dell'embedding; non trasformano il nostro QIM in una tecnica nuova |
+
+**Implicazione per la novelty claim.** Model X-Ray ha già dimostrato un caso di trasferimento LSB-to-MaleficNet; quindi E2 non introduce il concetto di generalizzazione OOD. La domanda più precisa è se tale comportamento si estenda a una diversa realizzazione keyed spread-spectrum: nei nostri esperimenti non si estende. Analogamente, QIM e la steganalisi QIM non sono nuovi in generale; la parte specifica è la valutazione di una variante scalar-dithered applicata ai pesi float32 con Model X-Ray few-shot e AWGN, misurando separatamente il decoder. I metodi white-box statistici e black-box citati sopra non sono stati confrontati direttamente: il nostro lavoro non stabilisce una classifica tra detector.
+
+Nel 2026 la rassegna di Long et al. [18] organizza le tecniche di model steganography in metodi basati sul training, sulla modifica diretta e su backdoor, e discute separatamente steganalisi white-box e black-box. Xie e Wang [19] e Hao et al. [20] mostrano inoltre sviluppi recenti sul lato embedding. Questi lavori rafforzano la necessità di delimitare ogni risultato alla tecnica, al detector e alla popolazione effettivamente studiati.
 
 ## 2.8 Metriche: come leggere i numeri
 
@@ -756,14 +794,24 @@ e il run metadata sono artefatti separati dai risultati ufficiali E5.
 
 1. D. Gilkarov e R. Dubin, *Model X-Ray: Detection of Hidden Malware in AI Model Weights Using Few Shot Learning*, arXiv:2409.19310 (2024); versione journal in *Journal of Information Security and Applications*, vol. 101, settembre 2026, art. 104517, DOI: `10.1016/j.jisa.2026.104517`. Codice: <https://github.com/danigil/ModelXRay>.
 2. D. Hitaj et al., *MaleficNet: Hiding Malware into Deep Neural Networks Using Spread-Spectrum Channel Coding*, ESORICS 2022, DOI: `10.1007/978-3-031-17143-7_21`.
-3. D. Hitaj et al., *Do You Trust Your Model? Emerging Malware Threats in the Deep Learning Ecosystem*, arXiv:2403.03593 (2024).
+3. D. Hitaj et al., *Do You Trust Your Model? Emerging Malware Threats in the Deep Learning Ecosystem*, IEEE Transactions on Dependable and Secure Computing, 22(6), 6504-6521 (2025), DOI: `10.1109/TDSC.2025.3586703`; preprint arXiv:2403.03593 (2024).
 4. GHRP/STL10 checkpoint collection, Zenodo record 6631784, licenza CC BY 4.0: <https://zenodo.org/records/6631784>.
 5. CIFAR-10 CNN-small checkpoint collection, Zenodo record 6620869, DOI: `10.5281/zenodo.6620869`, licenza CC BY 4.0: <https://zenodo.org/records/6620869>.
 6. Model X-Ray upstream repository, licenza CC BY-NC-ND 4.0: <https://github.com/danigil/ModelXRay>.
 7. B. Chen e G. W. Wornell, *Quantization Index Modulation: A Class of Provably Good Methods for Digital Watermarking and Information Embedding*, IEEE Transactions on Information Theory, 47(4), 1423–1443 (2001), DOI: `10.1109/18.923725`.
 8. J. Qin, S. Lyu, F. Yang, J. Deng, Z. Xia e X. Cao, *Reversible Quantization Index Modulation for Static Deep Neural Network Watermarking*, arXiv:2305.17879 (2023): <https://arxiv.org/abs/2305.17879>.
 9. Y. Yin, W. Zhang, N. Yu e K. Chen, *Steganalysis of neural networks based on parameter statistical bias*, JUSTC, 52(1) (2022), DOI: `10.52396/JUSTC-2021-0197`.
-10. J. Cao, Z. Wang, Y. Hao et al., *Steganalysis of neural networks using implicit features*, Cybersecurity, 9, 83 (2026), DOI: `10.1186/s42400-025-00519-6`.
+10. J. Cao, Z. Wang, Y. Hao et al., *Steganalysis of neural networks using implicit features*, Cybersecurity, 9(1), 83 (2026), DOI: `10.1186/s42400-025-00519-6`.
+11. Y. Uchida, Y. Nagai, S. Sakazawa e S. Satoh, *Embedding Watermarks into Deep Neural Networks*, Proceedings of ACM ICMR 2017, pp. 269-277, DOI: `10.1145/3078971.3078974`.
+12. T. Liu, Z. Liu, Q. Liu, W. Wen, W. Xu e M. Li, *StegoNet: Turn Deep Neural Network into a Stegomalware*, Proceedings of ACSAC 2020, pp. 928-938, DOI: `10.1145/3427228.3427268`.
+13. Z. Wang, C. Liu e X. Cui, *EvilModel: Hiding Malware Inside of Neural Network Models*, Proceedings of IEEE ISCC 2021, pp. 1-7, DOI: `10.1109/ISCC53001.2021.9631425`.
+14. Z. Wang et al., *EvilModel 2.0: Bringing Neural Network Models into Malware Attacks*, Computers & Security, 120, 102807 (2022), DOI: `10.1016/j.cose.2022.102807`.
+15. Z. Yang, Z. Wang e X. Zhang, *A General Steganographic Framework for Neural Network Models*, Information Sciences, 643, 119250 (2023), DOI: `10.1016/j.ins.2023.119250`.
+16. N. Zhao, K. Chen, C. Qin, Y. Yin, W. Zhang e N. Yu, *Calibration-based Steganalysis for Neural Network Steganography*, Proceedings of the ACM Workshop on Information Hiding and Multimedia Security (IH&MMSec 2023), pp. 91-96, DOI: `10.1145/3577163.3595100`.
+17. X. Tang, Z. Wang e X. Zhang, *Steganalysis of Neural Networks Based on Symmetric Histogram Distribution*, Symmetry, 15(5), 1079 (2023), DOI: `10.3390/sym15051079`.
+18. L. Long, Z. Wang e X. Zhang, *Overview of Neural Network Model Steganography*, Journal of Image and Graphics, 31(1), 45-61 (2026), DOI: `10.11834/jig.250267`.
+19. Y. Xie e Z. Wang, *Low-Distortion Steganography in Neural Networks*, IEEE Transactions on Multimedia, 28, 2593-2607 (2026), DOI: `10.1109/TMM.2026.3651012`.
+20. Y. Hao, Z. Wang, X. Zhang e X. Li, *Model Steganography During Model Compression*, IEEE Transactions on Dependable and Secure Computing, 23(2), 4301-4309 (2026), DOI: `10.1109/TDSC.2025.3645268`.
 
 **Ambito del lavoro:** progetto universitario di ricerca. I risultati devono essere interpretati entro le condizioni sperimentali e i limiti esplicitati in questa relazione.
 
