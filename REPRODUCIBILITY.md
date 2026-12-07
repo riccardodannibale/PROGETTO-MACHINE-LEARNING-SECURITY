@@ -38,11 +38,74 @@ A successful aggregate audit prints PUBLISHED E2/E3 SUMMARY QA OK. These checks 
 |---|---|---|---|
 | E1 — X-LSB baseline | scripts/e1/ and historical scripts/run_e1_final_v2.py | manifests/e1_uniform_v1/ | results/test/e1_uniform_v2/, results/replicas/e1_mac_m4/, results/figures/e1/ |
 | E2 — spread-spectrum transfer | Historical entry points in scripts/, including run_e2_paired_v0.py and e2_synthetic_spread.py | docs/E2_*.md and shared E1 split manifest | results/e2_final/ |
+| E2 — matched-L2 geometry audit (exploratory) | scripts/e2_matched_l2_train_analysis.py and frozen E1/E2 helpers | 20 deterministic TRAIN identities; no detector, validation or test access | results/e2_matched_l2_train/ |
+| E2 — matched-payload recovery audit (exploratory) | scripts/e2_matched_payload_train_audit.py | Same 16-bit message; 20 TRAIN identities; exact recovery and per-identity L2 matching; no detector or validation/test access | results/e2_matched_payload_train_v1/ |
 | E3 — matched controls | scripts/e3/ | Retrospective paired analysis of E2 outputs | results/e3_final/ |
 | E4 — QIM/AWGN | scripts/e4/ | manifests/e4/ and docs/e4/ | results/e4/, including heldout_test_v1/ |
 | E5 — CIFAR-10 QIM | scripts/e5/ | manifests/e5/cifar10_seed_v1/ | results/e5/validation_v1/, heldout_test_v1/ and exploratory_validation_gamma_1_2_5/ |
 
 The E5 high-gamma sweep is validation-only and exploratory. It reuses existing fits, does not retrain or recalibrate, and is not an independent held-out test.
+
+### E2 matched-L2 geometry audit (exploratory, TRAIN-only)
+
+This post-freeze add-on measures perturbation geometry, not detector transfer. It uses 20 deterministic identities from the E1 TRAIN partition, matching spread alpha to the canonical X-LSB X=23 relative L2 separately for each identity. It does not access validation or test vectors, train or score a detector, or measure host utility. Payload capacity remains unmatched. The audit does not modify `docs/E2_PROTOCOL_FROZEN.md` or the official E2 results.
+
+The method and interpretation limits are documented in `docs/E2_MATCHED_L2_TRAIN_AUDIT.md`. Published inputs and outputs are in `results/e2_matched_l2_train/`.
+
+Verify the published artifacts from the repository root:
+
+~~~bash
+(cd results/e2_matched_l2_train && sha256sum -c SHA256SUMS)
+sha256sum scripts/e2_matched_l2_train_analysis.py
+~~~
+
+To regenerate the analysis from the local E1 weight matrix, use the reference Python environment and three new output directories. Existing output directories must not be overwritten.
+
+~~~bash
+set -euo pipefail
+
+PY="$HOME/mlsec-local/venvs/modelxray/bin/python"
+WEIGHTS="$HOME/mlsec-local/datasets/ghrp_zoos/d1_uniform_real/weights.npy"
+SPLITS="$PWD/manifests/e1_uniform_v1"
+
+SMOKE_OUT="$HOME/mlsec-local/runs/e2_g2_smoke_train_repro_v1"
+AUDIT_OUT="$HOME/mlsec-local/runs/e2_g2_intensity_audit_train_repro_v1"
+MATCHED_OUT="$HOME/mlsec-local/runs/e2_matched_l2_train_repro_v1"
+
+test ! -e "$SMOKE_OUT"
+test ! -e "$AUDIT_OUT"
+test ! -e "$MATCHED_OUT"
+
+"$PY" scripts/e2_synthetic_spread.py \
+  --weights "$WEIGHTS" --split-dir "$SPLITS" \
+  --out-dir "$SMOKE_OUT" --num-models 20 --bits 16 \
+  --alphas "0,0.05,0.1,0.16,0.24,0.32" --seed 42 --repeat 0
+
+"$PY" scripts/e2_intensity_train_audit.py \
+  --weights "$WEIGHTS" --split-dir "$SPLITS" \
+  --smoke-dir "$SMOKE_OUT" --out-dir "$AUDIT_OUT"
+
+"$PY" scripts/e2_matched_l2_train_analysis.py \
+  --weights "$WEIGHTS" --split-dir "$SPLITS" \
+  --audit-dir "$AUDIT_OUT" --out-dir "$MATCHED_OUT"
+~~~
+
+This reproduction path is restricted to TRAIN identities and does not reopen any held-out TEST set. The published `SHA256SUMS` covers the copied G2 inputs and matched-L2 output files. The analysis script hash is recorded in `matched_l2_config.json`. This exploratory add-on is separate from the frozen official E2 detector experiment.
+
+
+### E2 matched-payload recovery audit (TRAIN-only)
+
+The post-freeze audit uses 20 deterministic TRAIN identities and the same 16-bit synthetic message for canonical X-LSB X=23 and the project spread-spectrum encoder. It verifies exact recovery by both extraction paths and matches relative L2 per identity. X-LSB repeats the message 4,117 times; spread-spectrum distributes it over 16 orthogonal codes. Redundancy and perturbation geometry remain unmatched.
+
+No detector is trained or evaluated. Validation and TEST are not accessed, and official E2 results are unchanged. The script refuses to overwrite an existing output directory.
+
+Documentation: `docs/E2_MATCHED_PAYLOAD_TRAIN_AUDIT.md`.
+
+Verify the published artifacts:
+
+`(cd results/e2_matched_payload_train_v1 && sha256sum -c SHA256SUMS)`
+
+`sha256sum scripts/e2_matched_payload_train_audit.py`
 
 ## 4. Historical paths and protocol integrity
 

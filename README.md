@@ -25,6 +25,7 @@ Acquisition commands, extraction rules, checksums and public/local artifact boun
 1. The detector recognizes the strongest tested X-LSB condition (X=23), but this performance does not transfer to the project's spread-spectrum implementation.
 2. Payload recovery and detector recognition are distinct properties.
 3. In the E5 validation-only high-gamma comparison, QIM gamma=5 and X-LSB X=23 have similar mean relative L2 distortion (0.3074 and 0.3117), while detector A AUROC is approximately 0.507 and 0.790. This suggests perturbation structure matters beyond magnitude alone, but is not an independent held-out confirmation.
+4. Two post-freeze E2 audits on 20 TRAIN checkpoints match per-identity relative L2; the second also uses the same nominal 16-bit message and verifies exact recovery. X-LSB repeats it 4,117 times, so redundancy and perturbation geometry remain unmatched. Neither audit evaluates the detector or changes official E2 AUROC results. See [L2 audit](docs/E2_MATCHED_L2_TRAIN_AUDIT.md) and [matched-payload audit](docs/E2_MATCHED_PAYLOAD_TRAIN_AUDIT.md).
 
 We do not claim universal undetectability of QIM or spread-spectrum, general preservation of host utility, superiority over other steganalysis systems, or invention of QIM/Model X-Ray.
 

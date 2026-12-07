@@ -39,7 +39,7 @@ Il progetto non propone un nuovo algoritmo di embedding né un nuovo detector. L
 
 ### Contributi effettivamente prodotti
 
-1. **Trasferimento dipendente dall'implementazione (E1-E3).** Model X-Ray riporta trasferimento OOD dalla condizione X-LSB verso MaleficNet. E2 non riproduce MaleficNet: implementa un encoder keyed a codici ortogonali distinto e verifica se il trasferimento si estende anche a quella realizzazione. Nelle condizioni adottate l'AUROC scende da circa 0,90 su X-LSB X=23 a circa 0,47-0,49 sullo spread-spectrum del progetto. Il contributo è la caratterizzazione di questa specifica variante, non una confutazione del risultato OOD di Model X-Ray. E3 aiuta a diagnosticare la caduta della TPR, ma è un controllo retrospettivo sugli stessi risultati E2.
+1. **Trasferimento dipendente dall'implementazione (E1-E3).** Model X-Ray riporta trasferimento OOD dalla condizione X-LSB verso MaleficNet. E2 non riproduce MaleficNet: implementa un encoder keyed a codici ortogonali distinto e verifica se il trasferimento si estende anche a quella realizzazione. Nelle condizioni adottate l'AUROC scende da circa 0,90 su X-LSB X=23 a circa 0,47-0,49 sullo spread-spectrum del progetto. Il contributo è la caratterizzazione di questa specifica variante, non una confutazione del risultato OOD di Model X-Ray. E3 aiuta a diagnosticare la caduta della TPR, ma è un controllo retrospettivo sugli stessi risultati E2. Un audit geometrico esplorativo successivo, limitato a 20 identità TRAIN, ha inoltre appaiato per identità la norma relativa L2 di X-LSB e spread-spectrum; non ha però valutato il detector e non modifica i risultati ufficiali di trasferimento E2.
 2. **Separazione tra rilevabilità e recupero (E4-E5).** QIM è una tecnica consolidata e la sua applicazione al watermarking statico DNN è già stata studiata. Il progetto ne valuta una specifica variante scalar-dithered sui vettori di pesi, sotto AWGN e con detector few-shot Model X-Ray. La valutazione separa AUROC del detector, BER/recupero esatto del decoder e, solo dove effettivamente misurata, funzione host. In E5 il payload QIM può essere recuperato in molte condizioni mentre le AUROC detector restano prossime a 0,50: il recupero del messaggio e la rilevabilità del modello sono proprietà distinte nelle condizioni testate. In E4, invece, il confronto tra training clean e noise-aware non dimostra un vantaggio: il detector B era già al livello del caso sulla validation pulita e mancava un controllo positivo QIM rilevabile.
 3. **Struttura della perturbazione rispetto alla sua magnitudine (E5).** I controlli random L2-matched restano vicini al caso nel range ufficiale testato. Nello sweep aggiuntivo VALIDATION-only, QIM gamma=5 e X-LSB X=23 hanno distorsioni relative L2 medie comparabili (circa 0,307 e 0,312), ma il detector A ottiene AUROC centroid circa 0,507 su QIM e 0,790 su X-LSB. Questo è un indizio che la norma L2 da sola non spiega la risposta del detector; poiché il confronto è esplorativo e su VALIDATION, non viene presentato come risultato confermativo sul TEST.
 4. **Protocollo sperimentale tracciabile.** Il lavoro documenta split per identità, manifest e hash, soglie calibrate su validation e mantenute sul test, fit ripetuti, controlli matched e la distinzione tra output aggregati pubblici e artefatti raw conservati localmente.
@@ -298,6 +298,13 @@ Una differenza negativa indica che il ranking del rilevatore peggiora sulla cond
 
 Prima di aprire il test sono stati previsti controlli di integrità, verifica delle soglie e autorizzazione distinta alla fase di test. Il protocollo congelato e il record di autorizzazione sono conservati come documenti di audit separati.
 
+### Audit esplorativi post-freeze su TRAIN
+
+Due analisi supplementari hanno studiato separatamente l'intensità e il contenuto nominale del payload. L'audit geometrico ha appaiato la norma L2 relativa per identità, con scarto assoluto massimo di circa 1,35 × 10⁻⁹. Il successivo audit a payload appaiato ha usato lo stesso messaggio sintetico di 16 bit per X-LSB e spread-spectrum su 20 identità TRAIN: entrambi i decoder lo hanno recuperato esattamente in 20 casi su 20 e il massimo scarto L2 è stato 1,42 × 10⁻⁹.
+
+Questi controlli non appaiano la ridondanza: X-LSB ripete il messaggio 4.117 volte, mentre spread-spectrum usa 16 codici ortogonali. Non hanno addestrato né valutato detector, non hanno letto validation o TEST e non modificano le AUROC ufficiali. I metodi e i limiti sono descritti in [audit L2](../docs/E2_MATCHED_L2_TRAIN_AUDIT.md) e [audit a payload appaiato](../docs/E2_MATCHED_PAYLOAD_TRAIN_AUDIT.md).
+
+
 ## 4.3 E3 - Controlli matched e analisi retrospettiva
 
 **Domanda:** il calo di E2 può essere spiegato da differenze nei modelli benigni o da metadati associati alle classi?
@@ -427,17 +434,37 @@ Prima del test principale è stato eseguito un piccolo pilot solo su tre checkpo
 
 Nel pilot, il recupero dei 16 bit sintetici è riuscito per tutti e tre i checkpoint in entrambe le condizioni spread. Tuttavia tre modelli e 256 immagini non sono sufficienti per affermare che lo spread-spectrum preservi in generale l'utilità di una rete neurale.
 
-Il pilot riportato in tabella misura una perturbazione relativa media di X-LSB X=23 pari al 31,2191%, contro 16% e 24% per le due condizioni spread. Separatamente, l'audit G2 su 20 checkpoint del training pool ha misurato una norma relativa media X-LSB pari a 0,312615 (31,2615%). I due valori provengono da insiemi di checkpoint differenti e non vanno confusi. Pertanto X-LSB e spread non sono stati confrontati a parità perfetta né di norma relativa né di capacità del payload.
+Il pilot riportato in tabella misura una perturbazione relativa media di X-LSB X=23 pari al 31,2191%, contro 16% e 24% per le due condizioni spread. Separatamente, l'audit G2 su 20 checkpoint del training pool ha misurato una norma relativa media X-LSB pari a 0,312615 (31,2615%). I due valori provengono da insiemi di checkpoint differenti e non vanno confusi. Il confronto ufficiale E2 mantiene quindi una differenza di intensità e di capacità del payload. Un audit geometrico esplorativo successivo ha appaiato la norma relativa L2 per identità, ma non ha modificato il protocollo né le metriche ufficiali E2.
 
 **Ipotesi interpretativa da verificare.** Una possibile spiegazione è che il detector, almeno in parte, abbia appreso a riconoscere l'entità o la distribuzione della perturbazione numerica associata a X-LSB X=23, più che una firma specifica dell'operazione LSB. Nel pilot, X-LSB X=23 produce una perturbazione relativa intorno al 31,2% e riduce l'accuracy media delle CNN di 11,20 punti percentuali; le condizioni spread hanno norme relative del 16% e 24% e riduzioni di accuracy più contenute. Il fatto che X=1, 8 e 16 siano vicini al caso e che lo spread OOD non trasferisca il ranking è compatibile con questa ipotesi, ma **non la dimostra**: famiglie di embedding, distribuzione del rumore, capacità del payload e norma relativa cambiano insieme.
 
-Il test risolutivo richiede un confronto appaiato: per ogni checkpoint si dovrebbe generare X-LSB e spread con la stessa norma relativa misurata, mantenendo uguali identità, payload e preprocessing. Una griglia di intensità comuni (ad esempio 16%, 24% e circa 31%) permetterebbe di distinguere l'effetto della famiglia da quello dell'ampiezza della perturbazione. Sarebbe utile aggiungere un controllo con rumore non strutturato a norma appaiata e misurare l'utilità del modello su un numero maggiore di checkpoint.
+### Audit geometrico esplorativo a norma L2 appaiata (TRAIN-only)
+
+Per affrontare parzialmente il confondente relativo all'ampiezza della perturbazione è stato eseguito un audit aggiuntivo, successivo al freeze E2, su 20 identità selezionate deterministicamente dal pool TRAIN del manifest E1 (seed 42, repeat 0). Per ciascuna identità è stata ricostruita la perturbazione X-LSB X=23 attraverso la pipeline canonica; il parametro alpha dello spread-spectrum è stato poi impostato uguale alla norma relativa L2 misurata su quella stessa identità. L'analisi non ha addestrato né valutato detector e non ha letto validation o test.
+
+| Misura | Risultato |
+|---|---:|
+| Identità TRAIN | 20 |
+| Relative L2 media X-LSB | 0,3126152990 |
+| Relative L2 media spread appaiata | 0,3126152989 |
+| Scarto assoluto medio tra le norme | 4,77 × 10⁻¹⁰ |
+| Scarto assoluto massimo | 1,35 × 10⁻⁹ |
+| Similarità coseno media tra i vettori perturbazione | -0,008466 |
+| Recupero esatto del payload spread | 20/20 (100%) |
+
+La norma relativa è quindi appaiata con errore numerico trascurabile nel campione considerato. La similarità coseno media prossima a zero indica un basso allineamento medio tra le direzioni delle due perturbazioni in queste 20 identità; non dimostra ortogonalità generale né una differenza causale nella rilevabilità. Il recupero esatto riguarda il solo payload spread sintetico da 16 bit.
+
+Questo audit **non appaia la capacità del payload**: X-LSB X=23 interessa fino a 23 posizioni di bit per ciascuno dei 2.864 pesi, mentre lo spread trasporta 16 bit sintetici. Il numero di posizioni interessate da X-LSB non va interpretato come numero di bit indipendenti recuperabili. L'audit, inoltre, non misura AUROC, TPR, utility del modello host o generalizzazione.
+
+Il confronto geometrico mostra che è possibile controllare la norma relativa mantenendo differenti le direzioni delle perturbazioni; non stabilisce se il detector risponderebbe diversamente a X-LSB e spread a parità di norma. Per verificare questa ipotesi servirebbe un protocollo detector distinto, con capacità del payload controllata e un nuovo holdout indipendente. I TEST già consultati restano esclusi da qualsiasi nuova selezione o valutazione.
+
+Gli artefatti, gli input G2, lo script, le configurazioni e i relativi hash sono pubblicati in `results/e2_matched_l2_train/`. Questa analisi è un'aggiunta esplorativa e non modifica il protocollo E2 congelato né i suoi risultati ufficiali.
 
 # 9. Limiti e validità delle conclusioni
 
 1. **Una sola collezione di checkpoint.** Non viene dimostrata la generalizzazione a zoo indipendenti, altre architetture o modelli di dimensioni differenti.
 2. **Identità di test riutilizzate.** Le dieci ripetizioni riutilizzano le stesse 200 identità; non sono dieci test set indipendenti.
-3. **Intensità non perfettamente appaiate.** X-LSB X=23 e spread alpha=0,24/0,16 differiscono per perturbazione relativa e capacità del messaggio.
+3. **Confronto del payload solo parzialmente appaiato.** Il confronto ufficiale E2 resta quello congelato, con X-LSB X=23 e spread-spectrum da 16 bit. Due audit post-freeze su 20 identità TRAIN hanno approfondito i confondenti: il primo ha appaiato la norma L2; il secondo ha usato lo stesso messaggio nominale di 16 bit in entrambe le codifiche, verificandone il recupero esatto e appaiando nuovamente la norma L2. Nel secondo audit X-LSB ripete il messaggio 4.117 volte nei propri slot, mentre spread lo distribuisce su 16 codici ortogonali. La ridondanza e la geometria non sono quindi appaiate. Nessuno dei due audit ha valutato il detector: le AUROC ufficiali restano invariate e il confronto causale tra tecniche rimane limitato.
 4. **E3 retrospettivo.** E3 analizza i punteggi di E2 dopo l'apertura del test; non costituisce un nuovo holdout cieco.
 5. **Payload sintetici.** Non sono stati incorporati né eseguiti malware o contenuti eseguibili.
 6. **Pilot di utilità limitato.** La valutazione di utilità usa tre checkpoint e 256 immagini per modello; non supporta conclusioni generali.
@@ -530,6 +557,13 @@ Le AUROC centroid medie sui dieci fit sono:
 Per la validation E4 a eta=0,005, le AUROC centroid medie sono 0,4998 ± 0,0018 per B e 0,4996 ± 0,0037 per C; le AUROC 1-NN sono 0,4986 ± 0,0050 per B e 0,5005 ± 0,0035 per C.
 
 I risultati B/C sono vicini al livello del caso sulla validation. In questi dati non emerge un vantaggio di validation del detector C rispetto a B. Questo è un limite sostanziale per la domanda di remediation: se il detector clean B non distingue già i campioni QIM puliti, non esiste una capacità di base affidabile rispetto alla quale misurare un recupero dovuto a C. Inoltre il protocollo non include un controllo positivo (per esempio un QIM con intensità maggiore, selezionato senza usare il TEST) che dimostri la sensibilità della pipeline GF/detector a una condizione QIM rilevabile. Detector A usa la validation E1, mentre B/C usano la validation E4: i valori di A non sono quindi un confronto appaiato con B/C. Le conclusioni sul confronto B/C restano limitate alla validation e non anticipano l'esito sul test set.
+
+### 11.3.1 Audit diagnostico post hoc degli embedding B/C
+
+L'audit dei supporti TRAIN nei 20 fit ufficiali rileva un rapporto tra distanza cross-ID di classe diversa e distanza cross-ID della stessa classe pari a 0,999558 per B e 0,999746 per C. Le coppie benign/stego dello stesso checkpoint sono invece molto più vicine. Il risultato è coerente con embedding che conservano la somiglianza dell'identità sorgente senza separare efficacemente le classi tra checkpoint diversi.
+
+L'analisi non ha eseguito nuovo training né letto validation o TEST. Non identifica una causa radice unica e non dimostra l'efficacia o l'inefficacia generale del noise-aware training. Metodo, risultati e limiti sono descritti in [E4 B/C embedding audit](../docs/e4/E4_BC_EMBEDDING_COLLAPSE_AUDIT.md).
+
 
 ## 11.4 Pilot QIM di micro-perturbazione e canale AWGN
 
