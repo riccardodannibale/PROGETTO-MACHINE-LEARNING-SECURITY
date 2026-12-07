@@ -1,0 +1,21 @@
+{
+  "purpose": "E2 GATE E2-0 only; preliminary/train only; NO OOD test/detector",
+  "algorithm": "e2-keyed-orthogonal-spread-v0-educational",
+  "no_real_malware": true,
+  "no_checkpoint_written": true,
+  "seed": 42,
+  "repeat": 0,
+  "n_bits": 16,
+  "n_models": 20,
+  "alphas": [
+    0.0,
+    0.05,
+    0.1,
+    0.16,
+    0.24,
+    0.32
+  ],
+  "weights_sha256": "5a03ff6349010405fd05c7c27aee746143259fdf0a000acb4c9e05cbc8dd60ad",
+  "splits_sha256": "3f4236bf2b3e7a91e11dd67037c5dc3262382fd8c77ce333b49f30d6e4b93a6f",
+  "code_sha256": "70d9e0c02fd26dffc7d69f3fbbdb70cd3219844200c625891797eb13ee544edd"
+}

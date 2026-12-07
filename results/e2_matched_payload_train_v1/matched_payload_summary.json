@@ -1,0 +1,18 @@
+{
+  "scope": "exploratory TRAIN-only coding/recovery audit",
+  "n_train_identities": 20,
+  "message_bits_per_identity": 16,
+  "xlsb_x": 23,
+  "xlsb_payload_slots": 65872,
+  "xlsb_repetitions_of_16bit_message": 4117,
+  "xlsb_exact_recovery_rate": 1.0,
+  "spread_exact_recovery_rate": 1.0,
+  "mean_xlsb_relative_l2": 0.30060092001156274,
+  "mean_spread_relative_l2": 0.3006009200724863,
+  "max_absolute_relative_l2_gap": 1.420310313804407e-09,
+  "mean_delta_cosine_similarity": -0.0019303781352848898,
+  "same_nominal_message_length": true,
+  "redundancy_and_geometry_matched": false,
+  "detector_evaluated": false,
+  "validation_or_test_read": false
+}

@@ -1,0 +1,41 @@
+{
+  "scope": "E2 G2 exploratory TRAIN ONLY; no ML detector, no validation/test vectors",
+  "e1_runner_sha256": "a75aa3d844bb695a6d6155fe808394025b04c480d74d1e1b856eec5ca6f9c037",
+  "spread_sha256": "70d9e0c02fd26dffc7d69f3fbbdb70cd3219844200c625891797eb13ee544edd",
+  "upstream_commit": "a880e332f556fc71faf8d3753931005d5d019339",
+  "weights_sha256": "5a03ff6349010405fd05c7c27aee746143259fdf0a000acb4c9e05cbc8dd60ad",
+  "splits_sha256": "3f4236bf2b3e7a91e11dd67037c5dc3262382fd8c77ce333b49f30d6e4b93a6f",
+  "script_sha256": "e3bb2fb669ff3aae36f2a3412fae5e9e3a8d69f4217f9833ec37735c0500e51b",
+  "seed": 42,
+  "repeat": 0,
+  "n_models": 20,
+  "lsb_x": 23,
+  "spread_alphas": [
+    0.16,
+    0.24
+  ],
+  "spread_bits": 16,
+  "identity_row_indices": [
+    84,
+    85,
+    90,
+    120,
+    186,
+    406,
+    411,
+    445,
+    511,
+    517,
+    644,
+    690,
+    717,
+    735,
+    757,
+    759,
+    785,
+    839,
+    958,
+    997
+  ],
+  "method": "intercept x_lsb_attack return in canonical img_pp_xlsb_attack (before imaging)"
+}

@@ -1,0 +1,18 @@
+{
+  "scope": "Exploratory paired perturbation geometry; TRAIN identities only",
+  "n_train_identities": 20,
+  "matching_rule": "per identity, spread alpha = canonical X-LSB X=23 relative L2",
+  "mean_xlsb_relative_l2": 0.312615298998027,
+  "mean_spread_relative_l2": 0.31261529889276385,
+  "mean_absolute_relative_l2_gap": 4.770704054024577e-10,
+  "max_absolute_relative_l2_gap": 1.3533463794068723e-09,
+  "mean_delta_cosine_similarity": -0.008466359126511381,
+  "mean_xlsb_changed_fraction": 1.0,
+  "mean_spread_changed_fraction": 1.0,
+  "spread_exact_recovery_rate": 1.0,
+  "spread_mean_ber": 0.0,
+  "payload_capacity_matched": false,
+  "detector_evaluated": false,
+  "validation_or_test_read": false,
+  "interpretation_limit": "Does not measure detector transfer, stealth, utility, or generalization."
+}
