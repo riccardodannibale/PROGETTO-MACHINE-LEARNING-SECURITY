@@ -62,4 +62,4 @@ The setup check verifies the pinned submodule, imports, dependencies, published 
 
 ## Final report, citation and licence
 
-Read [the full report](report/final_report.md) for the methodology, detailed results, related work, interpretation and limitations. The submitted PDF is [Beyond_the_X-Ray_final_report.pdf](Beyond_the_X-Ray_final_report.pdf). Citation metadata is in [CITATION.cff](CITATION.cff); see [LICENSE](LICENSE) for the project-code licence. Third-party components and datasets retain their own licences.
+Read [the full report](report/final_report.md) for the methodology, detailed results, related work, interpretation and limitations. The root PDF [Beyond_the_X-Ray_final_report.pdf](Beyond_the_X-Ray_final_report.pdf) must be regenerated from the current Markdown source before submission using `scripts/export_report_pdf.sh`; the source was updated on 8 December 2026. The Beamer source and build instructions are in `presentation/`. Citation metadata is in [CITATION.cff](CITATION.cff); see [LICENSE](LICENSE) for the project-code licence. Third-party components and datasets retain their own licences.
