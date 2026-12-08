@@ -28,6 +28,7 @@ sys.path.insert(0, str(UPSTREAM))
 
 from run_e1_final_v2 import (  # noqa: E402
     calc_metrics,
+    deterministic_payload,
     margins_and_reference_preds,
     sha256,
     split_ids,
@@ -39,13 +40,14 @@ DEFAULT_WEIGHTS = Path.home() / "mlsec-local/datasets/ghrp_zoos/d1_uniform_real/
 DEFAULT_SPLITS = ROOT / "manifests/e1_uniform_v1"
 BASE_PAYLOAD_NBYTES = 256
 
-TRAIN_MODES = ("batch_A", "aligned_A", "independent_permuted")
+TRAIN_MODES = ("batch_A", "aligned_A", "independent_permuted", "independent_random")
 EVAL_MODES = (
     "batch_A",
     "batch_B",
     "aligned_A",
     "aligned_B",
     "independent_permuted",
+    "independent_random",
 )
 ROLE_CODES = {"support": 11, "calibration": 23, "evaluation": 37}
 
@@ -81,6 +83,12 @@ def payload_for(mode: str, *, payload_a: bytes, payload_b: bytes,
         return payload_a
     if mode.endswith("_B"):
         return payload_b
+    if mode == "independent_random":
+        if row_index is None:
+            raise ValueError("independent_random requires row_index")
+        return deterministic_payload(
+            master_seed=master_seed, repeat=repeat, x=x, row_index=row_index
+        )
     if mode == "independent_permuted":
         if row_index is None:
             raise ValueError("independent_permuted requires row_index")
@@ -139,19 +147,18 @@ def apply_policy(
             stego = np.empty_like(attacked)
             stego[permutation] = attacked
             for position, row_index in enumerate(ordered_ids):
-                row_payload = source[
-                    (position * per_row_bytes) % len(source):
-                    ((position * per_row_bytes) % len(source)) + min(per_row_bytes, len(source))
-                ]
-                # The actual row stream may wrap/repeat the 256-byte source many
-                # times; offset and source hash define it without storing malware.
+                offset = (position * per_row_bytes) % len(source)
+                repeated = source * ((offset + per_row_bytes + len(source) - 1) // len(source))
+                row_payload = repeated[offset:offset + per_row_bytes]
+                # The upstream function tiles the short payload to the full batch
+                # capacity, then assigns this complete consecutive segment to row.
                 records.append({
                     "row_index": int(row_index),
                     "mode": mode,
                     "batch_position": int(position),
-                    "stream_offset_mod_payload_bytes": int((position * per_row_bytes) % len(source)),
+                    "stream_offset_mod_payload_bytes": int(offset),
                     "payload_source_sha256": hashlib.sha256(source).hexdigest(),
-                    "payload_segment_prefix_sha256": hashlib.sha256(row_payload).hexdigest(),
+                    "payload_segment_sha256": hashlib.sha256(row_payload).hexdigest(),
                     "per_row_capacity_bytes": int(per_row_bytes),
                 })
             return stego.astype(np.float32, copy=False), records
@@ -362,6 +369,7 @@ def main() -> None:
         "base_payload_bytes": BASE_PAYLOAD_NBYTES,
         "payload_A_B_relation": "B is a permutation of the exact 256 bytes in A; byte histograms identical",
         "independent_permuted": "one deterministic permutation of A per source checkpoint; exact byte histogram preserved",
+        "independent_random": "same deterministic per-checkpoint PRNG payload policy as historical E1 runner",
         "partition": "E1 TRAIN only, deterministic 100 support candidates / 200 internal calibration / 300 internal evaluation",
         "few_shot_support": "3 benign + 3 stego examples per fit",
         "primary_metric": "AUROC",
