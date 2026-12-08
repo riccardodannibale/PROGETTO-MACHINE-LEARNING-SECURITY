@@ -427,6 +427,8 @@ def aggregate_outputs(out_dir: Path) -> None:
     score_frames = []
     manifest_frames = []
     for fit_dir in sorted(out_dir.glob("fit_x*_rep*_train_*")):
+        if fit_dir.name.endswith(".partial"):
+            continue
         for name, sink in (
             ("metrics.csv", metrics_frames),
             ("scores_per_identity.csv", score_frames),
@@ -585,7 +587,37 @@ def main() -> None:
 
                 partial_dir = fit_dir.with_name(fit_dir.name + ".partial")
                 if partial_dir.exists():
-                    raise RuntimeError(f"Incomplete partial fit exists; inspect before retry: {partial_dir}")
+                    partial_required = (
+                        partial_dir / "metrics.csv",
+                        partial_dir / "scores_per_identity.csv",
+                        partial_dir / "payload_manifest.csv",
+                        partial_dir / "fit_config.json",
+                    )
+                    if all(path.is_file() for path in partial_required):
+                        saved = json.loads((partial_dir / "fit_config.json").read_text())
+                        expected_saved = {
+                            "x_anchor": x,
+                            "repeat": repeat,
+                            "fit_seed": fit_seed,
+                            "train_mode": train_mode,
+                            "support_design": args.support_design,
+                            "support_benign_identity_indices": [int(v) for v in support_benign_ids],
+                            "support_stego_identity_indices": [int(v) for v in support_stego_ids],
+                            "calibration_identity_indices": [int(v) for v in calibration_ids],
+                            "evaluation_identity_indices": [int(v) for v in evaluation_ids],
+                            "validation_rows_indexed": False,
+                            "test_rows_indexed": False,
+                        }
+                        if any(saved.get(key) != value for key, value in expected_saved.items()):
+                            raise RuntimeError(
+                                f"Complete-looking partial fit has mismatched provenance: {partial_dir}"
+                            )
+                        partial_dir.rename(fit_dir)
+                        print(f"Recovered fully written fit directory {fit_dir.name}", flush=True)
+                        continue
+                    raise RuntimeError(
+                        f"Incomplete partial fit exists; inspect and remove only if incomplete: {partial_dir}"
+                    )
                 partial_dir.mkdir(parents=True)
 
                 random.seed(fit_seed)
@@ -681,7 +713,36 @@ def main() -> None:
                 import gc
                 gc.collect()
 
+    expected_fit_dirs = [
+        out_dir / f"fit_x{x:02d}_rep{repeat:02d}_train_{train_mode}"
+        for x in args.x_anchors
+        for repeat in range(args.n_repeats)
+        for train_mode in args.train_modes
+    ]
+    incomplete = [
+        str(path) for path in expected_fit_dirs
+        if not all((path / name).is_file() for name in (
+            "metrics.csv", "scores_per_identity.csv", "payload_manifest.csv", "fit_config.json"
+        ))
+    ]
+    if incomplete:
+        raise RuntimeError(
+            "Cannot mark run complete; missing or incomplete fits: " + ", ".join(incomplete[:10])
+        )
     aggregate_outputs(out_dir)
+    completion = {
+        "complete": True,
+        "n_completed_fits": len(expected_fit_dirs),
+        "n_expected_fits": len(expected_fit_dirs),
+        "run_config_sha256": sha256(config_path),
+        "metrics_per_fit_sha256": sha256(out_dir / "metrics_per_fit.csv"),
+        "scores_per_identity_sha256": sha256(out_dir / "scores_per_identity.csv.gz"),
+        "payload_manifest_sha256": sha256(out_dir / "payload_manifest.csv"),
+        "official_e1_validation_indexed": False,
+        "official_e1_test_indexed": False,
+        "e4_e5_test_indexed": False,
+    }
+    (out_dir / "RUN_COMPLETE.json").write_text(json.dumps(completion, indent=2, sort_keys=True) + "\n")
     print(f"All requested fits complete or already present. Outputs: {out_dir}", flush=True)
     print("Official E1 VALIDATION/TEST and E4/E5 TEST were not indexed.", flush=True)
 
