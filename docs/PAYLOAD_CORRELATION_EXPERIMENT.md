@@ -42,7 +42,7 @@ The runner uses only rows assigned to E1's existing TRAIN partition. It does not
 
 The 600 TRAIN identities are partitioned deterministically and disjointly into:
 
-- 100 candidate support identities; each fit samples three identities from this pool, matching the paper's 3 benign + 3 stego few-shot support size;
+- 100 candidate support identities; each fit samples six distinct identities from this pool, using three as benign support and three as stego support. This matches the paper's 3+3 support count and avoids pairing the same host as both labels in the support set;
 - 200 internal calibration identities;
 - 300 internal evaluation identities.
 
@@ -50,7 +50,7 @@ The calibration/evaluation pools are reused across paired conditions. These are 
 
 ## Paired detector design
 
-For every X anchor and repeat, the same three support identities, fit seed, calibration identities and evaluation identities are used across training policies.
+For every X anchor and repeat, the same six support identities (three benign and three stego), fit seed, calibration identities and evaluation identities are used across training policies.
 
 Default training policies:
 
