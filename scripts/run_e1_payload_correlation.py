@@ -38,7 +38,7 @@ from run_e1_final_v2 import (  # noqa: E402
 EXPECTED_UPSTREAM = "a880e332f556fc71faf8d3753931005d5d019339"
 DEFAULT_WEIGHTS = Path.home() / "mlsec-local/datasets/ghrp_zoos/d1_uniform_real/weights.npy"
 DEFAULT_SPLITS = ROOT / "manifests/e1_uniform_v1"
-BASE_PAYLOAD_NBYTES = 256
+BASE_PAYLOAD_NBYTES = 32_768
 
 TRAIN_MODES = ("batch_A", "aligned_A", "independent_permuted", "independent_random")
 EVAL_MODES = (
@@ -350,7 +350,7 @@ def parse_args() -> argparse.Namespace:
     args = parser.parse_args()
 
     if args.n_repeats < 1 or args.n_support != 3:
-        parser.error("Use positive repeats and exactly 3 paired few-shot support identities")
+        parser.error("Use positive repeats and exactly 3 few-shot support identities per class")
     if not args.x_anchors or any(x not in (8, 16, 23) for x in args.x_anchors):
         parser.error("This protocol allows X anchors 8, 16 and 23 only")
     if len(args.x_anchors) != len(set(args.x_anchors)):
@@ -494,6 +494,9 @@ def main() -> None:
 
     for x in args.x_anchors:
         per_row_bytes = (x * 2864 + 7) // 8
+        support_batch_capacity = 3 * per_row_bytes
+        if len(payload_a) <= support_batch_capacity:
+            raise AssertionError("Payload A must exceed 3-row support batch capacity to avoid tiling in the support batch")
         for repeat in range(args.n_repeats):
             support_rng = np.random.default_rng(args.seed + repeat)
             if args.support_design == "e1_paired":
