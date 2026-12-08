@@ -4,7 +4,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from scripts.run_modelxray_on_maleficnet_pair import summarize_records
+import numpy as np
+
+from scripts.run_modelxray_on_maleficnet_pair import (
+    continuous_distance_margins,
+    summarize_records,
+)
 
 
 def test_single_pair_summary_reports_fit_consistency_not_population_rates():
@@ -55,3 +60,28 @@ def test_single_pair_summary_never_creates_population_auroc():
     assert "auroc" not in group
     assert "tpr" not in group
     assert "fpr" not in group
+
+
+def test_continuous_distance_margins_accept_exact_1nn_ties():
+    class DummyModel:
+        train_data = {
+            "x_train_embeddings": np.asarray(
+                [[0.0, 0.0], [0.0, 2.0], [4.0, 0.0], [4.0, 2.0]],
+                dtype=np.float32,
+            ),
+            "y": np.asarray([0, 0, 1, 1], dtype=np.int64),
+        }
+
+        def get_embeddings(self, images):
+            return np.asarray(images, dtype=np.float32)
+
+    queries = np.asarray(
+        [[0.25, 0.0], [3.75, 2.0], [2.0, 0.0]],
+        dtype=np.float32,
+    )
+    scores = continuous_distance_margins(DummyModel(), queries)
+
+    assert scores["nn"][0] < 0.0
+    assert scores["nn"][1] > 0.0
+    assert np.isclose(scores["nn"][2], 0.0)
+    assert np.isfinite(scores["centroid"]).all()
