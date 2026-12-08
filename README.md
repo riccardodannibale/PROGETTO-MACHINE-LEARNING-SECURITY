@@ -31,6 +31,8 @@ Acquisition commands, extraction rules, checksums and public/local artifact boun
 6. E5 v2 payload recovery is exact for `gamma=0.10` through `eta=0.01` and for `gamma=0.20` through `eta=0.02`, but the reported mean relative-L2 ratios are 8.2888 and 16.5804 (about 829% and 1,658%). These are very large weight perturbations; E5 v2 does not measure host-model accuracy or utility.
 7. In E4's supplementary shared-layout QIM diagnostic (gamma 0.52, 179 repetitions, five fits), QIM reaches AUROC 0.648 centroid and 0.625 1-NN with 25.86% mean relative L2. A paired bootstrap gives QIM-minus-X-LSB differences of -0.111 [-0.196, -0.039] for centroid and -0.046 [-0.116, +0.022] for 1-NN. This is a moderate positive control for that specific high-redundancy layout, not for the frozen E4 v1 QIM configuration. The paired clean/noise-aware follow-up finds no C advantage.
 
+A separate upstream MaleficNet smoke test was completed on one DenseNet121 with an inert 256-byte payload and exact byte-level recovery. It verifies that the original embedding/extraction pipeline ran; it is not an evaluation of Model X-Ray detection on MaleficNet. E1 also shows an unresolved discrepancy with the Model X-Ray v1 preprint at X=8/16; the different per-checkpoint payload policy is a plausible, unverified confounder.
+
 We do not claim universal undetectability of QIM or spread-spectrum, general preservation of host utility, superiority over other steganalysis systems, or invention of QIM/Model X-Ray.
 
 ## Repository map
