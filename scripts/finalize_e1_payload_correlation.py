@@ -163,6 +163,17 @@ def main() -> None:
             raise ValueError(f"Fit {key} does not contain centroid and 1-NN")
     if set(scores["label"].unique()) != {0, 1}:
         raise ValueError("Expected both benign and stego evaluation classes")
+    for key, frame in scores.groupby(
+        ["x_anchor", "repeat", "train_mode", "eval_mode", "method"]
+    ):
+        negative = frame[frame["label"] == 0]["row_index"]
+        positive = frame[frame["label"] == 1]["row_index"]
+        if len(negative) != 300 or len(positive) != 300:
+            raise ValueError(f"Unexpected evaluation class counts for {key}")
+        if negative.duplicated().any() or positive.duplicated().any():
+            raise ValueError(f"Duplicate source identity in evaluation scores for {key}")
+        if set(negative) != set(positive):
+            raise ValueError(f"Benign/stego evaluation identities are not paired for {key}")
 
     summary = (
         scores.groupby(["x_anchor", "train_mode", "eval_mode", "method"])
