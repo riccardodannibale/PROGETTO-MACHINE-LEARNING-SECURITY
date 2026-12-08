@@ -72,8 +72,9 @@ The runner writes configuration and payload manifests, per-fit metrics and per-i
 
 ## X anchors and run stages
 
-- Pilot: X=8 and X=23, 10 repeats.
-- Confirmatory expansion, conditional on pilot sanity checks: X=8, X=16 and X=23, 30 repeats.
+- Initial sanity pilot: X=8 and X=23, 5 repeats.
+- Extended pilot, conditional on passing the sanity checks: X=8 and X=23, 10 repeats.
+- Confirmatory expansion, conditional on stable positive controls and variance: X=8, X=16 and X=23, 30 repeats.
 
 X=8 is the primary discrepancy anchor; X=23 is the existing positive-control anchor. X=16 is a secondary discrepancy anchor.
 
@@ -180,7 +181,7 @@ OUT="$HOME/mlsec-local/runs/e1_payload_correlation_pilot_20261208"
   --n-bootstrap 2000
 ```
 
-This first run is a pilot/sanity screen: 5 paired fit repeats at the discrepancy anchor X=8 and positive-control anchor X=23, with all four training policies and all six evaluation policies. It is not the final inferential run. Review X=23 positive-control performance and the fit-level variance before expanding to 10 or 30 repeats and adding X=16.
+This first run is only a sanity screen: 5 paired fit repeats at the discrepancy anchor X=8 and positive-control anchor X=23, with all four training policies and all six evaluation policies. It is not the final inferential run. Review the X=23 positive control, calibration behaviour, fit-level variance and effective-payload audit before expanding to 10 repeats and then the 30-repeat X=8/16/23 confirmatory matrix.
 
 If the process stops, completed fit directories are retained and are skipped on rerun with the same configuration. If a directory ending in `.partial` remains, inspect it before removing it; it does not represent a completed fit. Never alter the frozen E1 split files or run with a TEST stage.
 
