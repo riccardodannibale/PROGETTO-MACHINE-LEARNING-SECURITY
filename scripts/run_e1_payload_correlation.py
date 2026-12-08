@@ -77,6 +77,16 @@ def make_base_payloads(master_seed: int) -> tuple[bytes, bytes]:
     return payload_a, payload_b
 
 
+
+def shared_batch_segment(source: bytes, position: int, per_row_bytes: int) -> tuple[int, bytes]:
+    """Exact per-row byte segment assigned by upstream batch-stream X-LSB."""
+    if not source or position < 0 or per_row_bytes < 1:
+        raise ValueError("Invalid source payload, batch position or row capacity")
+    offset = (position * per_row_bytes) % len(source)
+    repeated = source * ((offset + per_row_bytes + len(source) - 1) // len(source))
+    return offset, repeated[offset:offset + per_row_bytes]
+
+
 def payload_for(mode: str, *, payload_a: bytes, payload_b: bytes,
                 master_seed: int, repeat: int, x: int, row_index: int | None) -> bytes:
     if mode.endswith("_A"):
@@ -147,9 +157,7 @@ def apply_policy(
             stego = np.empty_like(attacked)
             stego[permutation] = attacked
             for position, row_index in enumerate(ordered_ids):
-                offset = (position * per_row_bytes) % len(source)
-                repeated = source * ((offset + per_row_bytes + len(source) - 1) // len(source))
-                row_payload = repeated[offset:offset + per_row_bytes]
+                offset, row_payload = shared_batch_segment(source, position, per_row_bytes)
                 # The upstream function tiles the short payload to the full batch
                 # capacity, then assigns this complete consecutive segment to row.
                 records.append({
