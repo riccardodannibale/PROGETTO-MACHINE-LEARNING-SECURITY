@@ -667,7 +667,7 @@ Le AUROC centroid medie sui dieci fit sono:
 
 Per la validation E4 a eta=0,005, le AUROC centroid medie sono 0,4998 ± 0,0018 per B e 0,4996 ± 0,0037 per C; le AUROC 1-NN sono 0,4986 ± 0,0050 per B e 0,5005 ± 0,0035 per C.
 
-I risultati B/C sono vicini al livello del caso sulla validation. In questi dati non emerge un vantaggio di validation del detector C rispetto a B. Questo è un limite sostanziale per la domanda di remediation: se il detector clean B non distingue già i campioni QIM puliti, non esiste una capacità di base affidabile rispetto alla quale misurare un recupero dovuto a C. Inoltre il protocollo non include un controllo positivo (per esempio un QIM con intensità maggiore, selezionato senza usare il TEST) che dimostri la sensibilità della pipeline GF/detector a una condizione QIM rilevabile. Detector A usa la validation E1, mentre B/C usano la validation E4: i valori di A non sono quindi un confronto appaiato con B/C. Le conclusioni sul confronto B/C restano limitate alla validation e non anticipano l'esito sul test set.
+I risultati B/C sono vicini al livello del caso sulla validation. In questi dati non emerge un vantaggio di validation del detector C rispetto a B. Questo è un limite sostanziale per la domanda di remediation: se il detector clean B non distingue già i campioni QIM puliti, non esiste una capacità di base affidabile rispetto alla quale misurare un recupero dovuto a C. Il protocollo congelato v1 non include un controllo positivo QIM interno, selezionato senza usare il TEST, che dimostri la sensibilità della pipeline GF/detector a una condizione QIM rilevabile. I follow-up TRAIN-only descritti nella sezione 11.6 sono stati progettati successivamente e forniscono un controllo positivo solo per una variante shared-layout molto più ridondante; non modificano il protocollo v1. Detector A usa la validation E1, mentre B/C usano la validation E4: i valori di A non sono quindi un confronto appaiato con B/C. Le conclusioni sul confronto B/C restano limitate alla validation e non anticipano l'esito sul test set.
 
 ### 11.3.1 Audit diagnostico post hoc degli embedding B/C
 
@@ -1272,6 +1272,11 @@ La repository è organizzata per separare codice, protocolli, risultati e verifi
 | `results/e5/validation_v1/validation_payload_recovery_summary.csv` | BER, recupero esatto e distorsione E5 in validation. |
 | `results/e5/heldout_test_v1/test_summary.csv` | Metriche aggregate centroid e nearest-neighbour dei detector E5 sul TEST. |
 | `results/e5/heldout_test_v2/test_summary.csv`, `test_per_fit.csv`, `test_payload_recovery_summary.csv`, `RECOVERY_COMPLETE.json` e `TEST_UNBLINDING_STARTED.json` | Metriche aggregate e per-fit del secondo cohort, riepilogo decoder e tracciabilità del recupero cache-only. Le predizioni complete, le cache e i checkpoint restano locali. |
+| `results/e2/matched_l2_detector_train_only_v1/summary.csv` | Metriche aggregate del follow-up E2 detector-level matched-L2 su 300 identità TRAIN. |
+| `results/e2/matched_l2_detector_train_only_v1/primary_paired_auroc_bootstrap_ci.csv` | Differenze appaiate e intervalli bootstrap del follow-up E2 matched-L2. |
+| `results/e4/train_only_diagnostics_v2/qim_positive_control_screening_summary.csv` | Screening TRAIN-only QIM con layout per-checkpoint a gamma 0,05, 1 e 5. |
+| `results/e4/train_only_diagnostics_v2/shared_key_qim_summary.csv` e `shared_key_qim_bootstrap_ci.csv` | Follow-up QIM shared-layout e confronto bootstrap con X-LSB. |
+| `results/e4/train_only_diagnostics_v2/sharedkey_noiseaware_summary.csv` e `sharedkey_noiseaware_bootstrap_ci.csv` | Follow-up TRAIN-only B/C clean vs noise-aware sul QIM shared-layout. |
 | `results/e5/heldout_test_v1/test_payload_recovery_summary.csv` | BER, recupero esatto e distorsione E5 sul TEST. |
 | `results/e5/heldout_test_v1/run_config.json` e `TEST_UNBLINDED_MARKER.json` | Configurazione, hash e tracciabilità dell'apertura unica del TEST E5. |
 | `docs/SUBMISSION_CHECKLIST.md` | Verifiche finali, esportazione PDF e distinzione tra file pubblicati e artefatti locali. |
