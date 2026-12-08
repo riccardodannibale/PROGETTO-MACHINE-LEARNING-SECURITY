@@ -65,6 +65,10 @@ def paired_bootstrap(
     first = per_fit[int(repeats[0])]
     n_positive = len(first["positive_ids"])
     n_negative = len(first["negative_ids"])
+    if n_positive != n_negative or not np.array_equal(
+        first["positive_ids"], first["negative_ids"]
+    ):
+        raise ValueError("Benign/stego evaluation identities are not paired")
     rng = np.random.default_rng(seed)
 
     # Point estimate: average fit-level AUROC difference on the full fixed cohort.
@@ -79,19 +83,19 @@ def paired_bootstrap(
         )
     estimate = float(np.mean(fit_deltas))
 
-    # Two-level bootstrap: resample detector fits and, independently within each
-    # class, source identities. Identity resamples are shared across paired modes.
+    # Two-level bootstrap: resample detector fits and source identities as
+    # paired clusters. The same identity resample is used for benign and stego
+    # examples because each evaluation host contributes both versions.
     boot = np.empty(n_boot, dtype=float)
     for b in range(n_boot):
         sampled_repeats = rng.choice(repeats, size=len(repeats), replace=True)
-        sampled_pos = rng.integers(0, n_positive, size=n_positive)
-        sampled_neg = rng.integers(0, n_negative, size=n_negative)
+        sampled_identities = rng.integers(0, n_positive, size=n_positive)
         deltas = []
         for repeat in sampled_repeats:
             arrays = per_fit[int(repeat)]["arrays"]
             delta = (
-                auc_for(arrays, modes[0], sampled_pos, sampled_neg)
-                - auc_for(arrays, modes[1], sampled_pos, sampled_neg)
+                auc_for(arrays, modes[0], sampled_identities, sampled_identities)
+                - auc_for(arrays, modes[1], sampled_identities, sampled_identities)
             )
             deltas.append(delta)
         boot[b] = float(np.mean(deltas))
@@ -175,7 +179,7 @@ def main() -> None:
                 "n_positive_identities": len(next(iter(per_fit.values()))["positive_ids"]),
                 "n_negative_identities": len(next(iter(per_fit.values()))["negative_ids"]),
                 "bootstrap_replicates": args.n_bootstrap,
-                "bootstrap": "two-level resample of fit repeats and identities, class-stratified",
+                "bootstrap": "two-level resample of fit repeats and paired source-identity clusters",
             })
     if not contrasts:
         raise ValueError("No complete paired contrasts found")
