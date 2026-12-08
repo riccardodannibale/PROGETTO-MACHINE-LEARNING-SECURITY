@@ -1,0 +1,311 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Boadilla}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+
+\definecolor{DeepBlue}{RGB}{24,56,92}
+\definecolor{Teal}{RGB}{0,115,125}
+\setbeamercolor{structure}{fg=Teal}
+\setbeamercolor{title}{fg=white,bg=DeepBlue}
+\setbeamercolor{frametitle}{fg=white,bg=DeepBlue}
+\setbeamercolor{block title}{fg=white,bg=Teal}
+\setbeamercolor{block body}{bg=Teal!6}
+\setbeamercolor{alerted text}{fg=DeepBlue}
+
+\title[Beyond the X-Ray]{Beyond the X-Ray\\Rilevare modifiche steganografiche nei pesi delle reti neurali}
+\author{Riccardo D'Annibale \and Fabrizio Giuseppe Mazzilli}
+\institute{Progetto di Machine Learning Security\\Laurea Magistrale in Cybersecurity}
+\date{8 dicembre 2026}
+
+\newcommand{\auroc}{\textsc{AUROC}}
+\newcommand{\ltwo}{L_2}
+\newcommand{\smallnote}[1]{{\par\vspace{1mm}\scriptsize\color{gray}#1}}
+
+\begin{document}
+
+% 1
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% 2
+\begin{frame}{Domanda scientifica e perimetro}
+\begin{block}{Domanda principale}
+Un detector few-shot addestrato su una specifica modifica dei pesi riesce a riconoscere perturbazioni generate con meccanismi differenti?
+\end{block}
+\vspace{2mm}
+\begin{itemize}
+  \item Baseline: X-LSB sui pesi \texttt{float32}.
+  \item Trasferimento: encoder spread-spectrum sintetico e keyed, sviluppato per il progetto.
+  \item Estensioni: scalar-dithered QIM, canale AWGN e confronto clean/noise-aware.
+  \item Seconda collezione: CNN-small CIFAR-10.
+\end{itemize}
+\smallnote{Payload sintetici e inerti. Il progetto non incorpora né esegue malware. Non propone un nuovo detector o un nuovo algoritmo universale di embedding.}
+\end{frame}
+
+% 3
+\begin{frame}{Pipeline sperimentale}
+\centering
+\begin{tikzpicture}[
+  node distance=8mm and 7mm,
+  box/.style={draw=DeepBlue,rounded corners,thick,fill=blue!4,minimum height=11mm,text width=27mm,align=center},
+  proc/.style={draw=Teal,rounded corners,thick,fill=teal!7,minimum height=11mm,text width=31mm,align=center},
+  arr/.style={-{Latex[length=2mm]},thick,draw=DeepBlue}
+]
+\node[box] (host) {Checkpoint\\benigno};
+\node[proc,right=of host] (embed) {Embedding\\X-LSB / spread / QIM};
+\node[box,right=of embed] (repr) {Vettore dei pesi\\2.864 valori};
+\node[proc,right=of repr] (gf) {Rappresentazione\\GF 100$\times$100};
+\node[box,right=of gf] (det) {Detector Siamese\\few-shot};
+\draw[arr] (host)--(embed);
+\draw[arr] (embed)--(repr);
+\draw[arr] (repr)--(gf);
+\draw[arr] (gf)--(det);
+\node[proc,below=13mm of repr,text width=34mm] (decoder) {Decoder\\BER / recupero payload};
+\node[proc,below=13mm of det,text width=34mm] (hostfn) {Modello host\\accuracy / utilità};
+\draw[arr] (repr.south) -- (decoder.north);
+\draw[arr] (repr.south east) |- (hostfn.west);
+\end{tikzpicture}
+
+\vspace{4mm}
+\begin{itemize}
+  \item Il detector valuta la \textbf{rilevabilità} della modifica.
+  \item Il decoder valuta il \textbf{recupero} del messaggio.
+  \item La funzione host valuta la \textbf{preservazione del compito}.
+\end{itemize}
+\smallnote{Sono tre proprietà distinte: il recupero esatto del payload non implica un AUROC elevato.}
+\end{frame}
+
+% 4
+\begin{frame}{Collezioni e protocollo}
+\small
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+Esperimento & Popolazione & Disegno principale\\
+\midrule
+E1--E2 & 1.000 CNN STL-10 & E1 baseline; E2 trasferimento sullo stesso split\\
+E4 & 5.119 CNN STL-10 & 3.583 TRAIN / 767 VALIDATION / 769 TEST\\
+E5 v1 & 1.000 CNN-small CIFAR-10 & Protocollo QIM e controlli\\
+E5 v2 & 1.279 CNN-small CIFAR-10 & 895 TRAIN / 191 VALIDATION / 193 TEST\\
+\bottomrule
+\end{tabularx}
+\vspace{3mm}
+\begin{itemize}
+  \item Split a livello di identità/checkpoint.
+  \item Soglie calibrate su validation e mantenute sul test.
+  \item Fit ripetuti e metriche di ranking (centroid e 1-NN).
+  \item Follow-up E2/E4 aggiuntivi sono dichiaratamente TRAIN-only.
+\end{itemize}
+\end{frame}
+
+% 5
+\begin{frame}{E1 -- Baseline X-LSB}
+\begin{block}{Risultato principale}
+Con X-LSB X=23, il detector centroid raggiunge un'$\auroc$ media di circa \textbf{0,90}.
+\end{block}
+\vspace{2mm}
+\begin{itemize}
+  \item X=1, 8 e 16: prestazioni vicine al caso nelle condizioni studiate.
+  \item X=23: riferimento forte per il trasferimento successivo.
+  \item La baseline è una replica controllata adattata, non una riproduzione bit-per-bit dell'articolo Model X-Ray.
+\end{itemize}
+\smallnote{La performance dipende dall'intensità e dalla specifica rappresentazione X-LSB.}
+\end{frame}
+
+% 6
+\begin{frame}{E2 -- Trasferimento a spread-spectrum}
+\begin{block}{Esperimento ufficiale}
+Il detector è addestrato e calibrato su X-LSB X=23; il test confronta X-LSB con l'encoder spread-spectrum del progetto.
+\end{block}
+\vspace{2mm}
+\begin{tabular}{lcc}
+\toprule
+Condizione OOD & AUROC centroid & AUROC 1-NN\\
+\midrule
+Spread, $\alpha=0,24$ & 0,478 & circa 0,48\\
+Spread, $\alpha=0,16$ & 0,495 & circa 0,48\\
+\bottomrule
+\end{tabular}
+\vspace{3mm}
+\begin{itemize}
+  \item Il trasferimento dalla baseline X-LSB non si mantiene.
+  \item E2 usa un encoder educativo keyed a codici ortogonali.
+  \item Non è una replica della pipeline originale MaleficNet.
+\end{itemize}
+\end{frame}
+
+% 7
+\begin{frame}{E2 -- Follow-up detector-level matched-\texorpdfstring{$L_2$}{L2}}
+\small
+\begin{tabular}{lcc}
+\toprule
+Detector addestrato su & AUROC centroid & AUROC 1-NN\\
+\midrule
+X-LSB $\rightarrow$ X-LSB & 0,735 & 0,913\\
+X-LSB $\rightarrow$ spread matched-$L_2$ & 0,467 & 0,457\\
+Spread matched-$L_2$ $\rightarrow$ spread matched-$L_2$ & 0,553 & 0,545\\
+\bottomrule
+\end{tabular}
+\vspace{2mm}
+\begin{block}{Differenza appaiata spread -- X-LSB per il detector X-LSB}
+Centroid: $-0,268$ [IC bootstrap 95\%: $-0,402$; $-0,140$]\\
+1-NN: $-0,457$ [IC bootstrap 95\%: $-0,519$; $-0,368$]
+\end{block}
+\smallnote{10 fit; 200 identità nel support pool, 100 calibrazione, 300 valutazione, tutte TRAIN-only. La ridondanza del payload resta diversa: 4.117 ripetizioni X-LSB contro 16 codici spread-spectrum.}
+\end{frame}
+
+% 8
+\begin{frame}{E3 -- Controlli appaiati}
+\begin{itemize}
+  \item E3 riusa i punteggi prodotti da E2.
+  \item Verifica stabilità dei punteggi benigni, pairing delle identità e bilanciamento dei metadati.
+  \item La FPR resta invariata quando benigni e soglia sono gli stessi.
+  \item La perdita di TPR sui modificati è coerente con la mancata generalizzazione osservata.
+\end{itemize}
+\begin{alertblock}{Limite}
+E3 è un'analisi retrospettiva: non crea un nuovo split di test indipendente e non costituisce una conferma prospettica.
+\end{alertblock}
+\end{frame}
+
+% 9
+\begin{frame}{E4 v1 -- QIM e AWGN}
+\small
+\begin{tabular}{lcc}
+\toprule
+Detector & Validation AUROC centroid, $\eta=0$ & TEST\\
+\midrule
+A (X-LSB transfer) & 0,884 su E1 validation & vicino al caso sul QIM\\
+B (QIM clean) & 0,501 & vicino al caso\\
+C (QIM noise-aware) & 0,500 & vicino al caso\\
+\bottomrule
+\end{tabular}
+\vspace{3mm}
+\begin{itemize}
+  \item 30 fit ufficiali; 769 identità TEST.
+  \item Decoder: BER e recupero esatto si degradano con AWGN.
+  \item Host: differenze appaiate di accuracy molto piccole nel campione misurato.
+  \item Il confronto clean/noise-aware del protocollo v1 non mostra un vantaggio.
+\end{itemize}
+\smallnote{Il risultato è circoscritto al QIM v1 (16 bit, 8 ripetizioni, gamma 0,05) e alla collezione STL-10.}
+\end{frame}
+
+% 10
+\begin{frame}{E4 -- Follow-up QIM: struttura del layout}
+\small
+\begin{tabular}{lccc}
+\toprule
+Variante & Fit & AUROC centroid & AUROC 1-NN\\
+\midrule
+Layout per-checkpoint, $\gamma=5$ & 1 & 0,508 & 0,512\\
+Layout condiviso, $\gamma=0,52$, 179 rip. & 5 & 0,648 & 0,625\\
+\bottomrule
+\end{tabular}
+\vspace{3mm}
+\begin{block}{Controllo positivo diagnostico}
+QIM shared-layout: L2 relativo medio 25,86\%; recupero esatto 100\%. QIM--X-LSB: $\Delta$AUROC centroid $-0,111$ [IC: $-0,196$; $-0,039$].
+\end{block}
+\begin{itemize}
+  \item La pipeline è in grado di rilevare moderatamente questa variante più ridondante e strutturalmente correlata.
+  \item Non è un controllo positivo per il QIM v1 originale.
+  \item Il risultato non dimostra che ogni QIM sia rilevabile.
+\end{itemize}
+\end{frame}
+
+% 11
+\begin{frame}{E4 -- Training noise-aware}
+\small
+\begin{tabular}{lccc}
+\toprule
+Rumore $\eta$ & B centroid & C centroid & $\Delta$ C--B (IC 95\%)\\
+\midrule
+0 & 0,678 & 0,578 & $-0,100$ [$-0,166$; $-0,044$]\\
+0,005 & 0,550 & 0,536 & $-0,014$ [$-0,040$; $+0,014$]\\
+0,010 & 0,534 & 0,527 & $-0,007$ [$-0,031$; $+0,019$]\\
+0,020 & 0,525 & 0,519 & $-0,006$ [$-0,031$; $+0,019$]\\
+\bottomrule
+\end{tabular}
+\vspace{3mm}
+\begin{itemize}
+  \item Cinque fit appaiati su QIM shared-layout.
+  \item A $\eta=0$, C è peggiore di B.
+  \item Ai livelli di rumore successivi, gli intervalli includono zero.
+  \item Non emerge un beneficio noise-aware; entrambi degradano verso il caso.
+\end{itemize}
+\smallnote{Follow-up TRAIN-only, separato dal protocollo congelato v1.}
+\end{frame}
+
+% 12
+\begin{frame}{E5 -- QIM su CIFAR-10}
+\small
+\begin{tabular}{lcc}
+\toprule
+Detector & AUROC centroid, gamma=0,10 & AUROC 1-NN\\
+\midrule
+A & 0,487 & 0,490\\
+B & 0,509 & 0,518\\
+C & 0,507 & 0,520\\
+\bottomrule
+\end{tabular}
+\vspace{2mm}
+\begin{itemize}
+  \item E5 v2: 1.279 checkpoint validi; 193 identità TEST; 10 fit per detector.
+  \item Cohort hash-disgiunto ma stessa fonte Zenodo e famiglia CNN-small.
+  \item Il recupero migliora a gamma più alto, ma L2 relativo medio: 8,2888 a gamma 0,10 e 16,5804 a gamma 0,20.
+  \item La funzionalità host non è misurata in E5.
+\end{itemize}
+\end{frame}
+
+% 13
+\begin{frame}{Cosa dimostrano -- e cosa non dimostrano -- i dati}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+\begin{block}{Evidenza sostenuta}
+\begin{itemize}
+  \item Baseline X-LSB forte a X=23.
+  \item Trasferimento debole allo spread testato.
+  \item L2 appaiata non elimina il gap E2.
+  \item Recupero payload e rilevabilità sono distinti.
+  \item La struttura del layout influenza la rilevabilità QIM.
+\end{itemize}
+\end{block}
+\column{0.49\textwidth}
+\begin{alertblock}{Limiti da dichiarare}
+\begin{itemize}
+  \item E3 retrospettivo.
+  \item E2/E4 follow-up TRAIN-only.
+  \item Redundancy/capacità non perfettamente appaiate.
+  \item E5 non misura host utility.
+  \item E5 v1/v2 non sono provider indipendenti.
+\end{itemize}
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+% 14
+\begin{frame}{Conclusioni}
+\begin{enumerate}
+  \item La rilevabilità dipende dalla famiglia e dalla struttura della perturbazione, non soltanto dalla sua norma.
+  \item Il detector X-LSB non trasferisce bene allo spread-spectrum del progetto, anche a L2 appaiata.
+  \item QIM può essere recuperabile senza essere rilevabile; una variante shared-layout molto ridondante è moderatamente rilevabile.
+  \item Il training noise-aware non mostra un beneficio nelle configurazioni testate.
+  \item Le conclusioni sono circoscritte agli encoder, detector, collezioni e protocolli effettivamente valutati.
+\end{enumerate}
+\vspace{3mm}
+\centering
+\Large Grazie. Domande?
+\smallnote{Report dettagliato, protocolli, risultati aggregati e codice: repository GitHub del progetto.}
+\end{frame}
+
+\end{document}
