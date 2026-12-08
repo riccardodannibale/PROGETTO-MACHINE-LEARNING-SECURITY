@@ -428,70 +428,70 @@ def main():
         ]
     )
     for anchor, repeat in fit_jobs:
-            if (int(anchor), int(repeat)) in completed_fit_keys:
-                print(f"Resume: skip saved X={anchor} repeat={repeat + 1}/{args.n_repeats}", flush=True)
-                continue
-            support_ids = np.asarray(support_ids_by_repeat[str(repeat)], dtype=int)
-            fit_seed = args.seed + repeat * 1000 + anchor
-            random.seed(fit_seed)
-            np.random.seed(fit_seed)
-            tf.keras.utils.set_random_seed(fit_seed)
+        if (int(anchor), int(repeat)) in completed_fit_keys:
+            print(f"Resume: skip saved X={anchor} repeat={repeat + 1}/{args.n_repeats}", flush=True)
+            continue
+        support_ids = np.asarray(support_ids_by_repeat[str(repeat)], dtype=int)
+        fit_seed = args.seed + repeat * 1000 + anchor
+        random.seed(fit_seed)
+        np.random.seed(fit_seed)
+        tf.keras.utils.set_random_seed(fit_seed)
 
-            x_train, y_train, _, _ = e1.make_pair_images(
-                source_weights, support_ids, x=anchor, imsize=100,
-                master_seed=args.seed, repeat=repeat,
-            )
-            x_val, y_val, _, _ = e1.make_pair_images(
-                source_weights, val_ids, x=anchor, imsize=100,
-                master_seed=args.seed, repeat=repeat,
-            )
+        x_train, y_train, _, _ = e1.make_pair_images(
+            source_weights, support_ids, x=anchor, imsize=100,
+            master_seed=args.seed, repeat=repeat,
+        )
+        x_val, y_val, _, _ = e1.make_pair_images(
+            source_weights, val_ids, x=anchor, imsize=100,
+            master_seed=args.seed, repeat=repeat,
+        )
 
-            model = None
-            started = time.monotonic()
-            try:
-                model = train_fsl(
-                    x_train, y_train, model_arch="osl_siamese_cnn",
-                    imsize=100, mode=args.mode,
-                )
-                val_outputs = continuous_distance_margins(model, x_val)
-                thresholds = {
-                    method: e1.validation_threshold(y_val, scores)
-                    for method, scores in val_outputs.items()
-                }
-                target_outputs = continuous_distance_margins(model, target_images)
-                for method, target_scores in target_outputs.items():
-                    val_auc = float(__import__("sklearn.metrics", fromlist=["roc_auc_score"])
-                                    .roc_auc_score(y_val, val_outputs[method]))
-                    threshold = float(thresholds[method])
-                    benign_score = float(target_scores[0])
-                    mal_score = float(target_scores[1])
-                    records.append({
-                        "x_anchor": int(anchor),
-                        "repeat": int(repeat),
-                        "fit_seed": int(fit_seed),
-                        "method": method,
-                        "validation_auroc": val_auc,
-                        "validation_threshold": threshold,
-                        "benign_score": benign_score,
-                        "maleficnet_score": mal_score,
-                        "score_delta_maleficnet_minus_benign": mal_score - benign_score,
-                        "benign_predicted_stego": int(benign_score > threshold),
-                        "maleficnet_predicted_stego": int(mal_score > threshold),
-                        "elapsed_sec": round(time.monotonic() - started, 2),
-                    })
-            finally:
-                del model
-                tf.keras.backend.clear_session()
-                gc.collect()
-
-            pd.DataFrame(records).to_csv(score_path, index=False)
-            completed_fit_keys.add((int(anchor), int(repeat)))
-            print(
-                f"X={anchor} repeat={repeat + 1}/{args.n_repeats} complete "
-                f"({time.monotonic() - started:.1f}s)",
-                flush=True,
+        model = None
+        started = time.monotonic()
+        try:
+            model = train_fsl(
+                x_train, y_train, model_arch="osl_siamese_cnn",
+                imsize=100, mode=args.mode,
             )
-            del x_train, y_train, x_val, y_val
+            val_outputs = continuous_distance_margins(model, x_val)
+            thresholds = {
+                method: e1.validation_threshold(y_val, scores)
+                for method, scores in val_outputs.items()
+            }
+            target_outputs = continuous_distance_margins(model, target_images)
+            for method, target_scores in target_outputs.items():
+                val_auc = float(__import__("sklearn.metrics", fromlist=["roc_auc_score"])
+                                .roc_auc_score(y_val, val_outputs[method]))
+                threshold = float(thresholds[method])
+                benign_score = float(target_scores[0])
+                mal_score = float(target_scores[1])
+                records.append({
+                    "x_anchor": int(anchor),
+                    "repeat": int(repeat),
+                    "fit_seed": int(fit_seed),
+                    "method": method,
+                    "validation_auroc": val_auc,
+                    "validation_threshold": threshold,
+                    "benign_score": benign_score,
+                    "maleficnet_score": mal_score,
+                    "score_delta_maleficnet_minus_benign": mal_score - benign_score,
+                    "benign_predicted_stego": int(benign_score > threshold),
+                    "maleficnet_predicted_stego": int(mal_score > threshold),
+                    "elapsed_sec": round(time.monotonic() - started, 2),
+                })
+        finally:
+            del model
+            tf.keras.backend.clear_session()
+            gc.collect()
+
+        pd.DataFrame(records).to_csv(score_path, index=False)
+        completed_fit_keys.add((int(anchor), int(repeat)))
+        print(
+            f"X={anchor} repeat={repeat + 1}/{args.n_repeats} complete "
+            f"({time.monotonic() - started:.1f}s)",
+            flush=True,
+        )
+        del x_train, y_train, x_val, y_val
 
     summary = summarize_records(records)
     (out_dir / "summary.json").write_text(
