@@ -188,7 +188,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--support-design", choices=["e1_paired", "paper_distinct"], default="e1_paired")
     parser.add_argument("--train-modes", nargs="+",
                         default=["batch_A", "aligned_A", "independent_permuted", "independent_random"])
-    parser.add_argument("--minimum-hosts-for-population-metrics", type=int, default=10)
+    parser.add_argument("--minimum-hosts-for-population-metrics", type=int, default=20)
     parser.add_argument("--imsize", type=int, default=100)
     parser.add_argument("--mode", choices=["ub", "es", "st"], default="ub")
     parser.add_argument("--seed", type=int, default=20261209)
@@ -201,8 +201,8 @@ def parse_args() -> argparse.Namespace:
         parser.error("Duplicate X anchors")
     if not args.train_modes or any(mode not in pc.TRAIN_MODES for mode in args.train_modes):
         parser.error(f"train-modes must be selected from {pc.TRAIN_MODES}")
-    if args.minimum_hosts_for_population_metrics < 10:
-        parser.error("Require at least 10 independent hosts before enabling population metrics")
+    if args.minimum_hosts_for_population_metrics < 20:
+        parser.error("Require at least 20 independent hosts before enabling population metrics")
     if __import__("os").environ.get("MODELXRAY_PAYLOAD_FILE"):
         parser.error("Unset MODELXRAY_PAYLOAD_FILE: only inert synthetic X-LSB payloads are used")
     return args
@@ -221,6 +221,16 @@ def main() -> None:
     benign_images, mal_images, checkpoint_audit = load_target_pairs(pair_frame)
     n_pairs = len(pair_frame)
     n_hosts = pair_frame["host_id"].nunique()
+    if (checkpoint_audit.groupby("benign_checkpoint_sha256")["host_id"].nunique() > 1).any():
+        raise ValueError(
+            "The same benign checkpoint hash is assigned to multiple host_id values; "
+            "this would inflate the independent-host count."
+        )
+    if (checkpoint_audit.groupby("maleficnet_checkpoint_sha256")["host_id"].nunique() > 1).any():
+        raise ValueError(
+            "The same MaleficNet checkpoint hash is assigned to multiple host_id values; "
+            "this would inflate the independent-host count."
+        )
 
     protocol = json.loads((split_dir / "protocol.json").read_text())
     splits = pc.split_ids(split_dir / "splits.csv", protocol, weights_path)
@@ -291,11 +301,6 @@ def main() -> None:
     host_ids = pair_frame["host_id"].to_numpy(dtype=str)
     archs = pair_frame["architecture"].to_numpy(dtype=str)
     target_images = np.concatenate([benign_images, mal_images], axis=0)
-    target_labels = np.concatenate([
-        np.zeros(n_pairs, dtype=np.int32),
-        np.ones(n_pairs, dtype=np.int32),
-    ])
-
     fit_rows = []
     pair_rows = []
     host_rows = []
@@ -436,6 +441,43 @@ def main() -> None:
         "n_host_score_rows": len(host_rows),
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    readme = f"""# MaleficNet payload-policy transfer diagnostic
+
+This run compares Model X-Ray detectors trained with different synthetic X-LSB
+payload policies on the same MaleficNet-original benign/attacked checkpoint
+pairs. The detector source is the project E1 STL10 small-CNN collection; the
+target checkpoints may have different architectures. This therefore measures
+payload-policy sensitivity under a combined source/target domain shift. It is
+not a bit-for-bit reproduction of Model X-Ray Experiment 2.5, whose source
+training set is the Famous Small CNN collection.
+
+- Independent host IDs: {n_hosts}
+- Paired checkpoint rows: {n_pairs}
+- Population metrics gate: {args.minimum_hosts_for_population_metrics} independent hosts
+- Population metrics enabled: {bool(n_hosts >= args.minimum_hosts_for_population_metrics)}
+
+A host is counted only once, regardless of how many MaleficNet payload variants
+are listed for it. Multiple attacked variants are averaged within host. The
+runner rejects reuse of the same benign or attacked checkpoint hash under
+different host IDs.
+
+Below the host-count gate, target AUROC/TPR/FPR are deliberately omitted;
+inspect paired continuous score deltas as case-study evidence only. Reaching
+the gate does not by itself establish adequate statistical power: the final
+analysis must report all fit-level results and uncertainty intervals over
+independent hosts and detector fits. Never treat repeated detector fits or
+multiple payload variants on one host as independent hosts.
+
+The source detector uses E1 STL10 weights and E1 frozen VALIDATION for
+threshold calibration. No E1 TEST, E2 TEST, E4 TEST or E5 TEST weights are
+indexed. Thresholds are fit-specific and are never tuned on the MaleficNet
+targets.
+
+The payloads used for X-LSB training are synthetic and inert. The original
+MaleficNet target checkpoints must be supplied locally and their tensor layout
+is verified before scoring.
+"""
+    (out_dir / "README.md").write_text(readme, encoding="utf-8")
     print(json.dumps(summary, indent=2, sort_keys=True))
 
 
