@@ -1,0 +1,25 @@
+method,evaluation_eta,quantity,bootstrap_mean,ci95_low,ci95_high,bootstrap_replicates,fit_repeats,resampling
+centroid,0.000,B_AUROC,0.677271,0.614048,0.737054,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.000,C_AUROC,0.577626,0.528460,0.647017,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.000,C_minus_B_AUROC,-0.099645,-0.166157,-0.043765,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.005,B_AUROC,0.549584,0.528415,0.572740,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.005,C_AUROC,0.535736,0.513185,0.558437,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.005,C_minus_B_AUROC,-0.013849,-0.040105,0.014292,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.010,B_AUROC,0.533916,0.514032,0.555726,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.010,C_AUROC,0.526891,0.509138,0.546052,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.010,C_minus_B_AUROC,-0.007026,-0.031241,0.018837,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.020,B_AUROC,0.525373,0.504775,0.547001,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.020,C_AUROC,0.519275,0.494880,0.544888,2000,5,paired fit repeats and paired evaluation checkpoint identities
+centroid,0.020,C_minus_B_AUROC,-0.006097,-0.030729,0.019318,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.000,B_AUROC,0.593943,0.535511,0.657344,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.000,C_AUROC,0.557933,0.492703,0.618494,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.000,C_minus_B_AUROC,-0.036010,-0.073165,-0.001737,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.005,B_AUROC,0.530076,0.507476,0.551311,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.005,C_AUROC,0.516991,0.495142,0.539205,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.005,C_minus_B_AUROC,-0.013085,-0.041937,0.013970,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.010,B_AUROC,0.524076,0.503095,0.545015,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.010,C_AUROC,0.518353,0.497678,0.539853,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.010,C_minus_B_AUROC,-0.005723,-0.030375,0.017387,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.020,B_AUROC,0.508203,0.489340,0.528779,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.020,C_AUROC,0.512479,0.490127,0.536520,2000,5,paired fit repeats and paired evaluation checkpoint identities
+nn,0.020,C_minus_B_AUROC,0.004275,-0.016368,0.026390,2000,5,paired fit repeats and paired evaluation checkpoint identities
