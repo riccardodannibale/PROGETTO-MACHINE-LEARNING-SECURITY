@@ -1,0 +1,7 @@
+method,quantity,bootstrap_mean,ci95_low,ci95_high,bootstrap_replicates,n_fit_repeats,resampling
+centroid,XLSB23_AUROC,0.758918,0.708418,0.809123,2000,5,paired evaluation identities and fit repeats
+centroid,QIM_sharedkey_r179_g0p52_AUROC,0.648191,0.576775,0.714384,2000,5,paired evaluation identities and fit repeats
+centroid,QIM_shared_minus_XLSB_AUROC,-0.110728,-0.195518,-0.038944,2000,5,paired evaluation identities and fit repeats
+nn,XLSB23_AUROC,0.671437,0.609569,0.732980,2000,5,paired evaluation identities and fit repeats
+nn,QIM_sharedkey_r179_g0p52_AUROC,0.624986,0.594623,0.656580,2000,5,paired evaluation identities and fit repeats
+nn,QIM_shared_minus_XLSB_AUROC,-0.046451,-0.115663,0.022079,2000,5,paired evaluation identities and fit repeats
