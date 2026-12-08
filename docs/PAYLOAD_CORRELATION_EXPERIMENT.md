@@ -25,7 +25,7 @@ The project E1 runner instead embeds each checkpoint separately with a determini
 
 A deterministic 256-byte inert base payload A is generated. Payload B is a permutation of exactly the same 256 bytes. Therefore A and B have exactly the same byte histogram and bit counts; only their byte order differs.
 
-The independent_permuted policy assigns a different deterministic permutation of A to each checkpoint. Every checkpoint therefore receives the same byte histogram, but not the same byte sequence. The independent_random policy reproduces the historical project E1 policy: a separate deterministic pseudo-random payload is generated per checkpoint. This is retained as an ecological comparison, but it does not hold the byte histogram fixed.
+The independent_permuted policy assigns a different deterministic permutation of A to each checkpoint. Each payload file therefore has exactly the same byte histogram, but not the same byte sequence. Because X-LSB consumes a capacity-dependent prefix or tiled stream, the effective per-checkpoint segment can differ slightly at the final partial payload block; the runner records the SHA-256 of each effective segment, its byte-histogram hash and its bit-one fraction so this residual is measurable. At X=8 and X=16 the final partial block is 48/96 bytes of 2,864/5,728; at X=23 it is 42 bytes of 8,234. The independent_random policy reproduces the historical project E1 policy: a separate deterministic pseudo-random payload is generated per checkpoint. This is retained as an ecological comparison, but it does not hold the byte histogram fixed.
 
 Three embedding policies are compared:
 
@@ -111,7 +111,7 @@ If the required Famous Small CNN source pool and multiple MaleficNet hosts are n
 1. Verify A and B have identical byte histograms and exact byte length.
 2. Verify each independent payload is a permutation of A.
 3. Verify all embedded rows have the same X-LSB capacity and expected byte count.
-4. Verify the upstream batch call and per-checkpoint call produce the intended byte streams on a tiny synthetic array.
+4. Verify the upstream batch call and per-checkpoint call produce the intended byte streams on a tiny synthetic array; inspect effective-segment histogram hashes and bit-one fractions rather than assuming that source-file histograms imply identical truncated segments.
 5. Verify no weight row outside E1 TRAIN is indexed.
 6. Verify all policies use the same host checkpoint identities and equal bit marginals.
 7. Confirm X=23 gives a positive in-distribution control before interpreting X=8/16.
