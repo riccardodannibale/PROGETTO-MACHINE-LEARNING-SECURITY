@@ -37,7 +37,9 @@ OUT="$HOME/mlsec-local/runs/modelxray_maleficnet_dense121_pair_x23"
   --n-repeats 10
 ```
 
-Il detector viene addestrato su tre identità TRAIN per fit. Le soglie sono calibrate separatamente per centroid e 1-NN sulle 200 identità E1 VALIDATION e poi mantenute fisse per la coppia esterna. Il default X=23 è scelto perché è la condizione X-LSB con controllo ID positivo forte nel nostro E1. Si possono aggiungere `--x-anchors 1 2 3` per un confronto esplorativo con le intensità basse considerate nel paper, ma in questa collezione E1 tali intensità non offrono un controllo ID positivo efficace.
+Il detector viene addestrato su tre identità TRAIN per fit.
+
+Se un'esecuzione si interrompe, rilancia lo stesso comando, con gli stessi input e la stessa directory OUT, aggiungendo --resume. Il runner verifica che configurazione, hash dei checkpoint, dataset, split, anchor e numero di ripetizioni coincidano; poi salta soltanto i fit già salvati integralmente. Non cancellare né rinominare i file parziali prima della ripresa. Le soglie sono calibrate separatamente per centroid e 1-NN sulle 200 identità E1 VALIDATION e poi mantenute fisse per la coppia esterna. Il default X=23 è scelto perché è la condizione X-LSB con controllo ID positivo forte nel nostro E1. Si possono aggiungere `--x-anchors 1 2 3` per un confronto esplorativo con le intensità basse considerate nel paper, ma in questa collezione E1 tali intensità non offrono un controllo ID positivo efficace.
 
 Per il target MaleficNet, lo script segue la pipeline di preprocessing upstream dell'Experiment 2.5: rappresentazione Grayscale-Fourpart a 50×50 e ridimensionamento PIL bicubico a 100×100. I checkpoint E1 per supporto e validation seguono invece il runner E1 congelato.
 
