@@ -43,6 +43,7 @@ Repository canonica: `main`.
 - [x] Il report ora esplicita la discrepanza E1 a X=8/16 rispetto al preprint v1 di Model X-Ray; la diversa politica di payload è presentata come ipotesi, non come causa dimostrata.
 - [x] Il report distingue la smoke test upstream MaleficNet su un singolo DenseNet121 dall'encoder didattico E2.
 - [x] È esplicitato che Model X-Ray **non è ancora stato valutato** sul checkpoint MaleficNet prodotto dal gruppo.
+- [x] Runner diagnostico `scripts/run_modelxray_on_maleficnet_pair.py`, documentazione e test unitari aggiunti; il runner non è ancora stato eseguito perché richiede i due state_dict locali.
 - [ ] Follow-up TRAIN-only, non obbligatorio per la consegna: confronto X=8 con payload sintetico comune vs indipendente per checkpoint, per testare l'ipotesi sulla discrepanza E1. Non accedere a VAL/TEST.
 - [ ] Follow-up diagnostico, non una replica completa del paper: applicare il detector Model X-Ray alla singola coppia DenseNet121 benign/MaleficNet prodotta dal gruppo, con soglia calibrata solo su validation e senza riportare AUROC su un solo paio di checkpoint.
 
@@ -50,7 +51,7 @@ Repository canonica: `main`.
 
 - [x] `v1.2-consegna` è conservato e punta al commit `21a53bfa1b2961ddeeca20cc52e6f5e34c9c5a7e`.
 - [x] `v1.3-consegna` è un tag Git annotato pubblicato su GitHub e punta al commit `9b73d509ef63c4bfe9db84ef3a54d2edba1cf3eb`.
-- [x] Sul commit `171733b` (8 dicembre 2026) `bash scripts/check_setup.sh` ha completato con **53 test superati**. Le modifiche successive hanno aggiornato solo report, README e sorgente Beamer; rieseguire comunque il controllo finale dopo il pull e la rigenerazione dei PDF.
+- [x] Sul commit `171733b` (8 dicembre 2026) `bash scripts/check_setup.sh` ha completato con **53 test superati**. I commit successivi hanno aggiunto un runner diagnostico e due test unitari, oltre a modifiche a report/README/slide; l'intera suite deve essere rieseguita dopo il pull.
 - [ ] Aggiornare il tag di consegna soltanto dopo le verifiche finali; `v1.3-consegna` non identifica i risultati integrati l'8 dicembre 2026.
 
 Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è presente nella pagina Tags; non è stata creata una Release associata.
@@ -64,9 +65,7 @@ Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è pr
 ## Branch remoti
 
 - [x] PR #32 chiusa; le modifiche documentali sono state portate direttamente su `main`.
-- [ ] Eliminare il branch remoto temporaneo `quick-remediation-notes-2026-12-08` per lasciare soltanto `main`:
-
-  `git push origin --delete quick-remediation-notes-2026-12-08`
+- [x] Verificato dal clone locale: `git branch -a` mostra soltanto `main` e `origin/main`; nessun branch remoto temporaneo residuo.
 
 ## Controllo finale dal clone locale
 
