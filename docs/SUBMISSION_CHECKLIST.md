@@ -38,29 +38,40 @@ Repository canonica: `main`.
 - [x] `bash scripts/check_setup.sh`: **53 test superati in 27,27 secondi**, 63 warning non bloccanti; esito `All submission checks completed successfully`.
 
 
-## Correzioni scientifiche dell'8 dicembre 2026
+## Correzioni scientifiche e follow-up dell'8 dicembre 2026
 
-- [x] Il report ora esplicita la discrepanza E1 a X=8/16 rispetto al preprint v1 di Model X-Ray; la diversa politica di payload è presentata come ipotesi, non come causa dimostrata.
-- [x] Il report distingue la smoke test upstream MaleficNet su un singolo DenseNet121 dall'encoder didattico E2.
-- [x] È esplicitato che Model X-Ray **non è ancora stato valutato** sul checkpoint MaleficNet prodotto dal gruppo.
-- [x] Runner diagnostico `scripts/run_modelxray_on_maleficnet_pair.py`, documentazione e test unitari aggiunti; il runner non è ancora stato eseguito perché richiede i due state_dict locali.
-- [ ] Follow-up TRAIN-only, non obbligatorio per la consegna: confronto X=8 con payload sintetico comune vs indipendente per checkpoint, per testare l'ipotesi sulla discrepanza E1. Non accedere a VAL/TEST.
-- [ ] Follow-up diagnostico, non una replica completa del paper: applicare il detector Model X-Ray alla singola coppia DenseNet121 benign/MaleficNet prodotta dal gruppo, con soglia calibrata solo su validation e senza riportare AUROC su un solo paio di checkpoint.
+- [x] Discrepanza E1 X=8/16 rispetto al preprint v1 descritta esplicitamente; X/32 ed embedding rate resi confrontabili.
+- [x] Smoke test upstream MaleficNet distinta chiaramente dall'encoder educativo E2.
+- [x] Pipeline upstream MaleficNet verificata end-to-end su un DenseNet121 con payload sintetico inerte di 256 byte e recupero byte-per-byte.
+- [x] Diagnostica Model X-Ray sulla coppia DenseNet121 eseguita: 40 fit, anchor X=1/2/3/23, soglie calibrate su E1 VALIDATION. Il risultato è case study su una sola coppia, non una stima OOD di popolazione.
+- [x] Pilot payload-correlation E1 TRAIN-only completato: 40/40 fit, X=8/23, cinque ripetizioni, quattro politiche di training, sei politiche di valutazione e 2.000 bootstrap replicates. CSV aggregati e payload inerti pubblicati.
+- [x] Interpretazione inserita: forte dipendenza dalla sequenza esattamente allineata; confronto upstream-like `batch_A` vicino al caso a X=8. La causa della discrepanza X=8/16 resta aperta; non è rivendicata una spiegazione dimostrata.
+- [x] E1 VALIDATION/TEST ed E4/E5 TEST non sono stati usati nel pilot payload-correlation; split e metriche ufficiali congelate sono invariati.
 
 ## Tag e snapshot pubblicati
 
 - [x] `v1.2-consegna` è conservato e punta al commit `21a53bfa1b2961ddeeca20cc52e6f5e34c9c5a7e`.
 - [x] `v1.3-consegna` è un tag Git annotato pubblicato su GitHub e punta al commit `9b73d509ef63c4bfe9db84ef3a54d2edba1cf3eb`.
 - [x] Sul commit `171733b` (8 dicembre 2026) `bash scripts/check_setup.sh` ha completato con **53 test superati**. I commit successivi hanno aggiunto un runner diagnostico e due test unitari, oltre a modifiche a report/README/slide; l'intera suite deve essere rieseguita dopo il pull.
-- [ ] Aggiornare il tag di consegna soltanto dopo le verifiche finali; `v1.3-consegna` non identifica i risultati integrati l'8 dicembre 2026.
+- [ ] Aggiornare il tag di consegna soltanto dopo test, rigenerazione e revisione visiva dei due PDF; `v1.3-consegna` non identifica i risultati integrati l'8 dicembre 2026.
 
 Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è presente nella pagina Tags; non è stata creata una Release associata.
 
 ## Presentazione orale
 
 - [x] Sorgente LaTeX Beamer aggiunto in `presentation/main.tex`.
-- [ ] Ricompilare `presentation/main.pdf` dalla sorgente aggiornata (slide E1/MaleficNet modificate dopo il PDF già pubblicato) e controllare visivamente tutte le 14 slide.
-- [ ] Sostituire il PDF tracciato soltanto dopo la revisione visiva.
+- [ ] Ricompilare `presentation/main.pdf` dalla sorgente LaTeX aggiornata e controllare visivamente tutte le slide.
+- [ ] Rigenerare `Beyond_the_X-Ray_final_report.pdf` dopo l'ultimo aggiornamento di `report/final_report.md`.
+- [ ] Sostituire i due PDF tracciati soltanto dopo la revisione visiva.
+
+
+## Stato della revisione documentale del pilot
+
+- [x] README, report, protocollo E1 payload-correlation, README degli artefatti e sorgente slide aggiornati per riflettere il pilot e i suoi limiti.
+- [ ] Ricompilare localmente i PDF del report e della presentazione: i file PDF tracciati non vengono aggiornati dalla modifica delle sorgenti Markdown/LaTeX.
+- [ ] Eseguire `bash scripts/check_setup.sh` sul commit finale e registrare il risultato reale.
+- [ ] Controllare `sha256sum -c SHA256SUMS` nella cartella del pilot e verificare che entrambi i payload binari siano versionati.
+- [ ] Creare/aggiornare il tag di consegna soltanto dopo il completamento dei controlli sopra.
 
 ## Branch remoti
 
