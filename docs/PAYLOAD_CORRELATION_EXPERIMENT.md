@@ -70,7 +70,7 @@ Each trained detector is scored on all evaluation policies:
 
 Calibration thresholds are estimated separately on the internal calibration identities for each evaluation policy and scoring method. AUROC is the primary metric because it does not depend on the selected threshold. AUPRC, accuracy, TPR/FPR and centroid/1-NN are secondary.
 
-The runner writes configuration and payload manifests, per-fit metrics and per-identity scores. Inference comparisons are paired by fit and source identity. The final analysis should report paired differences and two-level bootstrap intervals (resampling fit repeats and identities), not just unpaired means.
+The runner writes configuration and payload manifests, per-fit metrics and per-identity scores. Inference comparisons are paired by fit and source identity. The finalizer reports paired AUROC differences with a two-level bootstrap: resample detector fits and source identities as paired clusters, using the same identity resample for benign and stego versions. The intervals are pointwise (not multiplicity-adjusted), so the primary contrasts are fixed in advance: at X=8, centroid, batch_A-trained detector, compare batch_A vs independent_permuted (correlation) and batch_A vs batch_B (exact sequence content). Other anchors, training modes and contrasts are secondary/exploratory.
 
 ## X anchors and run stages
 
