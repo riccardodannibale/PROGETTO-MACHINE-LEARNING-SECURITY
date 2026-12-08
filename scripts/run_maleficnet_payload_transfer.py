@@ -231,6 +231,11 @@ def main() -> None:
             "The same MaleficNet checkpoint hash is assigned to multiple host_id values; "
             "this would inflate the independent-host count."
         )
+    if checkpoint_audit.duplicated(["host_id", "maleficnet_checkpoint_sha256"]).any():
+        raise ValueError("Duplicate MaleficNet checkpoint variants are listed for the same host")
+    if (checkpoint_audit["benign_checkpoint_sha256"] ==
+        checkpoint_audit["maleficnet_checkpoint_sha256"]).any():
+        raise ValueError("A benign and MaleficNet pair contains identical checkpoint files")
 
     protocol = json.loads((split_dir / "protocol.json").read_text())
     splits = pc.split_ids(split_dir / "splits.csv", protocol, weights_path)
