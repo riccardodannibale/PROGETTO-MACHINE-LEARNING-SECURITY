@@ -381,6 +381,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=20261208)
     parser.add_argument("--train-modes", nargs="+", default=list(TRAIN_MODES))
     parser.add_argument("--eval-modes", nargs="+", default=list(EVAL_MODES))
+    parser.add_argument(
+        "--process-per-fit", action="store_true",
+        help="Run each detector fit in a fresh Python process to release TensorFlow memory.",
+    )
+    parser.add_argument(
+        "--single-fit", nargs=3, metavar=("X", "REPEAT", "TRAIN_MODE"),
+        help=argparse.SUPPRESS,
+    )
     args = parser.parse_args()
 
     if args.n_repeats < 1 or args.n_support != 3:
@@ -395,6 +403,21 @@ def parse_args() -> argparse.Namespace:
         parser.error(f"eval-modes must be selected from {EVAL_MODES}")
     if not args.train_modes or not args.eval_modes:
         parser.error("At least one train mode and one eval mode are required")
+    if args.process_per_fit and args.single_fit is not None:
+        parser.error("--process-per-fit cannot be combined with internal --single-fit")
+    if args.single_fit is not None:
+        try:
+            single_x, single_repeat = int(args.single_fit[0]), int(args.single_fit[1])
+        except ValueError:
+            parser.error("--single-fit X and REPEAT must be integers")
+        single_mode = args.single_fit[2]
+        if single_x not in args.x_anchors:
+            parser.error("--single-fit X must be included in --x-anchors")
+        if single_repeat < 0 or single_repeat >= args.n_repeats:
+            parser.error("--single-fit REPEAT must be in [0, n-repeats)")
+        if single_mode not in args.train_modes:
+            parser.error("--single-fit TRAIN_MODE must be included in --train-modes")
+        args.single_fit = (single_x, single_repeat, single_mode)
     if os.environ.get("MODELXRAY_PAYLOAD_FILE"):
         parser.error("Unset MODELXRAY_PAYLOAD_FILE: this experiment uses inert synthetic payloads")
     return args
@@ -518,6 +541,83 @@ def main() -> None:
     if set(calibration_ids) & set(evaluation_ids):
         raise AssertionError("Calibration/evaluation overlap")
 
+    # In process-isolated mode, keep this parent process free of TensorFlow
+    # training state. Each child executes exactly one fit and exits, returning
+    # TensorFlow allocator memory to the operating system.
+    if args.process_per_fit:
+        worker_args = [
+            value for value in sys.argv[1:] if value != "--process-per-fit"
+        ]
+        for x in args.x_anchors:
+            for repeat in range(args.n_repeats):
+                for train_mode in args.train_modes:
+                    fit_dir = out_dir / f"fit_x{x:02d}_rep{repeat:02d}_train_{train_mode}"
+                    if all((fit_dir / name).is_file() for name in (
+                        "metrics.csv", "scores_per_identity.csv",
+                        "payload_manifest.csv", "fit_config.json",
+                    )):
+                        print(f"PARENT: already complete {fit_dir.name}", flush=True)
+                        continue
+                    command = [
+                        sys.executable, str(Path(__file__).resolve()),
+                        *worker_args,
+                        "--single-fit", str(x), str(repeat), train_mode,
+                    ]
+                    print(
+                        f"PARENT: launching isolated fit X={x} repeat={repeat} "
+                        f"train={train_mode}",
+                        flush=True,
+                    )
+                    subprocess.run(command, check=True)
+
+        expected_fit_dirs = [
+            out_dir / f"fit_x{x:02d}_rep{repeat:02d}_train_{train_mode}"
+            for x in args.x_anchors
+            for repeat in range(args.n_repeats)
+            for train_mode in args.train_modes
+        ]
+        incomplete = [
+            str(path) for path in expected_fit_dirs
+            if not all((path / name).is_file() for name in (
+                "metrics.csv", "scores_per_identity.csv",
+                "payload_manifest.csv", "fit_config.json",
+            ))
+        ]
+        if incomplete:
+            raise RuntimeError(
+                "Cannot mark run complete; missing or incomplete fits: "
+                + ", ".join(incomplete[:10])
+            )
+        aggregate_outputs(out_dir)
+        completion = {
+            "complete": True,
+            "n_completed_fits": len(expected_fit_dirs),
+            "n_expected_fits": len(expected_fit_dirs),
+            "run_config_sha256": sha256(config_path),
+            "metrics_per_fit_sha256": sha256(out_dir / "metrics_per_fit.csv"),
+            "scores_per_identity_sha256": sha256(out_dir / "scores_per_identity.csv.gz"),
+            "payload_manifest_sha256": sha256(out_dir / "payload_manifest.csv"),
+            "official_e1_validation_indexed": False,
+            "official_e1_test_indexed": False,
+            "e4_e5_test_indexed": False,
+            "execution_mode": "one fresh Python process per detector fit",
+        }
+        (out_dir / "RUN_COMPLETE.json").write_text(
+            json.dumps(completion, indent=2, sort_keys=True) + "\\n"
+        )
+        print(f"All requested fits complete or already present. Outputs: {out_dir}", flush=True)
+        print("Official E1 VALIDATION/TEST and E4/E5 TEST were not indexed.", flush=True)
+        return
+
+    if args.single_fit is None:
+        fit_x_values = args.x_anchors
+        fit_repeat_values = range(args.n_repeats)
+        fit_train_modes = args.train_modes
+    else:
+        fit_x_values = [args.single_fit[0]]
+        fit_repeat_values = [args.single_fit[1]]
+        fit_train_modes = [args.single_fit[2]]
+
     from model_xray.fsl.train import train_fsl
     import tensorflow as tf
 
@@ -529,7 +629,7 @@ def main() -> None:
     print(f"X={args.x_anchors}; repeats={args.n_repeats}; "
           f"train modes={args.train_modes}; eval modes={args.eval_modes}", flush=True)
 
-    for x in args.x_anchors:
+    for x in fit_x_values:
         per_row_bytes = (x * 2864 + 7) // 8
         if per_row_bytes != x * BASE_PAYLOAD_NBYTES:
             raise AssertionError("Selected X anchor is not an exact multiple of the 358-byte payload block")
@@ -537,7 +637,7 @@ def main() -> None:
             payload_a, master_seed=args.seed, repeat=0, x=x, variant="A"
         )) < 3 * per_row_bytes:
             raise AssertionError("Shared batch stream is shorter than the 3-row support capacity")
-        for repeat in range(args.n_repeats):
+        for repeat in fit_repeat_values:
             support_rng = np.random.default_rng(args.seed + repeat)
             if args.support_design == "e1_paired":
                 support_benign_ids = support_rng.choice(
@@ -573,7 +673,7 @@ def main() -> None:
                         {"split_role": role, **record} for record in records
                     ])
 
-            for train_mode in args.train_modes:
+            for train_mode in fit_train_modes:
                 fit_dir = out_dir / f"fit_x{x:02d}_rep{repeat:02d}_train_{train_mode}"
                 required_files = (
                     fit_dir / "metrics.csv",
@@ -717,6 +817,14 @@ def main() -> None:
 
             del eval_cache, payload_records
             gc.collect()
+
+    if args.single_fit is not None:
+        print(
+            f"Worker completed X={args.single_fit[0]} repeat={args.single_fit[1]} "
+            f"train={args.single_fit[2]}",
+            flush=True,
+        )
+        return
 
     expected_fit_dirs = [
         out_dir / f"fit_x{x:02d}_rep{repeat:02d}_train_{train_mode}"
