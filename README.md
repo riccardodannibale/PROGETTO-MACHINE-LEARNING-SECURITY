@@ -10,7 +10,7 @@ This is an empirical study of a few-shot steganalysis detector inspired by Model
 - **E1 — X-LSB baseline:** in-distribution reference on the GHRP/STL10 checkpoint collection.
 - **E2 — spread-spectrum transfer:** project-specific keyed orthogonal encoder; not the original MaleficNet implementation.
 - **E3 — matched controls:** retrospective analysis of paired benign/stego conditions; not a new independent holdout.
-- **E4 — QIM/AWGN:** scalar-dithered QIM, noise, payload decoding and a limited host-function audit. The B/C detector and noise-aware-remediation comparison is inconclusive because the detectors are near chance on clean validation and no effective positive control was established.
+- **E4 — QIM/AWGN:** the frozen v1 protocol evaluates detector, decoder and host function. Supplementary TRAIN-only diagnostics show near-chance detection for checkpoint-specific-layout QIM even at high gamma, moderate detection for a distinct high-repetition shared-layout QIM variant, and no consistent benefit from noise-aware training.
 - **E5 — CIFAR-10 collections:** QIM and controls on two hash-disjoint CNN-small cohorts from the same CIFAR-10 Model Zoo record. E5 v1 includes a validation-only high-gamma exploration; E5 v2 adds a frozen 1,279-identity hyperparameter-random cohort with 193 TEST identities and ten fits per detector. E5 v2 confirms near-chance QIM detectability for the tested few-shot detectors; it is not an independent provider/dataset replication.
 
 ## Dataset sources and provenance
@@ -25,20 +25,22 @@ Acquisition commands, extraction rules, checksums and public/local artifact boun
 1. The detector recognizes the strongest tested X-LSB condition (X=23), but this performance does not transfer to the project's spread-spectrum implementation.
 2. Payload recovery and detector recognition are distinct properties.
 3. In the E5 validation-only high-gamma comparison, QIM gamma=5 and X-LSB X=23 have similar mean relative L2 distortion (0.3074 and 0.3117), while detector A AUROC is approximately 0.507 and 0.790. This suggests perturbation structure matters beyond magnitude alone, but is not an independent held-out confirmation.
-4. Two post-freeze E2 audits on 20 TRAIN checkpoints match per-identity relative L2; the second also uses the same nominal 16-bit message and verifies exact recovery. X-LSB repeats it 4,117 times, so redundancy and perturbation geometry remain unmatched. Neither audit evaluates the detector or changes official E2 AUROC results. See [L2 audit](docs/E2_MATCHED_L2_TRAIN_AUDIT.md) and [matched-payload audit](docs/E2_MATCHED_PAYLOAD_TRAIN_AUDIT.md).
+4. A detector-level E2 follow-up matches per-checkpoint relative L2 across 300 evaluation identities from TRAIN and ten fit repeats. For an X-LSB-trained detector, matched-L2 spread-spectrum lowers AUROC by 0.268 (centroid) and 0.457 (1-NN); two-level bootstrap intervals exclude zero. The run is TRAIN-only and payload redundancy remains unmatched. See [published aggregate results](results/e2/matched_l2_detector_train_only_v1/README.md).
 
 5. In E5 v2 (193 TEST identities, ten fits per detector), QIM AUROC at `gamma=0.10`, `eta=0` is 0.487–0.520 across A/B/C and centroid/1-NN; TPR at nominal 5% FPR is about 5–6%. X-LSB X=23 is only a moderate positive control for detector A (AUROC 0.663/0.687); B/C do not detect it reliably. The cache-only recovery and its provenance are published under `results/e5/heldout_test_v2/`.
 6. E5 v2 payload recovery is exact for `gamma=0.10` through `eta=0.01` and for `gamma=0.20` through `eta=0.02`, but the reported mean relative-L2 ratios are 8.2888 and 16.5804 (about 829% and 1,658%). These are very large weight perturbations; E5 v2 does not measure host-model accuracy or utility.
+7. In E4's supplementary shared-layout QIM diagnostic (gamma 0.52, 179 repetitions, five fits), QIM reaches AUROC 0.648 centroid and 0.625 1-NN with 25.86% mean relative L2. A paired bootstrap gives QIM-minus-X-LSB differences of -0.111 [-0.196, -0.039] for centroid and -0.046 [-0.116, +0.022] for 1-NN. This is a moderate positive control for that specific high-redundancy layout, not for the frozen E4 v1 QIM configuration. The paired clean/noise-aware follow-up finds no C advantage.
 
 We do not claim universal undetectability of QIM or spread-spectrum, general preservation of host utility, superiority over other steganalysis systems, or invention of QIM/Model X-Ray.
 
 ## Repository map
 
 - **report/** — complete scientific report and figures; the Markdown report is the canonical source.
+- **presentation/** — LaTeX Beamer source and build instructions for the oral presentation.
 - **scripts/e1, e3, e4, e5/** — experiment-specific helpers and runners.
 - **scripts/** root — shared tools and historical E1/E2 entry points whose paths and hashes are frozen. See scripts/e2/INDEX.md.
 - **manifests/** — frozen protocols, splits and support selections.
-- **results/** — published aggregate results and figures. The E5 v2 cached-test recovery aggregates and per-fit metrics are in `results/e5/heldout_test_v2/`.
+- **results/** — published aggregate results and figures. E2 detector-level matched-L2 follow-up aggregates are in `results/e2/matched_l2_detector_train_only_v1/`; supplementary E4 TRAIN-only diagnostic aggregates are in `results/e4/train_only_diagnostics_v2/`; the E5 v2 cached-test recovery aggregates and per-fit metrics are in `results/e5/heldout_test_v2/`.
 - **tests/** — automated checks grouped by experiment.
 - **docs/** — frozen protocol records and technical specifications.
 - **configs/** and **external/ModelXRay/** — reference dependency lock and pinned upstream submodule.
