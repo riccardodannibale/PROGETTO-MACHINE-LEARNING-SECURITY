@@ -25,13 +25,14 @@ The project E1 runner instead embeds each checkpoint separately with a determini
 
 A deterministic 256-byte inert base payload A is generated. Payload B is a permutation of exactly the same 256 bytes. Therefore A and B have exactly the same byte histogram and bit counts; only their byte order differs.
 
-The independent_permuted policy assigns a different deterministic permutation of A to each checkpoint. Every checkpoint therefore receives the same byte histogram, but not the same byte sequence.
+The independent_permuted policy assigns a different deterministic permutation of A to each checkpoint. Every checkpoint therefore receives the same byte histogram, but not the same byte sequence. The independent_random policy reproduces the historical project E1 policy: a separate deterministic pseudo-random payload is generated per checkpoint. This is retained as an ecological comparison, but it does not hold the byte histogram fixed.
 
 Three embedding policies are compared:
 
 - batch_A / batch_B: pass a whole checkpoint batch to the upstream X-LSB implementation with A or B. This reproduces the upstream batch-stream semantics: one repeated stream is segmented across rows.
 - aligned_A / aligned_B: embed each checkpoint individually, always from offset zero of the same A or B. Every checkpoint receives the same aligned sequence.
 - independent_permuted: embed each checkpoint individually with a unique permutation of A. The byte histogram is held fixed while cross-checkpoint sequence sharing is removed.
+- independent_random: use the original E1 per-checkpoint deterministic PRNG payload scheme. This links the controlled experiment back to the already-reported E1 result, but is not the primary matched-histogram comparison.
 
 The aligned policy is an explicit ablation, not a claim about the original paper's batching. The independent-permutation policy is a controlled comparison, not the original E1 PRNG policy. A separate ecological comparison with the historical E1 policy can be added after this controlled experiment.
 
@@ -55,13 +56,15 @@ Default training policies:
 
 - batch_A: upstream-like shared stream;
 - aligned_A: same payload sequence aligned at offset zero in every checkpoint;
-- independent_permuted: unique per-checkpoint sequence with the same byte histogram.
+- independent_permuted: unique per-checkpoint sequence with the same byte histogram;
+- independent_random: the historical E1 per-checkpoint PRNG policy.
 
 Each trained detector is scored on all evaluation policies:
 
 - batch_A, batch_B;
 - aligned_A, aligned_B;
-- independent_permuted.
+- independent_permuted;
+- independent_random.
 
 Calibration thresholds are estimated separately on the internal calibration identities for each evaluation policy and scoring method. AUROC is the primary metric because it does not depend on the selected threshold. AUPRC, accuracy, TPR/FPR and centroid/1-NN are secondary.
 
