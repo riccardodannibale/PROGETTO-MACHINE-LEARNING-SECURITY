@@ -1,0 +1,5 @@
+condition,method,n_fits,auroc_mean,auroc_sd,auprc_mean,balanced_accuracy_mean,fpr_mean,tpr_mean,fnr_mean,mean_relative_l2,gf_changed_pixel_fraction_mean
+QIM_sharedkey_r179_g0p52,centroid,5,0.648439,0.084526,0.637635,0.5860,0.0400,0.1232,0.8768,0.258577,0.898420
+QIM_sharedkey_r179_g0p52,nn,5,0.625448,0.031371,0.605321,0.5846,0.0480,0.0992,0.9008,0.258577,0.898420
+XLSB23,centroid,5,0.758960,0.061118,0.730150,0.6750,0.0420,0.2156,0.7844,0.310244,0.749945
+XLSB23,nn,5,0.670924,0.077377,0.655699,0.5980,0.0424,0.1288,0.8712,0.310244,0.749945
