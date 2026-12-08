@@ -15,6 +15,7 @@ EVAL_PAIRS = {
     "batch_A_minus_batch_B": ("batch_A", "batch_B"),
     "batch_A_minus_independent_permuted": ("batch_A", "independent_permuted"),
     "aligned_A_minus_aligned_B": ("aligned_A", "aligned_B"),
+    "aligned_A_minus_independent_permuted": ("aligned_A", "independent_permuted"),
     "batch_A_minus_aligned_A": ("batch_A", "aligned_A"),
 }
 
