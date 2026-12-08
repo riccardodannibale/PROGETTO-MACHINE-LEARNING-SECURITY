@@ -91,3 +91,61 @@ def test_aligned_payload_policy_is_same_sequence_for_each_checkpoint():
 
     assert payload_for("aligned_A", **common) == payload_for("aligned_A", **common)
     assert payload_for("aligned_A", **common) != payload_for("aligned_B", **common)
+
+
+
+def test_upstream_batch_embedding_assigns_consecutive_payload_segments(tmp_path):
+    import numpy as np
+    from model_xray.configs.models import EmbedPayloadConfig, XLSBExtractConfig
+    from model_xray.procedures.embedding_procs import MalBytes, x_lsb_attack, x_lsb_extract
+
+    payload_a, _ = make_base_payloads(20261208)
+    payload_path = tmp_path / "payload_A.bin"
+    payload_path.write_bytes(payload_a)
+    config = EmbedPayloadConfig.ret_filebytes_x_lsb_attack_fill_config(
+        8, str(payload_path)
+    )
+    rng = np.random.default_rng(42)
+    hosts = rng.normal(size=(3, 2864)).astype(np.float32)
+
+    attacked_batch = x_lsb_attack(
+        hosts.copy(), config.embed_proc_config,
+        MalBytes(embed_payload_config=config, appended_bytes=None),
+        chunk_size=None,
+    )
+    for position in range(3):
+        recovered = x_lsb_extract(
+            attacked_batch[position],
+            XLSBExtractConfig(x=8, fill=True, msb=False),
+        )
+        _, expected = shared_batch_segment(payload_a, position, 2864)
+        assert recovered == expected
+
+
+def test_upstream_single_checkpoint_embedding_restarts_at_payload_offset_zero(tmp_path):
+    import numpy as np
+    from model_xray.configs.models import EmbedPayloadConfig, XLSBExtractConfig
+    from model_xray.procedures.embedding_procs import MalBytes, x_lsb_attack, x_lsb_extract
+
+    payload_a, _ = make_base_payloads(20261208)
+    payload_path = tmp_path / "payload_A.bin"
+    payload_path.write_bytes(payload_a)
+    config = EmbedPayloadConfig.ret_filebytes_x_lsb_attack_fill_config(
+        8, str(payload_path)
+    )
+    rng = np.random.default_rng(43)
+    hosts = rng.normal(size=(3, 2864)).astype(np.float32)
+
+    recovered = []
+    for position in range(3):
+        attacked = x_lsb_attack(
+            hosts[position:position + 1].copy(), config.embed_proc_config,
+            MalBytes(embed_payload_config=config, appended_bytes=None),
+            chunk_size=None,
+        )
+        recovered.append(x_lsb_extract(
+            attacked[0], XLSBExtractConfig(x=8, fill=True, msb=False)
+        ))
+
+    _, expected_aligned = shared_batch_segment(payload_a, 0, 2864)
+    assert recovered == [expected_aligned] * 3
