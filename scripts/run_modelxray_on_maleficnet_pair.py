@@ -117,6 +117,50 @@ def maleficnet_gf_image(weights: np.ndarray, *, fsl_size: int = 100) -> np.ndarr
     return np.asarray(resized, dtype=np.float32)
 
 
+def continuous_distance_margins(model, images: np.ndarray) -> dict[str, np.ndarray]:
+    """Return continuous centroid and 1-NN Euclidean distance margins.
+
+    A discrete sklearn KNeighborsClassifier can break equal/nearly-equal
+    neighbor-distance ties according to its own ordering rules. That class
+    prediction is not a continuous score and need not equal margin > 0
+    for a tied query. This diagnostic uses the distance margins directly for
+    AUROC and validation-only threshold calibration instead of rejecting a
+    fit because of that discrete tie-breaking difference.
+    """
+    from sklearn.metrics.pairwise import euclidean_distances
+
+    embeds = np.asarray(model.get_embeddings(images))
+    train_embeds = np.asarray(model.train_data["x_train_embeddings"])
+    train_y = np.asarray(model.train_data["y"]).astype(int).reshape(-1)
+
+    if embeds.ndim != 2 or train_embeds.ndim != 2:
+        raise ValueError("Expected 2-D query and support embeddings")
+    if len(train_embeds) != len(train_y):
+        raise ValueError("Support embedding/label count mismatch")
+    if set(np.unique(train_y)) != {0, 1}:
+        raise ValueError("Expected binary support labels {0, 1}")
+    if not np.isfinite(embeds).all() or not np.isfinite(train_embeds).all():
+        raise ValueError("Non-finite FSL embeddings")
+
+    centers = np.stack([
+        train_embeds[train_y == cls].mean(axis=0) for cls in (0, 1)
+    ])
+    centroid_distances = euclidean_distances(embeds, centers)
+    support_distances = euclidean_distances(embeds, train_embeds)
+    nearest_benign = np.min(support_distances[:, train_y == 0], axis=1)
+    nearest_stego = np.min(support_distances[:, train_y == 1], axis=1)
+
+    margins = {
+        "centroid": centroid_distances[:, 0] - centroid_distances[:, 1],
+        "nn": nearest_benign - nearest_stego,
+    }
+    for method, values in margins.items():
+        if not np.isfinite(values).all():
+            raise ValueError(f"Non-finite {method} distance margins")
+        margins[method] = np.asarray(values, dtype=float)
+    return margins
+
+
 def summarize_records(records: list[dict]) -> dict:
     """Summarize fit consistency for one pair; deliberately no AUROC or rates."""
     summary: dict[str, dict] = {}
@@ -163,6 +207,10 @@ def parse_args():
     parser.add_argument("--n-repeats", type=int, default=10)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--mode", choices=["ub", "es", "st"], default="ub")
+    parser.add_argument(
+        "--resume", action="store_true",
+        help="Resume an incomplete run from its existing run_config.json and completed fit rows.",
+    )
     args = parser.parse_args()
     if args.n_repeats < 1:
         parser.error("--n-repeats must be positive")
@@ -184,8 +232,12 @@ def main():
     weights_path = args.weights.expanduser().resolve(strict=True)
     split_dir = args.split_dir.expanduser().resolve(strict=True)
     out_dir = args.out_dir.expanduser().resolve()
-    if out_dir.exists():
-        raise FileExistsError(f"Output directory already exists; choose a fresh path: {out_dir}")
+    if out_dir.exists() and not args.resume:
+        raise FileExistsError(
+            f"Output directory already exists; choose a fresh path or use --resume: {out_dir}"
+        )
+    if args.resume and not out_dir.is_dir():
+        raise FileNotFoundError(f"--resume requires an existing output directory: {out_dir}")
     if benign_path == mal_path:
         raise ValueError("Benign and MaleficNet checkpoints must be different files")
 
@@ -236,7 +288,6 @@ def main():
     if upstream_commit != "a880e332f556fc71faf8d3753931005d5d019339":
         raise RuntimeError(f"Unexpected Model X-Ray commit: {upstream_commit}")
 
-    out_dir.mkdir(parents=True, exist_ok=False)
     config = {
         "scope": "post-freeze single-pair MaleficNet detector diagnostic; not an independent holdout",
         "benign_checkpoint": str(benign_path),
@@ -262,20 +313,96 @@ def main():
         "seed": args.seed,
         "mode": args.mode,
         "payload_scheme": "sha256-keyed-uint8-pcg64-per-model-v1 (inert synthetic E1 payloads)",
+        "score_definition": {
+            "centroid": "Euclidean distance to benign centroid minus distance to stego centroid",
+            "nn": "minimum Euclidean distance to benign support minus minimum distance to stego support",
+            "decision": "strict score > per-fit threshold calibrated on E1 VALIDATION by Youden J",
+            "tie_handling": "continuous margins are used directly; sklearn discrete 1-NN tie-breaking is not required to match margin > 0",
+        },
         "project_commit": subprocess.check_output(
             ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
         ).strip(),
     }
-    (out_dir / "run_config.json").write_text(
-        json.dumps(config, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    config_path = out_dir / "run_config.json"
+    score_path = out_dir / "per_fit_pair_scores.csv"
+    completed_fit_keys: set[tuple[int, int]] = set()
+    records: list[dict] = []
+
+    if args.resume:
+        if not config_path.is_file():
+            raise FileNotFoundError(f"--resume requires {config_path}")
+        if (out_dir / "DIAGNOSTIC_COMPLETE.json").exists():
+            raise RuntimeError(f"Diagnostic is already complete; inspect {out_dir}")
+        previous_config = json.loads(config_path.read_text(encoding="utf-8"))
+        # The score calculation is unchanged (the same Euclidean margins); the
+        # new runner only stops comparing the continuous score sign to sklearn's
+        # discrete tie-broken class. All other frozen inputs/configuration must
+        # still match exactly before reusing completed fit rows.
+        for key, value in previous_config.items():
+            if key == "project_commit":
+                continue
+            if config.get(key) != value:
+                raise ValueError(
+                    f"Cannot resume: run_config field {key!r} differs "
+                    f"({value!r} != {config.get(key)!r})"
+                )
+        config["resumed_from_project_commit"] = previous_config.get("project_commit")
+        config["resumed_from_run_config_sha256"] = sha256_file(config_path)
+        config["resume_note"] = (
+            "Reuses completed fit rows from the pre-tie-check runner. "
+            "Centroid/1-NN distance-margin calculations are unchanged; "
+            "only the unnecessary comparison to discrete upstream 1-NN tie-breaking was removed."
+        )
+        if score_path.is_file():
+            previous_scores = pd.read_csv(score_path)
+            required_columns = {
+                "x_anchor", "repeat", "fit_seed", "method", "validation_auroc",
+                "validation_threshold", "benign_score", "maleficnet_score",
+                "score_delta_maleficnet_minus_benign", "benign_predicted_stego",
+                "maleficnet_predicted_stego", "elapsed_sec",
+            }
+            missing_columns = required_columns - set(previous_scores.columns)
+            if missing_columns:
+                raise ValueError(
+                    f"Cannot resume: partial score CSV lacks columns {sorted(missing_columns)}"
+                )
+            if previous_scores.duplicated(["x_anchor", "repeat", "method"]).any():
+                raise ValueError("Cannot resume: duplicate fit/method rows in partial score CSV")
+            allowed_keys = {
+                (int(anchor), int(repeat))
+                for anchor in args.x_anchors for repeat in range(args.n_repeats)
+            }
+            for (anchor, repeat), group in previous_scores.groupby(["x_anchor", "repeat"]):
+                key = (int(anchor), int(repeat))
+                methods = group["method"].astype(str).tolist()
+                if key not in allowed_keys or len(methods) != 2 or set(methods) != {"centroid", "nn"}:
+                    raise ValueError(
+                        f"Cannot resume: incomplete or unexpected saved fit {key}: {methods}"
+                    )
+                completed_fit_keys.add(key)
+            records = previous_scores.to_dict(orient="records")
+        (out_dir / "run_config.json").write_text(
+            json.dumps(config, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        print(
+            f"Resuming {len(completed_fit_keys)} completed fits "
+            f"({len(records)} score rows) from {out_dir}",
+            flush=True,
+        )
+    else:
+        out_dir.mkdir(parents=True, exist_ok=False)
+        config_path.write_text(
+            json.dumps(config, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
 
     import tensorflow as tf
     from model_xray.fsl.train import train_fsl
 
-    records: list[dict] = []
     for anchor in args.x_anchors:
         for repeat in range(args.n_repeats):
+            if (int(anchor), int(repeat)) in completed_fit_keys:
+                print(f"Resume: skip saved X={anchor} repeat={repeat + 1}/{args.n_repeats}", flush=True)
+                continue
             support_ids = np.asarray(support_ids_by_repeat[str(repeat)], dtype=int)
             fit_seed = args.seed + repeat * 1000 + anchor
             random.seed(fit_seed)
@@ -298,15 +425,15 @@ def main():
                     x_train, y_train, model_arch="osl_siamese_cnn",
                     imsize=100, mode=args.mode,
                 )
-                val_outputs = e1.margins_and_reference_preds(model, x_val)
+                val_outputs = continuous_distance_margins(model, x_val)
                 thresholds = {
-                    method: e1.validation_threshold(y_val, pair[0])
-                    for method, pair in val_outputs.items()
+                    method: e1.validation_threshold(y_val, scores)
+                    for method, scores in val_outputs.items()
                 }
-                target_outputs = e1.margins_and_reference_preds(model, target_images)
-                for method, (target_scores, _) in target_outputs.items():
+                target_outputs = continuous_distance_margins(model, target_images)
+                for method, target_scores in target_outputs.items():
                     val_auc = float(__import__("sklearn.metrics", fromlist=["roc_auc_score"])
-                                    .roc_auc_score(y_val, val_outputs[method][0]))
+                                    .roc_auc_score(y_val, val_outputs[method]))
                     threshold = float(thresholds[method])
                     benign_score = float(target_scores[0])
                     mal_score = float(target_scores[1])
@@ -329,7 +456,8 @@ def main():
                 tf.keras.backend.clear_session()
                 gc.collect()
 
-            pd.DataFrame(records).to_csv(out_dir / "per_fit_pair_scores.csv", index=False)
+            pd.DataFrame(records).to_csv(score_path, index=False)
+            completed_fit_keys.add((int(anchor), int(repeat)))
             print(
                 f"X={anchor} repeat={repeat + 1}/{args.n_repeats} complete "
                 f"({time.monotonic() - started:.1f}s)",
@@ -367,9 +495,14 @@ per-checkpoint synthetic X-LSB payloads.
 MaleficNet checkpoint. Repeated detector fits measure sensitivity to support
 selection/training initialization for this fixed pair; they are not independent
 MaleficNet samples. Do not report AUROC, TPR or FPR as population estimates.
-The CSV reports per-fit score margins, validation AUROC and decisions under
-validation-only thresholds. A positive MaleficNet-minus-benign score difference
-means the target MaleficNet checkpoint is closer to the detector's stego class.
+The CSV reports per-fit Euclidean distance margins, validation AUROC and
+decisions under validation-only thresholds. For 1-NN, the score is the minimum
+distance to benign support minus the minimum distance to stego support; exact
+distance ties yield a zero margin. We do not require this continuous score's
+sign to match the discrete sklearn 1-NN prediction, whose tie-breaking can
+differ on equal or nearly equal distances.
+A positive MaleficNet-minus-benign score difference means the target MaleficNet
+checkpoint is closer to the detector's stego class.
 
 This does not reproduce the paper's complete Experiment 2.5 and does not
 replace the official E1/E2 metrics.
