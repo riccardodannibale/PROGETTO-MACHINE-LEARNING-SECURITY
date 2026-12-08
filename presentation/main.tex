@@ -111,18 +111,29 @@ E5 v2 & 1.279 CNN-small CIFAR-10 & 895 TRAIN / 191 VALIDATION / 193 TEST\\
 \end{frame}
 
 % 5
-\begin{frame}{E1 -- Baseline X-LSB: risultato e discrepanza}
+\begin{frame}{E1 -- Baseline X-LSB e pilot sul payload}
 \small
-\begin{block}{Risultato nel nostro protocollo}
-Con X-LSB X=23, il detector centroid raggiunge AUROC media circa \textbf{0,90}; a X=8 e X=16 resta vicino al caso.
+\begin{block}{Baseline e discrepanza}
+X=23: centroid AUROC circa \textbf{0,90}; X=8/16: vicino al caso. Il preprint v1 riporta accuracy centroid 0,85--1 per X=8--18 (ER $=X/32$).
 \end{block}
 \vspace{1mm}
+\textbf{Pilot TRAIN-only, X=8, cinque fit; detector centroid trainato su aligned\_A}
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Confronto & $\Delta$AUROC & IC bootstrap 95\% \\
+\midrule
+aligned\_A -- aligned\_B & +0,154 & [0,104; 0,221] \\
+aligned\_A -- independent\_permuted & +0,440 & [0,408; 0,472] \\
+batch\_A -- independent\_permuted* & +0,026 & [0,001; 0,050] \\
+\bottomrule
+\end{tabular}
+\end{center}
 \begin{itemize}
-  \item Per float32, $ER=X/32$: X=8 equivale al 25\%, X=16 al 50\%.
-  \item Il preprint v1 di Model X-Ray riporta accuracy centroid 0,85--1 nell'intervallo X=8--18: la discrepanza con E1 è reale.
-  \item Ipotesi da verificare: il paper usa un payload comune alla collezione; E1 usa payload indipendenti per checkpoint.
+  \item L'esatto allineamento della sequenza è fortemente rilevabile.
+  \item *Nel confronto upstream-like batch\_A, AUROC su batch\_A è 0,513: vicino al caso.
 \end{itemize}
-\smallnote{Non è una spiegazione dimostrata. E1 è un protocollo adattato; accuracy e AUROC non sono la stessa metrica.}
+\smallnote{40 fit totali, solo TRAIN. Pilot esplorativo, cinque ripetizioni, IC pointwise. Il payload condiviso segmentato come upstream non spiega da solo la discrepanza X=8/16.}
 \end{frame}
 
 % 6
