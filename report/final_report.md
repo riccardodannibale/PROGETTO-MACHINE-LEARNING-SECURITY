@@ -213,7 +213,28 @@ Nel 2026 la rassegna di Long et al. [18] organizza le tecniche di model steganog
 
 Il gruppo ha eseguito separatamente il codice upstream originale MaleficNet, vendorizzato nel submodule Model X-Ray fissato al commit `a880e332f556fc71faf8d3753931005d5d019339`. La prova ha usato un singolo host DenseNet121 su CIFAR-10, 10 epoche di fine-tuning dopo l'iniezione, seed del modello 2026, seed dell'injector 42, CPU, payload sintetico e inerte di 256 byte ASCII, `gamma=0.0009`, batch size 64 e `chunk_factor=6`. L'estrattore ha ricostruito il payload byte-per-byte; il confronto binario e lo SHA-256 del payload estratto hanno coinciso con l'originale. L'accuracy riportata sul test host è passata da 84,82% prima dell'iniezione a 85,55% dopo l'iniezione e il fine-tuning.
 
-Questa esecuzione è una **smoke test end-to-end dell'implementazione originale**, non una replica completa dello studio MaleficNet: riguarda un solo checkpoint e non stima la variabilità tra modelli, architetture o payload. Soprattutto, non è ancora una valutazione di rilevabilità: il detector Model X-Ray non è stato applicato alla coppia di checkpoint benigno/MaleficNet prodotta da questa prova. Il risultato dimostra che il gruppo ha eseguito la pipeline originale e verificato l'estrazione, ma non autorizza a dire che E2 usi MaleficNet o che Model X-Ray lo abbia rilevato. Per rendere possibile un follow-up sulla singola coppia è stato aggiunto `scripts/run_modelxray_on_maleficnet_pair.py`, descritto in [docs/MaleficNet_pair_diagnostic.md](../docs/MaleficNet_pair_diagnostic.md): il runner è predisposto ma **non è ancora stato eseguito**, perché richiede i due state_dict locali benigno e MaleficNet. Anche quando eseguito, produrrà solo una diagnostica per quella coppia, non una stima di generalizzazione. Inoltre il detector E1 è addestrato su piccole CNN STL-10 da 2.864 pesi, mentre il target è DenseNet121: il test misura uno shift combinato di embedding e architettura e un esito negativo non isolerebbe la causa MaleficNet. Configurazione dettagliata, log e hash dei file dello smoke test originale non sono tutti pubblicati nella repository.
+Questa esecuzione è una **smoke test end-to-end dell'implementazione originale**, non una replica completa dello studio MaleficNet: riguarda un solo checkpoint e non stima la variabilità tra modelli, architetture o payload. Il risultato dimostra che il gruppo ha eseguito la pipeline originale e verificato l'estrazione, ma non autorizza a dire che E2 usi MaleficNet.
+
+### 2.7.3 Diagnostica Model X-Ray sulla coppia DenseNet121
+
+Il runner `scripts/run_modelxray_on_maleficnet_pair.py`, descritto in [docs/MaleficNet_pair_diagnostic.md](../docs/MaleficNet_pair_diagnostic.md), è stato eseguito l'8 dicembre 2026 sui due state_dict locali prodotti dal run `densenet121_seed_2026_retry1`: un DenseNet121 benigno e il corrispondente checkpoint dopo embedding MaleficNet e fine-tuning. I controlli iniziali hanno verificato l'uguaglianza del layout ordinato dei tensori float32 e la compatibilità dei vettori flattenati. Sono stati completati **40 fit**: dieci ripetizioni per ciascun anchor X-LSB `X∈{1,2,3,23}`. Ogni fit usa tre identità TRAIN E1 come supporto; la soglia per centroid e 1-NN è calibrata separatamente sulle 200 identità E1 VALIDATION. Per i due target è stata usata la rappresentazione upstream Grayscale-Fourpart 50×50 ridimensionata a 100×100 con interpolazione bicubica. Nessun vettore E1 TEST è stato indicizzato.
+
+| Anchor del detector | Metodo | AUROC su E1 VALIDATION | Score medio MaleficNet − benign | Fit con differenza positiva |
+|---|---|---:|---:|---:|
+| X=1 | Centroid | 0,5001 | +5,59×10⁻¹⁰ | 5/10 |
+| X=1 | 1-NN | 0,5002 | +1,86×10⁻¹⁰ | 4/10 |
+| X=2 | Centroid | 0,5001 | +1,12×10⁻⁹ | 5/10 |
+| X=2 | 1-NN | 0,5003 | −4,28×10⁻⁹ | 1/10 |
+| X=3 | Centroid | 0,4988 | +1,12×10⁻⁹ | 3/10 |
+| X=3 | 1-NN | 0,4995 | −9,31×10⁻¹⁰ | 4/10 |
+| X=23 | Centroid | **0,8834** | −9,74×10⁻⁷ | 1/10 |
+| X=23 | 1-NN | **0,8019** | −1,28×10⁻⁶ | 0/10 |
+
+Per tutte le otto combinazioni anchor/metodo, il numero di decisioni `benign_predicted_stego` e `maleficnet_predicted_stego` coincide e il numero di coppie separate correttamente (benigno non segnalato e MaleficNet segnalato) è **0/10**. Poiché i due conteggi di segnalazione coincidono e non compare alcuna decisione congiunta corretta, i due checkpoint ricevono la stessa decisione binaria in ciascuno dei dieci fit. Le differenze medie di score sono prossime a zero per X=1–3 e dell'ordine di 10⁻⁶, con segno negativo, per X=23: il detector non assegna al checkpoint MaleficNet uno score più simile alla classe stego rispetto al checkpoint benigno.
+
+La validation chiarisce come leggere il risultato. A X=23 il controllo ID sintetico resta discriminativo (AUROC 0,883 centroid e 0,802 1-NN), ma questa capacità non si trasferisce alla coppia MaleficNet. A X=1–3, invece, le AUROC di validation sono circa 0,50: questi fit non costituiscono controlli positivi efficaci nella collezione E1 e quindi non permettono di interpretare un'assenza di rilevamento sul target come una prova specifica su MaleficNet.
+
+Questa è una **diagnostica esplorativa su una sola coppia**, non una stima di generalizzazione. Non vengono calcolate AUROC, TPR o FPR sul target a due checkpoint: le 40 ripetizioni variano supporto e inizializzazione del detector, non il numero di modelli MaleficNet indipendenti. Inoltre il detector è addestrato su piccole CNN STL-10 E1 da 2.864 pesi, mentre il target è DenseNet121; il risultato negativo riflette uno shift combinato di architettura e rappresentazione e non isola la causa MaleficNet. Il follow-up non replica l'Experiment 2.5 del paper e non modifica le metriche ufficiali E1/E2. Il riepilogo aggregato è pubblicato in [results/maleficnet_pair_diagnostic_v1](../results/maleficnet_pair_diagnostic_v1/README.md); configurazione, CSV per-fit e checkpoint restano locali.
 
 ## 2.8 Metriche: come leggere i numeri
 
