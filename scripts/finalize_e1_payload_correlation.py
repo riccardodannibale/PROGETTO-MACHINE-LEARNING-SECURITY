@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +19,15 @@ EVAL_PAIRS = {
     "aligned_A_minus_independent_permuted": ("aligned_A", "independent_permuted"),
     "batch_A_minus_aligned_A": ("batch_A", "aligned_A"),
 }
+
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def auc_for(scores: dict, mode: str, positive_idx: np.ndarray,
@@ -119,9 +129,21 @@ def main() -> None:
     if not scores_path.is_file():
         raise FileNotFoundError(f"Missing {scores_path}; complete the runner first")
     config_path = run_dir / "run_config.json"
+    completion_path = run_dir / "RUN_COMPLETE.json"
     if not config_path.is_file():
         raise FileNotFoundError(f"Missing {config_path}")
+    if not completion_path.is_file():
+        raise FileNotFoundError(
+            f"Missing {completion_path}; the runner did not certify a complete fit matrix"
+        )
     config = json.loads(config_path.read_text())
+    completion = json.loads(completion_path.read_text())
+    if completion.get("complete") is not True:
+        raise ValueError("RUN_COMPLETE.json does not certify a complete run")
+    if completion.get("run_config_sha256") != file_sha256(config_path):
+        raise ValueError("RUN_COMPLETE config hash mismatch")
+    if completion.get("scores_per_identity_sha256") != file_sha256(scores_path):
+        raise ValueError("RUN_COMPLETE per-identity score hash mismatch")
     scores = pd.read_csv(scores_path)
     required = {
         "train_mode", "eval_mode", "x_anchor", "repeat", "method",
