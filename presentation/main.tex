@@ -111,17 +111,18 @@ E5 v2 & 1.279 CNN-small CIFAR-10 & 895 TRAIN / 191 VALIDATION / 193 TEST\\
 \end{frame}
 
 % 5
-\begin{frame}{E1 -- Baseline X-LSB}
-\begin{block}{Risultato principale}
-Con X-LSB X=23, il detector centroid raggiunge un'$\auroc$ media di circa \textbf{0,90}.
+\begin{frame}{E1 -- Baseline X-LSB: risultato e discrepanza}
+\small
+\begin{block}{Risultato nel nostro protocollo}
+Con X-LSB X=23, il detector centroid raggiunge AUROC media circa \textbf{0,90}; a X=8 e X=16 resta vicino al caso.
 \end{block}
-\vspace{2mm}
+\vspace{1mm}
 \begin{itemize}
-  \item X=1, 8 e 16: prestazioni vicine al caso nelle condizioni studiate.
-  \item X=23: riferimento forte per il trasferimento successivo.
-  \item La baseline è una replica controllata adattata, non una riproduzione bit-per-bit dell'articolo Model X-Ray.
+  \item Per float32, $ER=X/32$: X=8 equivale al 25\%, X=16 al 50\%.
+  \item Il preprint v1 di Model X-Ray riporta accuracy centroid 0,85--1 nell'intervallo X=8--18: la discrepanza con E1 è reale.
+  \item Ipotesi da verificare: il paper usa un payload comune alla collezione; E1 usa payload indipendenti per checkpoint.
 \end{itemize}
-\smallnote{La performance dipende dall'intensità e dalla specifica rappresentazione X-LSB.}
+\smallnote{Non è una spiegazione dimostrata. E1 è un protocollo adattato; accuracy e AUROC non sono la stessa metrica.}
 \end{frame}
 
 % 6
@@ -141,8 +142,9 @@ Spread, $\alpha=0,16$ & 0,495 & circa 0,48\\
 \vspace{3mm}
 \begin{itemize}
   \item Il trasferimento dalla baseline X-LSB non si mantiene.
-  \item E2 usa un encoder educativo keyed a codici ortogonali.
-  \item Non è una replica della pipeline originale MaleficNet.
+  \item E2 usa un encoder educativo keyed a codici ortogonali, distinto da MaleficNet.
+  \item La pipeline upstream originale MaleficNet è stata eseguita separatamente su un DenseNet121; payload inerte recuperato esattamente.
+  \item Model X-Ray non è ancora stato valutato su quella coppia: il test di embedding non è un test di rilevabilità.
 \end{itemize}
 \end{frame}
 
@@ -283,11 +285,11 @@ C & 0,507 & 0,520\\
 \column{0.49\textwidth}
 \begin{alertblock}{Limiti da dichiarare}
 \begin{itemize}
-  \item E3 retrospettivo.
-  \item E2/E4 follow-up TRAIN-only.
-  \item Redundancy/capacità non perfettamente appaiate.
-  \item E5 non misura host utility.
-  \item E5 v1/v2 non sono provider indipendenti.
+  \item E1 X=8/16 diverge dal preprint v1; causa non isolata.
+  \item E2 spread non è MaleficNet; smoke test MaleficNet su un host solo.
+  \item E3 retrospettivo; follow-up E2/E4 TRAIN-only.
+  \item Ridondanza payload non perfettamente appaiata.
+  \item E5 non misura host utility né replica provider indipendenti.
 \end{itemize}
 \end{alertblock}
 \end{columns}
