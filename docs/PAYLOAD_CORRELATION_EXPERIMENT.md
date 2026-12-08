@@ -42,15 +42,17 @@ The runner uses only rows assigned to E1's existing TRAIN partition. It does not
 
 The 600 TRAIN identities are partitioned deterministically and disjointly into:
 
-- 100 candidate support identities; each fit samples six distinct identities from this pool, using three as benign support and three as stego support. This matches the paper's 3+3 support count and avoids pairing the same host as both labels in the support set;
+- 100 candidate support identities;
 - 200 internal calibration identities;
 - 300 internal evaluation identities.
+
+The primary run uses support_design=e1_paired: each fit samples three candidate identities and uses each host in both its benign and stego form. This preserves the support construction of the project's existing E1 runner, so the payload policy is the primary changed factor. An optional support_design=paper_distinct ablation samples six distinct identities (three benign and three stego), matching the 3+3 identity structure in the upstream Experiment 1 runner. The support design is recorded in run_config.json and must not be changed within a paired comparison.
 
 The calibration/evaluation pools are reused across paired conditions. These are internal TRAIN-only holdouts, not new external data and not a replacement for the already-opened official E1 TEST.
 
 ## Paired detector design
 
-For every X anchor and repeat, the same six support identities (three benign and three stego), fit seed, calibration identities and evaluation identities are used across training policies.
+For every X anchor and repeat, the same support identities, fit seed, calibration identities and evaluation identities are used across training policies. In e1_paired the same three hosts supply both benign and stego support examples; in paper_distinct the six support hosts are disjoint.
 
 Default training policies:
 
@@ -77,7 +79,7 @@ The runner writes configuration and payload manifests, per-fit metrics and per-i
 
 X=8 is the primary discrepancy anchor; X=23 is the existing positive-control anchor. X=16 is a secondary discrepancy anchor.
 
-The pilot is exploratory and TRAIN-only. Do not select or alter payload policies after looking at official E1 VALIDATION/TEST. Do not reopen E1 TEST, E4 TEST or E5 TEST.
+The pilot is exploratory and TRAIN-only. Start with e1_paired to isolate the payload-policy change from the project's original E1 support design. Only after auditing that pilot, optionally repeat with paper_distinct to quantify the support-design difference relative to upstream. Do not select or alter payload policies after looking at official E1 VALIDATION/TEST. Do not reopen E1 TEST, E4 TEST or E5 TEST.
 
 ## Interpretation rules fixed in advance
 
