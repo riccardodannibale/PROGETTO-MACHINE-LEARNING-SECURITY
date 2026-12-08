@@ -215,6 +215,11 @@ def main():
     val_ids = splits["val"]["row_index"].to_numpy(dtype=int)
     if len(train_ids) != 600 or len(val_ids) != 200:
         raise ValueError("Unexpected frozen E1 TRAIN/VAL split sizes")
+    support_ids_by_repeat = {
+        str(repeat): np.random.default_rng(args.seed + repeat)
+        .choice(train_ids, size=3, replace=False).astype(int).tolist()
+        for repeat in range(args.n_repeats)
+    }
 
     # Use the same MaleficNet GF representation and 50 -> 100 bicubic resize
     # as the upstream Model X-Ray Exp. 2.5 ingestion/evaluation path.
@@ -247,6 +252,7 @@ def main():
         "x_anchors": list(args.x_anchors),
         "n_repeats": args.n_repeats,
         "support_identities_per_fit": 3,
+        "support_ids_by_repeat": support_ids_by_repeat,
         "calibration_identities": 200,
         "evaluation_target": "one benign and one MaleficNet DenseNet121 checkpoint",
         "target_representation": "upstream GF at 50x50 followed by PIL BICUBIC resize to 100x100",
@@ -255,6 +261,10 @@ def main():
         "population_auc_reported": False,
         "seed": args.seed,
         "mode": args.mode,
+        "payload_scheme": "sha256-keyed-uint8-pcg64-per-model-v1 (inert synthetic E1 payloads)",
+        "project_commit": subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
+        ).strip(),
     }
     (out_dir / "run_config.json").write_text(
         json.dumps(config, indent=2, sort_keys=True) + "\n", encoding="utf-8"
@@ -266,9 +276,7 @@ def main():
     records: list[dict] = []
     for anchor in args.x_anchors:
         for repeat in range(args.n_repeats):
-            support_ids = np.random.default_rng(args.seed + repeat).choice(
-                train_ids, size=3, replace=False
-            )
+            support_ids = np.asarray(support_ids_by_repeat[str(repeat)], dtype=int)
             fit_seed = args.seed + repeat * 1000 + anchor
             random.seed(fit_seed)
             np.random.seed(fit_seed)
@@ -332,6 +340,16 @@ def main():
     summary = summarize_records(records)
     (out_dir / "summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    completion = {
+        "complete": True,
+        "n_fit_score_rows": len(records),
+        "n_requested_fits": args.n_repeats * len(args.x_anchors),
+        "summary_sha256": sha256_file(out_dir / "summary.json"),
+        "per_fit_scores_sha256": sha256_file(out_dir / "per_fit_pair_scores.csv"),
+    }
+    (out_dir / "DIAGNOSTIC_COMPLETE.json").write_text(
+        json.dumps(completion, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     readme = """# Model X-Ray on the project's MaleficNet DenseNet121 pair
 
