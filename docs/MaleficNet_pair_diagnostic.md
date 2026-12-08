@@ -66,6 +66,12 @@ Per il target MaleficNet, lo script segue la pipeline di preprocessing upstream 
 
 **Confondente da dichiarare:** il detector è addestrato su piccole CNN STL-10 E1 (2.864 pesi per checkpoint), mentre il target è DenseNet121. Un risultato negativo rifletterebbe quindi uno shift combinato di famiglia di embedding, architettura e rappresentazione; non isolerebbe l'effetto MaleficNet. È un caso di trasferimento diagnostico coerente con la domanda OOD, non un confronto controllato fra soli embedding.
 
+## Risultato del run completato
+
+Il run post-freeze del gruppo è completato: 40 fit, dieci per anchor X=1, 2, 3 e 23, con 80 righe score (centroid e 1-NN). Il riepilogo aggregato è pubblicato in [results/maleficnet_pair_diagnostic_v1/README.md](../results/maleficnet_pair_diagnostic_v1/README.md), con i dati macchina in `summary.json`.
+
+A X=23 la validation E1 è discriminativa (AUROC media 0,883 centroid e 0,802 1-NN), ma nessuno dei dieci fit separa correttamente la coppia target; la differenza media di score MaleficNet−benign è lievemente negativa. A X=1–3 le AUROC di validation sono circa 0,50, quindi questi anchor non sono controlli positivi efficaci nella collezione E1. Il risultato è limitato a una coppia e non va interpretato come una stima generale di rilevabilità MaleficNet.
+
 ## Interpretazione obbligatoria
 
 La valutazione contiene un solo checkpoint benigno e un solo checkpoint MaleficNet. Le ripetizioni cambiano supporto/inizializzazione del detector, **non** il numero di modelli MaleficNet indipendenti. Perciò gli output riportano:
