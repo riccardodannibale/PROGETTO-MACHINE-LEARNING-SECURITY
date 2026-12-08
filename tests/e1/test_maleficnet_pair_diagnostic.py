@@ -8,6 +8,7 @@ import numpy as np
 
 from scripts.run_modelxray_on_maleficnet_pair import (
     continuous_distance_margins,
+    requested_fit_jobs,
     summarize_records,
 )
 
@@ -85,3 +86,16 @@ def test_continuous_distance_margins_accept_exact_1nn_ties():
     assert scores["nn"][1] > 0.0
     assert np.isclose(scores["nn"][2], 0.0)
     assert np.isfinite(scores["centroid"]).all()
+
+
+
+def test_fit_selection_can_run_one_zero_based_fit_per_process():
+    anchors = [1, 2, 3, 23]
+    all_jobs = requested_fit_jobs(anchors, 10)
+    one_job = requested_fit_jobs(anchors, 10, [3, 4])
+
+    assert len(all_jobs) == 40
+    assert one_job == [(3, 4)]
+    assert (3, 3) in all_jobs
+    assert (3, 4) in all_jobs
+    assert (23, 9) in all_jobs
