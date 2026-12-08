@@ -211,6 +211,10 @@ def parse_args():
         "--resume", action="store_true",
         help="Resume an incomplete run from its existing run_config.json and completed fit rows.",
     )
+    parser.add_argument(
+        "--only-fit", nargs=2, type=int, metavar=("X", "REPEAT"),
+        help="Run exactly one anchor/repeat pair (repeat is zero-based); combine with --resume for process-isolated runs.",
+    )
     args = parser.parse_args()
     if args.n_repeats < 1:
         parser.error("--n-repeats must be positive")
@@ -218,6 +222,12 @@ def parse_args():
         parser.error("--x-anchors must contain values in [1,23]")
     if len(args.x_anchors) != len(set(args.x_anchors)):
         parser.error("--x-anchors cannot contain duplicates")
+    if args.only_fit is not None:
+        only_x, only_repeat = args.only_fit
+        if only_x not in args.x_anchors:
+            parser.error("--only-fit X must be one of --x-anchors")
+        if not 0 <= only_repeat < args.n_repeats:
+            parser.error("--only-fit REPEAT is zero-based and must be in [0, n-repeats-1]")
     if args.seed < 0:
         parser.error("--seed must be non-negative")
     if __import__("os").environ.get("MODELXRAY_PAYLOAD_FILE"):
@@ -408,8 +418,16 @@ def main():
     import tensorflow as tf
     from model_xray.fsl.train import train_fsl
 
-    for anchor in args.x_anchors:
-        for repeat in range(args.n_repeats):
+    fit_jobs = (
+        [(int(args.only_fit[0]), int(args.only_fit[1]))]
+        if args.only_fit is not None
+        else [
+            (int(anchor), int(repeat))
+            for anchor in args.x_anchors
+            for repeat in range(args.n_repeats)
+        ]
+    )
+    for anchor, repeat in fit_jobs:
             if (int(anchor), int(repeat)) in completed_fit_keys:
                 print(f"Resume: skip saved X={anchor} repeat={repeat + 1}/{args.n_repeats}", flush=True)
                 continue
@@ -479,16 +497,49 @@ def main():
     (out_dir / "summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    completion = {
-        "complete": True,
-        "n_fit_score_rows": len(records),
-        "n_requested_fits": args.n_repeats * len(args.x_anchors),
-        "summary_sha256": sha256_file(out_dir / "summary.json"),
-        "per_fit_scores_sha256": sha256_file(out_dir / "per_fit_pair_scores.csv"),
+    requested_fit_keys = {
+        (int(anchor), int(repeat))
+        for anchor in args.x_anchors
+        for repeat in range(args.n_repeats)
     }
-    (out_dir / "DIAGNOSTIC_COMPLETE.json").write_text(
-        json.dumps(completion, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    completed_fit_keys = {
+        (int(anchor), int(repeat))
+        for anchor, repeat in (
+            pd.DataFrame(records)[["x_anchor", "repeat"]]
+            .drop_duplicates().itertuples(index=False, name=None)
+        )
+    }
+    is_complete = requested_fit_keys.issubset(completed_fit_keys)
+    progress = {
+        "complete": bool(is_complete),
+        "n_completed_fits": len(completed_fit_keys),
+        "n_requested_fits": len(requested_fit_keys),
+        "n_fit_score_rows": len(records),
+        "remaining_fits": [
+            {"x_anchor": anchor, "repeat_zero_based": repeat}
+            for anchor, repeat in sorted(requested_fit_keys - completed_fit_keys)
+        ],
+    }
+    (out_dir / "FIT_PROGRESS.json").write_text(
+        json.dumps(progress, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
+    if is_complete:
+        completion = {
+            "complete": True,
+            "n_fit_score_rows": len(records),
+            "n_requested_fits": len(requested_fit_keys),
+            "summary_sha256": sha256_file(out_dir / "summary.json"),
+            "per_fit_scores_sha256": sha256_file(out_dir / "per_fit_pair_scores.csv"),
+        }
+        (out_dir / "DIAGNOSTIC_COMPLETE.json").write_text(
+            json.dumps(completion, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+    else:
+        print(
+            f"Partial matrix saved: {len(completed_fit_keys)}/{len(requested_fit_keys)} fits. "
+            "DIAGNOSTIC_COMPLETE.json will be written only after all requested fits exist.",
+            flush=True,
+        )
     readme = """# Model X-Ray on the project's MaleficNet DenseNet121 pair
 
 This is a post-freeze diagnostic on one benign and one MaleficNet DenseNet121
