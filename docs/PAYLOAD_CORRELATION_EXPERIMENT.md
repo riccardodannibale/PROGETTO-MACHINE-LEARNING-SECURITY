@@ -122,27 +122,27 @@ If the required Famous Small CNN source pool and multiple MaleficNet hosts are n
 
 From a clean checkout, use the research branch (the official main branch and frozen result directories are not modified):
 
-\`\`\`bash
+```bash
 git fetch origin
 git switch --track -c research/payload-correlation origin/research/payload-correlation
 
 PY="$HOME/mlsec-local/venvs/modelxray/bin/python"
 OUT="$HOME/mlsec-local/runs/e1_payload_correlation_pilot_20261208"
 
-"$PY" scripts/run_e1_payload_correlation.py \\
-  --out-dir "$OUT" \\
-  --support-design e1_paired \\
-  --x-anchors 8 23 \\
+"$PY" scripts/run_e1_payload_correlation.py \
+  --out-dir "$OUT" \
+  --support-design e1_paired \
+  --x-anchors 8 23 \
   --n-repeats 5
 
-"$PY" scripts/finalize_e1_payload_correlation.py \\
-  --run-dir "$OUT" \\
+"$PY" scripts/finalize_e1_payload_correlation.py \
+  --run-dir "$OUT" \
   --n-bootstrap 2000
-\`\`\`
+```
 
 This first run is a pilot/sanity screen: 5 paired fit repeats at the discrepancy anchor X=8 and positive-control anchor X=23, with all four training policies and all six evaluation policies. It is not the final inferential run. Review X=23 positive-control performance and the fit-level variance before expanding to 10 or 30 repeats and adding X=16.
 
-If the process stops, completed fit directories are retained and are skipped on rerun with the same configuration. If a directory ending in \`.partial\` remains, inspect it before removing it; it does not represent a completed fit. Never alter the frozen E1 split files or run with a TEST stage.
+If the process stops, completed fit directories are retained and are skipped on rerun with the same configuration. If a directory ending in `.partial` remains, inspect it before removing it; it does not represent a completed fit. Never alter the frozen E1 split files or run with a TEST stage.
 
 
 ## Status
