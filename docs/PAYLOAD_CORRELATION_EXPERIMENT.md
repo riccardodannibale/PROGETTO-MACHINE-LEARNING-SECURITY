@@ -1,0 +1,117 @@
+# Payload-correlation experiment: preregistered exploratory protocol
+
+## Research question
+
+Does the Model X-Ray few-shot detector recognize a general X-LSB embedding structure, or does it rely on sequence-specific / cross-checkpoint regularities induced by reusing one payload stream?
+
+This experiment isolates three factors that were confounded in the original comparison:
+
+1. payload byte histogram;
+2. payload byte order (content sequence);
+3. assignment policy across checkpoints (batch stream, same aligned prefix, or independent permutation).
+
+It uses synthetic inert payloads only. It does not contain malware or executable code.
+
+## Why this protocol is needed
+
+The upstream x_lsb_attack does not simply copy one payload from offset zero into every row of a batch. It requests enough bytes for the entire batch, tiles the configured payload to that length, reshapes the stream into one consecutive segment per row, then writes each segment into the corresponding checkpoint. For a batch of three checkpoints, rows therefore receive consecutive portions of one repeated stream.
+
+The project E1 runner instead embeds each checkpoint separately with a deterministic payload keyed by checkpoint identity. These are different embedding policies. See the pinned upstream implementation:
+
+- [Model X-Ray embedding_procs.py](https://github.com/danigil/ModelXRay/blob/rev/model_xray/procedures/embedding_procs.py)
+- [Model X-Ray Experiment 1](https://github.com/danigil/ModelXRay/blob/rev/scripts/experiments/run_exp1_scz_oml.py)
+
+## Payload construction
+
+A deterministic 256-byte inert base payload A is generated. Payload B is a permutation of exactly the same 256 bytes. Therefore A and B have exactly the same byte histogram and bit counts; only their byte order differs.
+
+The independent_permuted policy assigns a different deterministic permutation of A to each checkpoint. Every checkpoint therefore receives the same byte histogram, but not the same byte sequence.
+
+Three embedding policies are compared:
+
+- batch_A / batch_B: pass a whole checkpoint batch to the upstream X-LSB implementation with A or B. This reproduces the upstream batch-stream semantics: one repeated stream is segmented across rows.
+- aligned_A / aligned_B: embed each checkpoint individually, always from offset zero of the same A or B. Every checkpoint receives the same aligned sequence.
+- independent_permuted: embed each checkpoint individually with a unique permutation of A. The byte histogram is held fixed while cross-checkpoint sequence sharing is removed.
+
+The aligned policy is an explicit ablation, not a claim about the original paper's batching. The independent-permutation policy is a controlled comparison, not the original E1 PRNG policy. A separate ecological comparison with the historical E1 policy can be added after this controlled experiment.
+
+## Dataset and split discipline
+
+The runner uses only rows assigned to E1's existing TRAIN partition. It does not index E1 VALIDATION or TEST weights and has no option to open them.
+
+The 600 TRAIN identities are partitioned deterministically and disjointly into:
+
+- 100 candidate support identities; each fit samples three identities from this pool, matching the paper's 3 benign + 3 stego few-shot support size;
+- 200 internal calibration identities;
+- 300 internal evaluation identities.
+
+The calibration/evaluation pools are reused across paired conditions. These are internal TRAIN-only holdouts, not new external data and not a replacement for the already-opened official E1 TEST.
+
+## Paired detector design
+
+For every X anchor and repeat, the same three support identities, fit seed, calibration identities and evaluation identities are used across training policies.
+
+Default training policies:
+
+- batch_A: upstream-like shared stream;
+- aligned_A: same payload sequence aligned at offset zero in every checkpoint;
+- independent_permuted: unique per-checkpoint sequence with the same byte histogram.
+
+Each trained detector is scored on all evaluation policies:
+
+- batch_A, batch_B;
+- aligned_A, aligned_B;
+- independent_permuted.
+
+Calibration thresholds are estimated separately on the internal calibration identities for each evaluation policy and scoring method. AUROC is the primary metric because it does not depend on the selected threshold. AUPRC, accuracy, TPR/FPR and centroid/1-NN are secondary.
+
+The runner writes configuration and payload manifests, per-fit metrics and per-identity scores. Inference comparisons are paired by fit and source identity. The final analysis should report paired differences and two-level bootstrap intervals (resampling fit repeats and identities), not just unpaired means.
+
+## X anchors and run stages
+
+- Pilot: X=8 and X=23, 10 repeats.
+- Confirmatory expansion, conditional on pilot sanity checks: X=8, X=16 and X=23, 30 repeats.
+
+X=8 is the primary discrepancy anchor; X=23 is the existing positive-control anchor. X=16 is a secondary discrepancy anchor.
+
+The pilot is exploratory and TRAIN-only. Do not select or alter payload policies after looking at official E1 VALIDATION/TEST. Do not reopen E1 TEST, E4 TEST or E5 TEST.
+
+## Interpretation rules fixed in advance
+
+- batch_A -> batch_A high, but batch_A -> batch_B low: evidence of sensitivity to the exact byte sequence, beyond the byte histogram.
+- shared training policies perform well on shared evaluation, but lose performance on independent_permuted: evidence that cross-checkpoint sequence sharing matters.
+- batch_A differs from aligned_A: the upstream batch segmentation / offset policy itself matters.
+- all policies perform similarly: the payload policy is not a sufficient explanation of the E1 discrepancy; inspect other protocol differences.
+- all policies near chance, including X=23: invalid/failed positive control; do not interpret the null comparisons.
+
+These are associations within the specified pipeline. A result does not establish that the detector literally memorizes payload bytes; it establishes sensitivity to the controlled sequence/correlation manipulation.
+
+## MaleficNet connection: second-stage experiment
+
+The existing single DenseNet121 pair remains a pilot only. Two target checkpoints and repeated detector fits do not provide a population-level OOD estimate.
+
+After the first-stage payload experiment passes its positive controls, train two paired detector families using (a) upstream-like shared-batch X-LSB and (b) independent-per-checkpoint X-LSB. Keep architecture, support identities, fit seeds, preprocessing and calibration fixed. Evaluate both families on the same MaleficNet-original benign/attacked host pairs, with every fit reported.
+
+For a defensible OOD claim, increase the number of independent host checkpoints and include multiple architectures where feasible. Repeated payload injections on one host are repeated measurements, not independent hosts. Do not calculate population AUROC/TPR/FPR from one benign and one attacked checkpoint.
+
+The upstream Model X-Ray Experiment 2.5 should be treated as the reference protocol for source training and MaleficNet preprocessing:
+
+- [Model X-Ray Experiment 2.5 runner](https://github.com/danigil/ModelXRay/blob/rev/scripts/experiments/run_exp2_5_maleficnet_ood.py)
+- [Model X-Ray reproduction guide](https://github.com/danigil/ModelXRay/blob/rev/REPRODUCING.md)
+
+If the required Famous Small CNN source pool and multiple MaleficNet hosts are not locally available, the current one-pair diagnostic can only be reported as a qualitative case study. It must not be presented as a replication of Experiment 2.5.
+
+## Acceptance checks before scientific interpretation
+
+1. Verify A and B have identical byte histograms and exact byte length.
+2. Verify each independent payload is a permutation of A.
+3. Verify all embedded rows have the same X-LSB capacity and expected byte count.
+4. Verify the upstream batch call and per-checkpoint call produce the intended byte streams on a tiny synthetic array.
+5. Verify no weight row outside E1 TRAIN is indexed.
+6. Verify all policies use the same host checkpoint identities and equal bit marginals.
+7. Confirm X=23 gives a positive in-distribution control before interpreting X=8/16.
+8. Preserve all per-fit and per-identity scores, including failed/poor fits.
+
+## Status
+
+Protocol specification. No new scientific outcome is claimed until the runner has been executed and its outputs have been audited.
