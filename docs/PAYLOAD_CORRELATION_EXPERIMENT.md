@@ -78,7 +78,7 @@ The runner writes configuration and payload manifests, per-fit metrics and per-i
 
 X=8 is the primary discrepancy anchor; X=23 is the existing positive-control anchor. X=16 is a secondary discrepancy anchor.
 
-The pilot is exploratory and TRAIN-only. Start with e1_paired to isolate the payload-policy change from the project's original E1 support design. Only after auditing that pilot, optionally repeat with paper_distinct to quantify the support-design difference relative to upstream. Do not select or alter payload policies after looking at official E1 VALIDATION/TEST. Do not reopen E1 TEST, E4 TEST or E5 TEST.
+The pilot is exploratory and TRAIN-only. The completed first-stage run uses `e1_paired` to isolate the payload-policy change from the project's original E1 support design. A separate `paper_distinct` follow-up could quantify the support-design difference relative to upstream, but it has not been run and is not required to interpret this pilot. Do not select or alter payload policies after looking at official E1 VALIDATION/TEST. Do not reopen E1 TEST, E4 TEST or E5 TEST.
 
 
 ## MaleficNet transfer follow-up (second stage)
