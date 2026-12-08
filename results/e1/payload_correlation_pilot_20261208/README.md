@@ -34,8 +34,6 @@ E1 VALIDATION/TEST and E4/E5 TEST were not indexed.
 - SHA256SUMS: checksums for the files above.
 
 Per-fit metrics, per-identity scores and fit-level payload manifests
-remain in the local run archive. The aggregate results must be
-scientifically audited before drawing conclusions about the E1
-X=8/16 discrepancy.
+remain in the local run archive. The aggregate tables have been audited. They show strong sensitivity to exact aligned sequences, but only a small effect for the upstream-like batch-stream contrast at X=8. The pilot does not resolve the E1 X=8/16 discrepancy; see the interpretation in `report/final_report.md` and the protocol in `docs/PAYLOAD_CORRELATION_EXPERIMENT.md`.
 
 The official E1 metrics and frozen splits are unchanged.
