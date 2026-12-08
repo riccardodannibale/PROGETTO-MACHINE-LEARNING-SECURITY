@@ -187,8 +187,9 @@ def apply_policy(
 
         if mode in ("batch_A", "batch_B"):
             variant = "A" if mode.endswith("_A") else "B"
+            stream_base = payload_a if variant == "A" else payload_b
             source = make_batch_stream(
-                payload_a, master_seed=master_seed, repeat=repeat,
+                stream_base, master_seed=master_seed, repeat=repeat,
                 x=x, variant=variant,
             )
             payload_path = tmpdir / "shared_stream.bin"
