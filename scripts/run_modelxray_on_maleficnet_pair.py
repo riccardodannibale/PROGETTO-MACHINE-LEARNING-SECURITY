@@ -189,6 +189,26 @@ def summarize_records(records: list[dict]) -> dict:
     }
 
 
+def requested_fit_jobs(
+    x_anchors: list[int],
+    n_repeats: int,
+    only_fit: list[int] | tuple[int, int] | None = None,
+) -> list[tuple[int, int]]:
+    """Return all requested fits or one zero-based anchor/repeat pair."""
+    if only_fit is None:
+        return [
+            (int(anchor), int(repeat))
+            for anchor in x_anchors
+            for repeat in range(n_repeats)
+        ]
+    anchor, repeat = (int(value) for value in only_fit)
+    if anchor not in x_anchors:
+        raise ValueError(f"--only-fit X={anchor} is not in --x-anchors")
+    if not 0 <= repeat < n_repeats:
+        raise ValueError(f"--only-fit REPEAT={repeat} is outside [0, {n_repeats - 1}]")
+    return [(anchor, repeat)]
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--benign-checkpoint", type=Path, required=True)
@@ -418,15 +438,7 @@ def main():
     import tensorflow as tf
     from model_xray.fsl.train import train_fsl
 
-    fit_jobs = (
-        [(int(args.only_fit[0]), int(args.only_fit[1]))]
-        if args.only_fit is not None
-        else [
-            (int(anchor), int(repeat))
-            for anchor in args.x_anchors
-            for repeat in range(args.n_repeats)
-        ]
-    )
+    fit_jobs = requested_fit_jobs(args.x_anchors, args.n_repeats, args.only_fit)
     for anchor, repeat in fit_jobs:
         if (int(anchor), int(repeat)) in completed_fit_keys:
             print(f"Resume: skip saved X={anchor} repeat={repeat + 1}/{args.n_repeats}", flush=True)
