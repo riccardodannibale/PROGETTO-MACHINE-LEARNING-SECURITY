@@ -8,24 +8,24 @@ Il gruppo ha già eseguito la pipeline upstream MaleficNet su un DenseNet121 e h
 
 ## Input richiesti
 
-Servono due file che contengano i \`state_dict\` PyTorch:
+Servono due file che contengano i `state_dict` PyTorch:
 
 - checkpoint benigno DenseNet121, salvato prima dell'iniezione;
 - checkpoint DenseNet121 dopo l'iniezione MaleficNet e il fine-tuning.
 
-I due checkpoint devono avere la stessa architettura e lo stesso ordinamento dei tensori float32. Lo script usa il flattener originale di Model X-Ray (\`extract_weights_pytorch\`), controlla l'hash del layout ordinato dei tensori e rifiuta coppie non allineate. Per rendere i file caricabili in modo sicuro, esportarli come semplici state dict:
+I due checkpoint devono avere la stessa architettura e lo stesso ordinamento dei tensori float32. Lo script usa il flattener originale di Model X-Ray (`extract_weights_pytorch`), controlla l'hash del layout ordinato dei tensori e rifiuta coppie non allineate. Per rendere i file caricabili in modo sicuro, esportarli come semplici state dict:
 
-\`\`\`python
+```python
 torch.save(model.state_dict(), "densenet121_state_dict.pt")
-\`\`\`
+```
 
 Non usare un file contenente un oggetto Python arbitrario serializzato. I payload del progetto restano sintetici e inerti.
 
 ## Esecuzione
 
-Dal root della repository, dopo aver eseguito \`scripts/setup_linux.sh\`:
+Dal root della repository, dopo aver eseguito `scripts/setup_linux.sh`:
 
-\`\`\`bash
+```bash
 PY="$HOME/mlsec-local/venvs/modelxray/bin/python"
 OUT="$HOME/mlsec-local/runs/modelxray_maleficnet_dense121_pair_x23"
 
@@ -35,9 +35,9 @@ OUT="$HOME/mlsec-local/runs/modelxray_maleficnet_dense121_pair_x23"
   --out-dir "$OUT" \\
   --x-anchors 23 \\
   --n-repeats 10
-\`\`\`
+```
 
-Il detector viene addestrato su tre identità TRAIN per fit. Le soglie sono calibrate separatamente per centroid e 1-NN sulle 200 identità E1 VALIDATION e poi mantenute fisse per la coppia esterna. Il default X=23 è scelto perché è la condizione X-LSB con controllo ID positivo forte nel nostro E1. Si possono aggiungere \`--x-anchors 1 2 3\` per un confronto esplorativo con le intensità basse considerate nel paper, ma in questa collezione E1 tali intensità non offrono un controllo ID positivo efficace.
+Il detector viene addestrato su tre identità TRAIN per fit. Le soglie sono calibrate separatamente per centroid e 1-NN sulle 200 identità E1 VALIDATION e poi mantenute fisse per la coppia esterna. Il default X=23 è scelto perché è la condizione X-LSB con controllo ID positivo forte nel nostro E1. Si possono aggiungere `--x-anchors 1 2 3` per un confronto esplorativo con le intensità basse considerate nel paper, ma in questa collezione E1 tali intensità non offrono un controllo ID positivo efficace.
 
 Per il target MaleficNet, lo script segue la pipeline di preprocessing upstream dell'Experiment 2.5: rappresentazione Grayscale-Fourpart a 50×50 e ridimensionamento PIL bicubico a 100×100. I checkpoint E1 per supporto e validation seguono invece il runner E1 congelato.
 
@@ -46,11 +46,11 @@ Per il target MaleficNet, lo script segue la pipeline di preprocessing upstream 
 La valutazione contiene un solo checkpoint benigno e un solo checkpoint MaleficNet. Le ripetizioni cambiano supporto/inizializzazione del detector, **non** il numero di modelli MaleficNet indipendenti. Perciò gli output riportano:
 
 - score benigno e score MaleficNet per ogni fit;
-- differenza appaiata \`score_maleficnet - score_benign\`;
+- differenza appaiata `score_maleficnet - score_benign`;
 - soglia calibrata solo su validation;
 - decisioni per ciascuno dei due checkpoint;
 - AUROC di validation come controllo ID del singolo fit.
 
 Non vengono calcolate AUROC, TPR o FPR sul target a due checkpoint: non sarebbero stime valide di una popolazione. Anche una separazione coerente tra i due file sarebbe evidenza diagnostica su quel singolo DenseNet121, non una conferma generale del claim OOD del paper. I risultati vanno descritti come follow-up esplorativo e non vanno aggiunti alle metriche ufficiali E1/E2.
 
-Gli output rimangono nella directory locale indicata da \`--out-dir\`. Il file \`run_config.json\` registra hash dei checkpoint, vettori flattenati, layout dei tensori, sorgente E1 e commit upstream. Non pubblicare checkpoint o payload senza averne verificato licenze e contenuti.
+Gli output rimangono nella directory locale indicata da `--out-dir`. Il file `run_config.json` registra hash dei checkpoint, vettori flattenati, layout dei tensori, sorgente E1 e commit upstream. Non pubblicare checkpoint o payload senza averne verificato licenze e contenuti.
