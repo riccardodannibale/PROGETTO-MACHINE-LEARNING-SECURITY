@@ -8,6 +8,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.run_e1_payload_correlation import (
     BASE_PAYLOAD_NBYTES,
     make_base_payloads,
+    make_batch_stream,
     payload_for,
     shared_batch_segment,
 )
@@ -149,3 +150,46 @@ def test_upstream_single_checkpoint_embedding_restarts_at_payload_offset_zero(tm
 
     _, expected_aligned = shared_batch_segment(payload_a, 0, 2864)
     assert recovered == [expected_aligned] * 3
+
+
+
+def test_all_controlled_modes_have_exact_per_checkpoint_byte_histograms():
+    payload_a, payload_b = make_base_payloads(20261208)
+    for x in (8, 16, 23):
+        per_row_bytes = x * 358
+        stream_a = make_batch_stream(
+            payload_a, master_seed=20261208, repeat=0, x=x, variant="A"
+        )
+        stream_b = make_batch_stream(
+            payload_b, master_seed=20261208, repeat=0, x=x, variant="B"
+        )
+        expected_histogram = Counter(payload_a * x)
+
+        assert len(stream_a) == 69 * 358
+        assert len(stream_b) == 69 * 358
+        assert stream_a != stream_b
+        assert Counter(stream_a) == Counter(stream_b)
+
+        for position in range(3):
+            _, segment_a = shared_batch_segment(stream_a, position, per_row_bytes)
+            _, segment_b = shared_batch_segment(stream_b, position, per_row_bytes)
+            assert len(segment_a) == per_row_bytes
+            assert len(segment_b) == per_row_bytes
+            assert Counter(segment_a) == expected_histogram
+            assert Counter(segment_b) == expected_histogram
+
+        common = {
+            "payload_a": payload_a,
+            "payload_b": payload_b,
+            "master_seed": 20261208,
+            "repeat": 0,
+            "x": x,
+        }
+        aligned = payload_for("aligned_A", row_index=None, **common)
+        independent = payload_for(
+            "independent_permuted", row_index=17, **common
+        )
+        assert len(aligned) == 358
+        assert len(independent) == 358
+        assert Counter(aligned * x) == expected_histogram
+        assert Counter(independent * x) == expected_histogram
