@@ -200,3 +200,41 @@ def test_all_controlled_modes_have_exact_per_checkpoint_byte_histograms():
         assert len(independent) == 358
         assert Counter(aligned * x) == expected_histogram
         assert Counter(independent * x) == expected_histogram
+
+
+def test_upstream_batch_embedding_tiles_stream_and_wraps_for_large_batches(tmp_path):
+    """Exercise upstream payload tiling beyond the 69-block stream boundary."""
+    import numpy as np
+    from model_xray.configs.models import EmbedPayloadConfig, XLSBExtractConfig
+    from model_xray.procedures.embedding_procs import MalBytes, x_lsb_attack, x_lsb_extract
+
+    payload_a, _ = make_base_payloads(20261208)
+    shared_stream = make_batch_stream(
+        payload_a, master_seed=20261208, repeat=0, x=8, variant="A"
+    )
+    payload_path = tmp_path / "payload_A_large_batch.bin"
+    payload_path.write_bytes(shared_stream)
+    config = EmbedPayloadConfig.ret_filebytes_x_lsb_attack_fill_config(
+        8, str(payload_path)
+    )
+
+    # 73 rows require substantially more bytes than the 69-block source,
+    # forcing MalBytes.get_bytes() to tile the shared stream.
+    rng = np.random.default_rng(20261208)
+    hosts = rng.normal(size=(73, 2864)).astype(np.float32)
+    attacked = x_lsb_attack(
+        hosts.copy(), config.embed_proc_config,
+        MalBytes(embed_payload_config=config, appended_bytes=None),
+        chunk_size=None,
+    )
+
+    # Positions 8 and 68 exercise segments around the stream boundary;
+    # 69 verifies the modulo cycle; later rows verify the tiled continuation.
+    for position in (0, 1, 8, 68, 69, 70, 72):
+        recovered = x_lsb_extract(
+            attacked[position],
+            XLSBExtractConfig(x=8, fill=True, msb=False),
+        )
+        _, expected = shared_batch_segment(shared_stream, position, 2864)
+        assert recovered == expected
+
