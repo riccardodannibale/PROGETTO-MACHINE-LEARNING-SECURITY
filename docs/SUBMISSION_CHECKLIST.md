@@ -50,6 +50,14 @@ Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è pr
 
 - [x] Sorgente LaTeX Beamer aggiunto in `presentation/main.tex`.
 - [ ] Compilare e controllare visivamente il PDF della presentazione con `latexmk -pdf -interaction=nonstopmode main.tex` nella cartella `presentation/`.
+- [ ] Aggiungere `presentation/main.pdf` dopo il controllo visivo.
+
+## Branch remoti
+
+- [x] PR #32 chiusa; le modifiche documentali sono state portate direttamente su `main`.
+- [ ] Eliminare il branch remoto temporaneo `quick-remediation-notes-2026-12-08` per lasciare soltanto `main`:
+
+  `git push origin --delete quick-remediation-notes-2026-12-08`
 
 ## Controllo finale dal clone locale
 
