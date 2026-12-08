@@ -1,4 +1,5 @@
 from collections import Counter
+import hashlib
 import sys
 from pathlib import Path
 
@@ -101,8 +102,11 @@ def test_upstream_batch_embedding_assigns_consecutive_payload_segments(tmp_path)
     from model_xray.procedures.embedding_procs import MalBytes, x_lsb_attack, x_lsb_extract
 
     payload_a, _ = make_base_payloads(20261208)
+    shared_stream = make_batch_stream(
+        payload_a, master_seed=20261208, repeat=0, x=8, variant="A"
+    )
     payload_path = tmp_path / "payload_A.bin"
-    payload_path.write_bytes(payload_a)
+    payload_path.write_bytes(shared_stream)
     config = EmbedPayloadConfig.ret_filebytes_x_lsb_attack_fill_config(
         8, str(payload_path)
     )
@@ -119,8 +123,11 @@ def test_upstream_batch_embedding_assigns_consecutive_payload_segments(tmp_path)
             attacked_batch[position],
             XLSBExtractConfig(x=8, fill=True, msb=False),
         )
-        _, expected = shared_batch_segment(payload_a, position, 2864)
+        _, expected = shared_batch_segment(shared_stream, position, 2864)
         assert recovered == expected
+    assert len({hashlib.sha256(
+        shared_batch_segment(shared_stream, position, 2864)[1]
+    ).hexdigest() for position in range(3)}) == 3
 
 
 def test_upstream_single_checkpoint_embedding_restarts_at_payload_offset_zero(tmp_path):
