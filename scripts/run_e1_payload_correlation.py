@@ -510,9 +510,27 @@ def main() -> None:
     }
     config_path = out_dir / "run_config.json"
     if config_path.exists():
-        if json.loads(config_path.read_text()) != config:
-            raise ValueError("Existing output directory has a different run_config; use a new OUT directory")
-    else:
+        existing_config = json.loads(config_path.read_text())
+        if existing_config != config:
+            existing_without_commit = dict(existing_config)
+            requested_without_commit = dict(config)
+            existing_commit = existing_without_commit.pop("project_commit", None)
+            requested_commit = requested_without_commit.pop("project_commit", None)
+            execution_only_resume = (
+                (args.process_per_fit or args.single_fit is not None)
+                and existing_without_commit == requested_without_commit
+                and existing_commit is not None
+                and requested_commit is not None
+            )
+            if not execution_only_resume:
+                raise ValueError(
+                    "Existing output directory has a different run_config; use a new OUT directory"
+                )
+            # Preserve the original code commit recorded by the first fit. The
+            # process-isolation change affects execution lifecycle only, not
+            # the payload, split, support, model or scoring protocol.
+            config = existing_config
+    else
         if any(out_dir.iterdir()):
             raise ValueError("Output directory is non-empty but run_config.json is missing")
         config_path.write_text(json.dumps(config, indent=2, sort_keys=True) + "\n")
@@ -603,7 +621,7 @@ def main() -> None:
             "execution_mode": "one fresh Python process per detector fit",
         }
         (out_dir / "RUN_COMPLETE.json").write_text(
-            json.dumps(completion, indent=2, sort_keys=True) + "\\n"
+            json.dumps(completion, indent=2, sort_keys=True) + "\n"
         )
         print(f"All requested fits complete or already present. Outputs: {out_dir}", flush=True)
         print("Official E1 VALIDATION/TEST and E4/E5 TEST were not indexed.", flush=True)
