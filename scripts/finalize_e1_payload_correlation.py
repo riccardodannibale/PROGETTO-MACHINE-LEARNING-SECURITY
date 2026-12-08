@@ -144,6 +144,21 @@ def main() -> None:
         raise ValueError("RUN_COMPLETE config hash mismatch")
     if completion.get("scores_per_identity_sha256") != file_sha256(scores_path):
         raise ValueError("RUN_COMPLETE per-identity score hash mismatch")
+    metrics_path = run_dir / "metrics_per_fit.csv"
+    manifest_path = run_dir / "payload_manifest.csv"
+    for path, key in (
+        (metrics_path, "metrics_per_fit_sha256"),
+        (manifest_path, "payload_manifest_sha256"),
+    ):
+        if not path.is_file() or completion.get(key) != file_sha256(path):
+            raise ValueError(f"RUN_COMPLETE artifact hash mismatch: {path.name}")
+    expected_fit_count = (
+        len(config["x_anchors"]) * int(config["n_repeats"]) * len(config["train_modes"])
+    )
+    if completion.get("n_completed_fits") != expected_fit_count or (
+        completion.get("n_expected_fits") != expected_fit_count
+    ):
+        raise ValueError("RUN_COMPLETE fit count does not match run_config")
     scores = pd.read_csv(scores_path)
     required = {
         "train_mode", "eval_mode", "x_anchor", "repeat", "method",
