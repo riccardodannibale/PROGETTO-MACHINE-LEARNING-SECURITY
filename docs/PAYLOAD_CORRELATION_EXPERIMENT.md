@@ -23,19 +23,17 @@ The project E1 runner instead embeds each checkpoint separately with a determini
 
 ## Payload construction
 
-A deterministic 256-byte inert base payload A is generated. Payload B is a permutation of exactly the same 256 bytes. Therefore A and B have exactly the same byte histogram and bit counts; only their byte order differs.
+A deterministic 358-byte inert base payload A is generated. Payload B is a permutation of exactly the same 358 bytes. Therefore A and B have exactly the same byte histogram and bit counts; only their byte order differs.
 
-The independent_permuted policy assigns a different deterministic permutation of A to each checkpoint. Each payload file therefore has exactly the same byte histogram, but not the same byte sequence. Because X-LSB consumes a capacity-dependent prefix or tiled stream, the effective per-checkpoint segment can differ slightly at the final partial payload block; the runner records the SHA-256 of each effective segment, its byte-histogram hash and its bit-one fraction so this residual is measurable. At X=8 and X=16 the final partial block is 48/96 bytes of 2,864/5,728; at X=23 it is 42 bytes of 8,234. The independent_random policy reproduces the historical project E1 policy: a separate deterministic pseudo-random payload is generated per checkpoint. This is retained as an ecological comparison, but it does not hold the byte histogram fixed.
+The value 358 is chosen deliberately: the X-LSB capacities for the 2,864-parameter E1 host are exactly 8, 16 and 23 blocks of 358 bytes at X=8, X=16 and X=23 respectively. This makes the byte histogram of every effective per-checkpoint payload segment exactly match across the controlled conditions, with no partial final block.
 
-Three embedding policies are compared:
+The runner defines two shared-stream policies. For batch_A / batch_B, it constructs a 69-block stream (24,702 bytes). Every block is a deterministic permutation of the exact 358-byte base payload. The upstream batch implementation assigns consecutive blocks to each checkpoint. At the three X anchors, each checkpoint receives exactly 8, 16 or 23 complete blocks. Consequently, every checkpoint segment has exactly the same byte histogram, although the sequence and block order differ between checkpoints. During large calibration/evaluation batches, the upstream function tiles this stream; segment boundaries remain aligned to 358-byte blocks.
 
-- batch_A / batch_B: pass a whole checkpoint batch to the upstream X-LSB implementation with A or B. This reproduces the upstream batch-stream semantics: one repeated stream is segmented across rows.
-- aligned_A / aligned_B: embed each checkpoint individually, always from offset zero of the same A or B. Every checkpoint receives the same aligned sequence.
-- independent_permuted: embed each checkpoint individually with a unique permutation of A. The byte histogram is held fixed while cross-checkpoint sequence sharing is removed.
-- independent_random: use the original E1 per-checkpoint deterministic PRNG payload scheme. This links the controlled experiment back to the already-reported E1 result, but is not the primary matched-histogram comparison.
+For aligned_A / aligned_B, each checkpoint is embedded individually from offset zero of the same 358-byte payload, repeated to capacity. All checkpoints therefore receive the same sequence. For independent_permuted, each checkpoint receives a distinct deterministic permutation of A, repeated to capacity. Every checkpoint has exactly the same byte histogram as the shared conditions, but no common byte sequence. This is the primary controlled contrast for cross-checkpoint correlation.
 
-The aligned policy is an explicit ablation, not a claim about the original paper's batching. The independent-permutation policy is a controlled comparison, not the original E1 PRNG policy. A separate ecological comparison with the historical E1 policy can be added after this controlled experiment.
+The independent_random policy reproduces the historical project E1 policy: a separate deterministic pseudo-random payload is generated per checkpoint. It is an ecological comparison to the old E1 result, but not part of the exact-marginal primary contrast.
 
+The payload files are inert random bytes, not malware. The batch stream is a controlled synthetic stream engineered to match effective byte histograms exactly; it reproduces the upstream batch segmentation mechanics, not the contents or length of the paper's malware file.
 ## Dataset and split discipline
 
 The runner uses only rows assigned to E1's existing TRAIN partition. It does not index E1 VALIDATION or TEST weights and has no option to open them.
@@ -56,9 +54,9 @@ For every X anchor and repeat, the same support identities, fit seed, calibratio
 
 Default training policies:
 
-- batch_A: upstream-like shared stream;
+- batch_A: upstream-like shared block stream;
 - aligned_A: same payload sequence aligned at offset zero in every checkpoint;
-- independent_permuted: unique per-checkpoint sequence with the same byte histogram;
+- independent_permuted: unique per-checkpoint permutation with exactly matched byte histogram;
 - independent_random: the historical E1 per-checkpoint PRNG policy.
 
 Each trained detector is scored on all evaluation policies:
