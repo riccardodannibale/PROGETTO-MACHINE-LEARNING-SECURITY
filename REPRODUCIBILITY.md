@@ -45,6 +45,7 @@ A successful aggregate audit prints PUBLISHED E2/E3 SUMMARY QA OK. These checks 
 | E4 — QIM/AWGN official v1 | scripts/e4/ | manifests/e4/ and docs/e4/ | results/e4/, including heldout_test_v1/ |
 | E4 — supplementary TRAIN-only diagnostics | scripts/e4/run_e4_qim_train_only_positive_control.py; scripts/e4/run_e4_qim_shared_key_replication.py; scripts/e4/run_e4_sharedkey_bc_noiseaware.py | 3,583 TRAIN identities; disjoint support/calibration/evaluation; no VAL/TEST vectors indexed | results/e4/train_only_diagnostics_v2/ (aggregate CSVs only; raw runs remain local) |
 | E5 — CIFAR-10 QIM | scripts/e5/ | manifests/e5/cifar10_seed_v1/ and manifests/e5/cifar10_hyprand_v2/ | results/e5/validation_v1/, heldout_test_v1/, heldout_test_v2/ and exploratory_validation_gamma_1_2_5/ |
+| MaleficNet pair diagnostic (optional, post-freeze) | scripts/run_modelxray_on_maleficnet_pair.py | One benign and one team-generated DenseNet121 state_dict; E1 TRAIN support + E1 VALIDATION threshold calibration; no TEST vectors | Local per-fit score/decision outputs only; not a population OOD estimate |
 
 The E5 high-gamma sweep (gamma 1/2/5) is validation-only and exploratory. It reuses existing fits, does not retrain or recalibrate, and is not an independent held-out test. E5 v2 is a second hash-disjoint cohort from the same Zenodo record and CNN-small family, not an independent provider/architecture replication.
 
@@ -148,6 +149,9 @@ The source datasets and derived weight matrices are not stored in Git.
 - **E5 — CIFAR-10 CNN-small:** [Zenodo record 6620869](https://zenodo.org/records/6620869), DOI `10.5281/zenodo.6620869`, CC BY 4.0. The expected matrix shape is `(1000, 2864)`, dtype `float32` and SHA-256 `26f3646b59f85e798884e120c97bfed95dba195278598fdeb210f960221f2a6f`.
 
 Appendix A of the report gives the acquisition/extraction commands, required directory structure, exact experiment runners and local output locations.
+
+
+An optional single-pair diagnostic of Model X-Ray on the team's original MaleficNet DenseNet121 smoke-test pair is documented in [docs/MaleficNet_pair_diagnostic.md](docs/MaleficNet_pair_diagnostic.md). It requires the two local PyTorch state_dict files, uses E1 TRAIN and VALIDATION only, and must not report population AUROC/TPR/FPR from the single pair.
 
 ## 6. Frozen TEST and local-only artifacts
 
