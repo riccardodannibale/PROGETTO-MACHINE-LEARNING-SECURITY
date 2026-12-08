@@ -174,18 +174,25 @@ OUT="$HOME/mlsec-local/runs/e1_payload_correlation_pilot_20261208"
   --out-dir "$OUT" \
   --support-design e1_paired \
   --x-anchors 8 23 \
-  --n-repeats 5
+  --n-repeats 5 \
+  --process-per-fit
 
 "$PY" scripts/finalize_e1_payload_correlation.py \
   --run-dir "$OUT" \
   --n-bootstrap 2000
 ```
 
-This first run is only a sanity screen: 5 paired fit repeats at the discrepancy anchor X=8 and positive-control anchor X=23, with all four training policies and all six evaluation policies. It is not the final inferential run. Review the X=23 positive control, calibration behaviour, fit-level variance and effective-payload audit before expanding to 10 repeats and then the 30-repeat X=8/16/23 confirmatory matrix.
+## Recorded pilot execution (8 December 2026)
+
+The first-stage pilot described above has now been executed successfully on the local reference environment with `--process-per-fit`. The parent runner resumed the already completed fits, launched one fresh Python process for each missing fit and verified the complete matrix: 2 X anchors (8 and 23) × 5 repeats × 4 training policies = **40/40 completed fits**. The finalizer ran with 2,000 bootstrap replicates and wrote `summary_auroc.csv` and `paired_contrasts_bootstrap.csv`.
+
+The run directory was `$HOME/mlsec-local/runs/e1_payload_correlation_pilot_20261208`. `RUN_COMPLETE.json` was present, 40 complete fit directories were verified, and no `.partial` fit directory remained. The runner reported that E1 VALIDATION/TEST and E4/E5 TEST were not indexed. The payload files and the two finalizer CSVs remain in the local run archive; they have not yet been included in this repository or audited for scientific interpretation. Thus this record establishes operational completion only, **not a positive or negative scientific result**. Do not update official E1 metrics or claim that the payload hypothesis explains the X=8/16 discrepancy until the aggregate tables, paired contrasts, positive control and fit-level variability have been reviewed.
+
+The `--process-per-fit` option starts one child Python process per detector fit and exits that process after its outputs have been written. It is an execution/memory-management mode; it does not change the split, support design, payload policies, fit seeds, detector, metrics or bootstrap protocol. Completed fit directories are skipped on a safe rerun.
 
 If the process stops, completed fit directories are retained and are skipped on rerun with the same configuration. If a directory ending in `.partial` remains, inspect it before removing it; it does not represent a completed fit. Never alter the frozen E1 split files or run with a TEST stage.
 
 
 ## Status
 
-Protocol specification. No new scientific outcome is claimed until the runner has been executed and its outputs have been audited.
+Protocol executed for the exploratory 5-repeat pilot on 8 December 2026 (40/40 fits; 2,000 bootstrap replicates). Aggregate CSVs are generated locally but are not yet published or audited. No new scientific outcome is claimed at this stage.
