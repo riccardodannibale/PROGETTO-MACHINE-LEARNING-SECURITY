@@ -44,8 +44,8 @@ def sha256_array(array: np.ndarray) -> str:
     return hashlib.sha256(np.ascontiguousarray(array).view(np.uint8)).hexdigest()
 
 
-def load_float32_state_dict(path: Path) -> np.ndarray:
-    """Load a state_dict/checkpoint and use the exact upstream float32 flattener."""
+def load_float32_state_dict(path: Path) -> tuple[np.ndarray, str]:
+    """Load a tensor state_dict and use the exact upstream float32 flattener."""
     import torch
     from model_xray.data.ghrp_zoos import extract_weights_pytorch
 
@@ -53,32 +53,48 @@ def load_float32_state_dict(path: Path) -> np.ndarray:
         payload = torch.load(path, map_location="cpu", weights_only=True)
     except Exception as exc:
         raise RuntimeError(
-            f"Cannot safely load {path}. Export a plain state_dict with "
+            f"Cannot safely load {path}. Export a plain tensor state_dict with "
             "torch.save(model.state_dict(), path) and retry."
         ) from exc
 
-    if isinstance(payload, torch.nn.Module):
-        state = payload.state_dict()
-    elif isinstance(payload, Mapping):
-        state = payload
-        for key in ("state_dict", "model_state_dict"):
+    def is_tensor_state(candidate) -> bool:
+        return (
+            isinstance(candidate, Mapping)
+            and bool(candidate)
+            and all(torch.is_tensor(value) for value in candidate.values())
+        )
+
+    if not isinstance(payload, Mapping):
+        raise TypeError(
+            f"Unsupported checkpoint object in {path}: {type(payload)!r}. "
+            "Export a plain tensor state_dict."
+        )
+
+    state = payload
+    if not is_tensor_state(state):
+        for key in ("state_dict", "model_state_dict", "model"):
             candidate = payload.get(key)
-            if isinstance(candidate, Mapping) and candidate:
+            if is_tensor_state(candidate):
                 state = candidate
                 break
-    else:
-        raise TypeError(f"Unsupported checkpoint object in {path}: {type(payload)!r}")
-
-    if not state or not all(hasattr(value, "dtype") for value in state.values()):
+    if not is_tensor_state(state):
         raise TypeError(
             f"{path} does not contain a plain tensor state_dict. "
             "Export only model.state_dict()."
         )
 
+    layout = [
+        (str(name), tuple(int(dim) for dim in value.shape))
+        for name, value in state.items()
+        if value.dtype == torch.float32
+    ]
+    layout_sha256 = hashlib.sha256(
+        json.dumps(layout, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    ).hexdigest()
     weights = np.asarray(extract_weights_pytorch(state), dtype=np.float32).reshape(-1)
     if weights.size == 0 or not np.isfinite(weights).all():
         raise ValueError(f"No finite float32 weights extracted from {path}")
-    return weights
+    return weights, layout_sha256
 
 
 def maleficnet_gf_image(weights: np.ndarray, *, fsl_size: int = 100) -> np.ndarray:
@@ -174,8 +190,13 @@ def main():
         raise ValueError("Benign and MaleficNet checkpoints must be different files")
 
     # Exact upstream float32 state_dict flattening used by Model X-Ray's D4 ingestion.
-    benign_weights = load_float32_state_dict(benign_path)
-    maleficnet_weights = load_float32_state_dict(mal_path)
+    benign_weights, benign_layout_sha256 = load_float32_state_dict(benign_path)
+    maleficnet_weights, maleficnet_layout_sha256 = load_float32_state_dict(mal_path)
+    if benign_layout_sha256 != maleficnet_layout_sha256:
+        raise ValueError(
+            "Benign and MaleficNet checkpoints do not have the same ordered float32 "
+            "tensor layout; refuse to compare misaligned flattened parameters."
+        )
     if benign_weights.shape != maleficnet_weights.shape:
         raise ValueError(
             "Benign and MaleficNet DenseNet121 vectors differ in shape: "
@@ -219,6 +240,7 @@ def main():
         "maleficnet_checkpoint_sha256": sha256_file(mal_path),
         "benign_float32_vector_sha256": sha256_array(benign_weights),
         "maleficnet_float32_vector_sha256": sha256_array(maleficnet_weights),
+        "ordered_float32_tensor_layout_sha256": benign_layout_sha256,
         "source_weights_sha256": sha256_file(weights_path),
         "source_splits_sha256": sha256_file(split_dir / "splits.csv"),
         "upstream_model_xray_commit": upstream_commit,
