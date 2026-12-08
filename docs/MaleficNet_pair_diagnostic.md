@@ -39,7 +39,28 @@ OUT="$HOME/mlsec-local/runs/modelxray_maleficnet_dense121_pair_x23"
 
 Il detector viene addestrato su tre identità TRAIN per fit.
 
-Se un'esecuzione si interrompe, rilancia lo stesso comando, con gli stessi input e la stessa directory OUT, aggiungendo --resume. Il runner verifica che configurazione, hash dei checkpoint, dataset, split, anchor e numero di ripetizioni coincidano; poi salta soltanto i fit già salvati integralmente. Non cancellare né rinominare i file parziali prima della ripresa. Le soglie sono calibrate separatamente per centroid e 1-NN sulle 200 identità E1 VALIDATION e poi mantenute fisse per la coppia esterna. Il default X=23 è scelto perché è la condizione X-LSB con controllo ID positivo forte nel nostro E1. Si possono aggiungere `--x-anchors 1 2 3` per un confronto esplorativo con le intensità basse considerate nel paper, ma in questa collezione E1 tali intensità non offrono un controllo ID positivo efficace.
+Se un'esecuzione si interrompe, rilancia lo stesso comando, con gli stessi input e la stessa directory OUT, aggiungendo --resume. Il runner verifica che configurazione, hash dei checkpoint, dataset, split, anchor e numero di ripetizioni coincidano; poi salta soltanto i fit già salvati integralmente. Non cancellare né rinominare i file parziali prima della ripresa.
+
+Per evitare accumulo di memoria TensorFlow su run lunghi, si può isolare ogni fit in un processo Python distinto con `--only-fit X REPEAT` (REPEAT parte da 0). Dopo un'interruzione OOM, per completare il caso corrente qui descritto (X=1 e X=2 già completati; X=3 completato per repeat 0–2), eseguire dal root:
+
+```bash
+for REP in $(seq 3 9); do
+  "$PY" scripts/run_modelxray_on_maleficnet_pair.py \\
+    --benign-checkpoint "$BASE/benign_state_dict.pt" \\
+    --maleficnet-checkpoint "$BASE/maleficnet_attacked_state_dict.pt" \\
+    --out-dir "$OUT" --x-anchors 1 2 3 23 --n-repeats 10 \\
+    --resume --only-fit 3 "$REP" || exit $?
+done
+for REP in $(seq 0 9); do
+  "$PY" scripts/run_modelxray_on_maleficnet_pair.py \\
+    --benign-checkpoint "$BASE/benign_state_dict.pt" \\
+    --maleficnet-checkpoint "$BASE/maleficnet_attacked_state_dict.pt" \\
+    --out-dir "$OUT" --x-anchors 1 2 3 23 --n-repeats 10 \\
+    --resume --only-fit 23 "$REP" || exit $?
+done
+```
+
+Ogni processo salva il proprio fit e termina, restituendo al sistema operativo la memoria allocata; `FIT_PROGRESS.json` mostra l'avanzamento e `DIAGNOSTIC_COMPLETE.json` compare soltanto quando tutti i 40 fit sono presenti. Le soglie sono calibrate separatamente per centroid e 1-NN sulle 200 identità E1 VALIDATION e poi mantenute fisse per la coppia esterna. Il default X=23 è scelto perché è la condizione X-LSB con controllo ID positivo forte nel nostro E1. Si possono aggiungere `--x-anchors 1 2 3` per un confronto esplorativo con le intensità basse considerate nel paper, ma in questa collezione E1 tali intensità non offrono un controllo ID positivo efficace.
 
 Per il target MaleficNet, lo script segue la pipeline di preprocessing upstream dell'Experiment 2.5: rappresentazione Grayscale-Fourpart a 50×50 e ridimensionamento PIL bicubico a 100×100. I checkpoint E1 per supporto e validation seguono invece il runner E1 congelato.
 
