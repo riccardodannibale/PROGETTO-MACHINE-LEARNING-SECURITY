@@ -39,6 +39,7 @@ required = (
     "results/e2/matched_l2_detector_train_only_v1/README.md",
     "results/e4/train_only_diagnostics_v2/README.md",
     "results/e5/heldout_test_v2/README.md",
+    "results/maleficnet_pair_diagnostic_v1/README.md",
 
     "scripts/e1/make_e1_frozen_splits.py",
     "scripts/e1/plot_e1_comparison.py",
@@ -91,6 +92,7 @@ allowed_readmes = {
     "results/e2/matched_l2_detector_train_only_v1/README.md",
     "results/e4/train_only_diagnostics_v2/README.md",
     "results/e5/heldout_test_v2/README.md",
+    "results/maleficnet_pair_diagnostic_v1/README.md",
 }
 if readmes != allowed_readmes:
     unexpected = sorted(readmes - allowed_readmes)
