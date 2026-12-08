@@ -1,0 +1,85 @@
+{
+  "by_anchor_and_method": {
+    "X1_centroid": {
+      "benign_checkpoint_flagged_count": 6,
+      "both_pair_decisions_correct_count": 0,
+      "maleficnet_checkpoint_flagged_count": 6,
+      "mean_score_delta": 5.587935447692871e-10,
+      "mean_validation_auroc": 0.5000512500000001,
+      "median_score_delta": 9.313225746154785e-10,
+      "n_detector_fits": 10,
+      "positive_score_delta_count": 5
+    },
+    "X1_nn": {
+      "benign_checkpoint_flagged_count": 3,
+      "both_pair_decisions_correct_count": 0,
+      "maleficnet_checkpoint_flagged_count": 3,
+      "mean_score_delta": 1.8626451492309571e-10,
+      "mean_validation_auroc": 0.500185,
+      "median_score_delta": 0,
+      "n_detector_fits": 10,
+      "positive_score_delta_count": 4
+    },
+    "X23_centroid": {
+      "benign_checkpoint_flagged_count": 4,
+      "both_pair_decisions_correct_count": 0,
+      "maleficnet_checkpoint_flagged_count": 4,
+      "mean_score_delta": -9.739771485328674e-7,
+      "mean_validation_auroc": 0.8834200000000001,
+      "median_score_delta": -9.397044777870178e-7,
+      "n_detector_fits": 10,
+      "positive_score_delta_count": 1
+    },
+    "X23_nn": {
+      "benign_checkpoint_flagged_count": 7,
+      "both_pair_decisions_correct_count": 0,
+      "maleficnet_checkpoint_flagged_count": 7,
+      "mean_score_delta": -0.0000012762844562530518,
+      "mean_validation_auroc": 0.8018675,
+      "median_score_delta": -0.0000011753290891647339,
+      "n_detector_fits": 10,
+      "positive_score_delta_count": 0
+    },
+    "X2_centroid": {
+      "benign_checkpoint_flagged_count": 6,
+      "both_pair_decisions_correct_count": 0,
+      "maleficnet_checkpoint_flagged_count": 6,
+      "mean_score_delta": 1.1175870895385742e-9,
+      "mean_validation_auroc": 0.5000924999999999,
+      "median_score_delta": 9.313225746154785e-10,
+      "n_detector_fits": 10,
+      "positive_score_delta_count": 5
+    },
+    "X2_nn": {
+      "benign_checkpoint_flagged_count": 5,
+      "both_pair_decisions_correct_count": 0,
+      "maleficnet_checkpoint_flagged_count": 5,
+      "mean_score_delta": -4.284083843231201e-9,
+      "mean_validation_auroc": 0.5002625,
+      "median_score_delta": -5.587935447692871e-9,
+      "n_detector_fits": 10,
+      "positive_score_delta_count": 1
+    },
+    "X3_centroid": {
+      "benign_checkpoint_flagged_count": 4,
+      "both_pair_decisions_correct_count": 0,
+      "maleficnet_checkpoint_flagged_count": 4,
+      "mean_score_delta": 1.1175870895385742e-9,
+      "mean_validation_auroc": 0.498815,
+      "median_score_delta": -1.862645149230957e-9,
+      "n_detector_fits": 10,
+      "positive_score_delta_count": 3
+    },
+    "X3_nn": {
+      "benign_checkpoint_flagged_count": 3,
+      "both_pair_decisions_correct_count": 0,
+      "maleficnet_checkpoint_flagged_count": 3,
+      "mean_score_delta": -9.313225746154785e-10,
+      "mean_validation_auroc": 0.499535,
+      "median_score_delta": -3.725290298461914e-9,
+      "n_detector_fits": 10,
+      "positive_score_delta_count": 4
+    }
+  },
+  "interpretation": "Single benign/MaleficNet checkpoint pair. Counts describe consistency across detector fits only; they are not population TPR/FPR estimates. No AUROC is defined or reported for this two-checkpoint diagnostic."
+}
