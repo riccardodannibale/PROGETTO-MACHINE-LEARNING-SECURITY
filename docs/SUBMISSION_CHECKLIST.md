@@ -9,7 +9,7 @@ Repository canonica: `main`.
 - [x] Manifest, split e protocolli congelati.
 - [x] Risultati aggregati pubblici E1–E5, con limiti di provenienza dichiarati.
 - [x] Relazione scientifica Markdown aggiornata al 8 dicembre 2026.
-- [ ] Rigenerare e verificare `Beyond_the_X-Ray_final_report.pdf` dopo l'aggiornamento Markdown.
+- [ ] Rigenerare e verificare `Beyond_the_X-Ray_final_report.pdf` dopo l'aggiornamento Markdown dell'8 dicembre; il PDF attualmente tracciato precede le ultime correzioni E1/MaleficNet.
 - [x] Riepiloghi aggregati E2 matched-L2 ed E4 TRAIN-only aggiunti sotto `results/`.
 - [x] README essenziale e guida operativa `REPRODUCIBILITY.md` aggiornati.
 - [x] Licenza e metadati di citazione.
@@ -37,11 +37,20 @@ Repository canonica: `main`.
 - [x] QA read-only E2/E3 OK.
 - [x] `bash scripts/check_setup.sh`: **53 test superati in 27,27 secondi**, 63 warning non bloccanti; esito `All submission checks completed successfully`.
 
+
+## Correzioni scientifiche dell'8 dicembre 2026
+
+- [x] Il report ora esplicita la discrepanza E1 a X=8/16 rispetto al preprint v1 di Model X-Ray; la diversa politica di payload è presentata come ipotesi, non come causa dimostrata.
+- [x] Il report distingue la smoke test upstream MaleficNet su un singolo DenseNet121 dall'encoder didattico E2.
+- [x] È esplicitato che Model X-Ray **non è ancora stato valutato** sul checkpoint MaleficNet prodotto dal gruppo.
+- [ ] Follow-up TRAIN-only, non obbligatorio per la consegna: confronto X=8 con payload sintetico comune vs indipendente per checkpoint, per testare l'ipotesi sulla discrepanza E1. Non accedere a VAL/TEST.
+- [ ] Follow-up diagnostico, non una replica completa del paper: applicare il detector Model X-Ray alla singola coppia DenseNet121 benign/MaleficNet prodotta dal gruppo, con soglia calibrata solo su validation e senza riportare AUROC su un solo paio di checkpoint.
+
 ## Tag e snapshot pubblicati
 
 - [x] `v1.2-consegna` è conservato e punta al commit `21a53bfa1b2961ddeeca20cc52e6f5e34c9c5a7e`.
 - [x] `v1.3-consegna` è un tag Git annotato pubblicato su GitHub e punta al commit `9b73d509ef63c4bfe9db84ef3a54d2edba1cf3eb`.
-- [ ] Dopo l'integrazione dei nuovi risultati E2/E4, eseguire `bash scripts/check_setup.sh` sul `main` pulito e conservare l'output. I test registrati nei paragrafi precedenti si riferiscono a commit storici.
+- [x] Sul commit `171733b` (8 dicembre 2026) `bash scripts/check_setup.sh` ha completato con **53 test superati**. Le modifiche successive hanno aggiornato solo report, README e sorgente Beamer; rieseguire comunque il controllo finale dopo il pull e la rigenerazione dei PDF.
 - [ ] Aggiornare il tag di consegna soltanto dopo le verifiche finali; `v1.3-consegna` non identifica i risultati integrati l'8 dicembre 2026.
 
 Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è presente nella pagina Tags; non è stata creata una Release associata.
@@ -49,8 +58,8 @@ Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è pr
 ## Presentazione orale
 
 - [x] Sorgente LaTeX Beamer aggiunto in `presentation/main.tex`.
-- [ ] Compilare e controllare visivamente il PDF della presentazione con `latexmk -pdf -interaction=nonstopmode main.tex` nella cartella `presentation/`.
-- [ ] Aggiungere `presentation/main.pdf` dopo il controllo visivo.
+- [ ] Ricompilare `presentation/main.pdf` dalla sorgente aggiornata (slide E1/MaleficNet modificate dopo il PDF già pubblicato) e controllare visivamente tutte le 14 slide.
+- [ ] Sostituire il PDF tracciato soltanto dopo la revisione visiva.
 
 ## Branch remoti
 
