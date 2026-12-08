@@ -87,6 +87,19 @@ def shared_batch_segment(source: bytes, position: int, per_row_bytes: int) -> tu
     return offset, repeated[offset:offset + per_row_bytes]
 
 
+
+def segment_audit(segment: bytes) -> dict:
+    """Summarize the bytes that are actually assigned to one checkpoint."""
+    values = np.frombuffer(segment, dtype=np.uint8)
+    histogram = np.bincount(values, minlength=256).astype(np.uint32)
+    bit_ones = int(np.unpackbits(values).sum())
+    return {
+        "effective_segment_sha256": hashlib.sha256(segment).hexdigest(),
+        "effective_byte_histogram_sha256": hashlib.sha256(histogram.tobytes()).hexdigest(),
+        "effective_bit_one_fraction": float(bit_ones / (len(segment) * 8)),
+    }
+
+
 def payload_for(mode: str, *, payload_a: bytes, payload_b: bytes,
                 master_seed: int, repeat: int, x: int, row_index: int | None) -> bytes:
     if mode.endswith("_A"):
@@ -167,6 +180,7 @@ def apply_policy(
                     "stream_offset_mod_payload_bytes": int(offset),
                     "payload_source_sha256": hashlib.sha256(source).hexdigest(),
                     "payload_segment_sha256": hashlib.sha256(row_payload).hexdigest(),
+                    **segment_audit(row_payload),
                     "per_row_capacity_bytes": int(per_row_bytes),
                 })
             return stego.astype(np.float32, copy=False), records
@@ -187,12 +201,15 @@ def apply_policy(
             if attacked.shape != (1, imsize, imsize):
                 raise ValueError(f"Unexpected single-row image shape: {attacked.shape}")
             stego_ordered.append(attacked[0])
+            n_repeats = (per_row_bytes + len(row_payload) - 1) // len(row_payload)
+            effective_segment = (row_payload * n_repeats)[:per_row_bytes]
             records.append({
                 "row_index": int(row_index),
                 "mode": mode,
                 "batch_position": int(position),
                 "payload_sha256": hashlib.sha256(row_payload).hexdigest(),
                 "payload_source_sha256": hashlib.sha256(row_payload).hexdigest(),
+                **segment_audit(effective_segment),
                 "per_row_capacity_bytes": int(per_row_bytes),
                 "payload_is_per_checkpoint_permutation": mode == "independent_permuted",
             })
