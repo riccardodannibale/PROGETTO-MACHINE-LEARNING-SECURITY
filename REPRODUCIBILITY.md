@@ -166,3 +166,14 @@ report/final_report.md is the canonical editable source. The submitted PDF is Be
     cp "$PDF_TMP" ./Beyond_the_X-Ray_final_report.pdf
 
 Inspect the regenerated PDF before committing it. The PDF must correspond to the current Markdown report.
+## 8. Oral presentation (LaTeX Beamer)
+
+The oral presentation source is in `presentation/main.tex`. Build the PDF on the reference Ubuntu environment:
+
+~~~bash
+cd presentation
+latexmk -pdf -interaction=nonstopmode main.tex
+~~~
+
+The expected output is `presentation/main.pdf`. Inspect every slide after compilation, especially the tables and the pipeline diagram. The source and build instructions are part of the repository; the compiled PDF must be generated and checked before submission.
+
