@@ -8,7 +8,8 @@ Repository canonica: `main`.
 - [x] Submodule Model X-Ray fissato a `a880e332f556fc71faf8d3753931005d5d019339`.
 - [x] Manifest, split e protocolli congelati.
 - [x] Risultati aggregati pubblici E1–E5, con limiti di provenienza dichiarati.
-- [x] Relazione scientifica Markdown e PDF.
+- [x] Relazione scientifica Markdown e PDF (PDF da riallineare se cambia la sorgente Markdown).
+- [ ] Presentazione per l'orale: sorgente LaTeX Beamer e PDF compilato verificati nel repository.
 - [x] README essenziale e guida operativa `REPRODUCIBILITY.md`.
 - [x] Licenza e metadati di citazione.
 
@@ -42,6 +43,23 @@ Repository canonica: `main`.
 - [ ] Dopo le successive correzioni documentali su README e guida di riproducibilità, ripetere `bash scripts/check_setup.sh` sul nuovo `main` pulito e creare il tag patch `v1.3.1-consegna` se si desidera che il tag identifichi anche queste correzioni.
 
 Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è presente nella pagina Tags; non è stata creata una Release associata.
+
+## Stato delle remediation scientifiche (8 dicembre 2026)
+
+Questa sezione distingue gli interventi documentali rapidi dalle verifiche sperimentali ancora aperte. I risultati negativi non vanno trasformati in risultati positivi tramite selezione post hoc di parametri.
+
+- **E2 — confronto matched-L2 a livello detector:** lo script `scripts/run_e2_matched_l2_internal.py` e il finalizer sono presenti. Il disegno usa soltanto identità TRAIN e non costituisce un holdout indipendente. Gli output completi del run restano locali e non sono pubblicati: non dichiarare questa criticità risolta finché CSV, configurazione, checksum e sintesi verificata non sono allegati alla repository e discussi nella relazione.
+- **E4 — controllo positivo QIM:** non è ancora stabilito un controllo positivo efficace per B/C; entrambi sono vicini al caso già sulla validation pulita. Un nuovo controllo deve restare separato dal TEST congelato, usando TRAIN per lo sviluppo e VALIDATION per la verifica. Non riaprire il TEST E4 per tuning o selezione.
+- **E5 — funzionalità host:** l'accuracy della CNN host non è stata misurata per E5. I valori L2 E5 v2 sono rapporti, non percentuali: gamma 0,10 e 0,20 corrispondono rispettivamente a circa 828,9% e 1.658,0% di distorsione relativa media. La funzionalità host non può essere rivendicata; una misura richiede l'implementazione/ricostruzione verificata dell'architettura CNN-small e i dati di valutazione compatibili.
+- **E5 v2 — stato del TEST:** il TEST è stato aperto il 7 dicembre 2026 e il calcolo dei detector è stato recuperato l'8 dicembre dalle cache già materializzate. La recovery non è una seconda apertura indipendente e non deve essere descritta come tale.
+
+## Verifiche ancora necessarie prima della consegna
+
+- [ ] Eseguire `bash scripts/check_setup.sh` su un clone pulito del commit finale di `main` e conservare l'output completo.
+- [ ] Verificare che il PDF della relazione corrisponda esattamente all'ultima versione di `report/final_report.md`.
+- [ ] Aggiungere e verificare la presentazione Beamer LaTeX e il PDF compilato.
+- [ ] Se si decide di pubblicare il run E2 matched-L2 detector-level, aggiungere tutti gli output richiesti e verificarne i checksum; altrimenti mantenerlo esplicitamente come risultato interno/non pubblicato.
+- [ ] Non dichiarare E4 remediation risolta senza un controllo positivo QIM funzionante su dati non usati per addestramento, mantenendo il TEST sigillato.
 
 ## Controllo finale dal clone locale
 
