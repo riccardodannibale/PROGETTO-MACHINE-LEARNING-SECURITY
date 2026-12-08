@@ -579,6 +579,7 @@ def main() -> None:
                     fit_dir / "metrics.csv",
                     fit_dir / "scores_per_identity.csv",
                     fit_dir / "payload_manifest.csv",
+                    fit_dir / "fit_config.json",
                 )
                 if all(path.is_file() for path in required_files):
                     print(f"SKIP complete {fit_dir.name}", flush=True)
