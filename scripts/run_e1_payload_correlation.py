@@ -530,7 +530,7 @@ def main() -> None:
             # process-isolation change affects execution lifecycle only, not
             # the payload, split, support, model or scoring protocol.
             config = existing_config
-    else
+    else:
         if any(out_dir.iterdir()):
             raise ValueError("Output directory is non-empty but run_config.json is missing")
         config_path.write_text(json.dumps(config, indent=2, sort_keys=True) + "\n")
