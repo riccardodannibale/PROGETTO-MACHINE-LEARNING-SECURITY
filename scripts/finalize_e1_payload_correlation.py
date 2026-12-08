@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -116,6 +117,10 @@ def main() -> None:
     scores_path = run_dir / "scores_per_identity.csv.gz"
     if not scores_path.is_file():
         raise FileNotFoundError(f"Missing {scores_path}; complete the runner first")
+    config_path = run_dir / "run_config.json"
+    if not config_path.is_file():
+        raise FileNotFoundError(f"Missing {config_path}")
+    config = json.loads(config_path.read_text())
     scores = pd.read_csv(scores_path)
     required = {
         "train_mode", "eval_mode", "x_anchor", "repeat", "method",
@@ -126,6 +131,38 @@ def main() -> None:
         raise ValueError(f"Missing score columns: {sorted(missing)}")
     if not np.isfinite(scores["score_margin"].to_numpy(dtype=float)).all():
         raise ValueError("Non-finite score margins")
+
+    expected_fits = {
+        (int(x), int(repeat), str(train_mode))
+        for x in config["x_anchors"]
+        for repeat in range(int(config["n_repeats"]))
+        for train_mode in config["train_modes"]
+    }
+    actual_fits = {
+        (int(x), int(repeat), str(train_mode))
+        for x, repeat, train_mode in scores[
+            ["x_anchor", "repeat", "train_mode"]
+        ].drop_duplicates().itertuples(index=False, name=None)
+    }
+    if actual_fits != expected_fits:
+        missing_fits = sorted(expected_fits - actual_fits)
+        unexpected_fits = sorted(actual_fits - expected_fits)
+        raise ValueError(
+            f"Incomplete/unexpected fit set; missing={missing_fits[:10]}, "
+            f"unexpected={unexpected_fits[:10]}"
+        )
+    expected_eval_modes = set(config["eval_modes"])
+    for key, frame in scores.groupby(["x_anchor", "repeat", "train_mode"]):
+        present_modes = set(frame["eval_mode"].unique())
+        if present_modes != expected_eval_modes:
+            raise ValueError(
+                f"Fit {key} has eval modes {sorted(present_modes)}; "
+                f"expected {sorted(expected_eval_modes)}"
+            )
+        if set(frame["method"].unique()) != {"centroid", "nn"}:
+            raise ValueError(f"Fit {key} does not contain centroid and 1-NN")
+    if set(scores["label"].unique()) != {0, 1}:
+        raise ValueError("Expected both benign and stego evaluation classes")
 
     summary = (
         scores.groupby(["x_anchor", "train_mode", "eval_mode", "method"])
