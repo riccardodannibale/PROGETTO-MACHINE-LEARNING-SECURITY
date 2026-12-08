@@ -8,8 +8,10 @@ Repository canonica: `main`.
 - [x] Submodule Model X-Ray fissato a `a880e332f556fc71faf8d3753931005d5d019339`.
 - [x] Manifest, split e protocolli congelati.
 - [x] Risultati aggregati pubblici E1–E5, con limiti di provenienza dichiarati.
-- [x] Relazione scientifica Markdown e PDF.
-- [x] README essenziale e guida operativa `REPRODUCIBILITY.md`.
+- [x] Relazione scientifica Markdown aggiornata al 8 dicembre 2026.
+- [ ] Rigenerare e verificare `Beyond_the_X-Ray_final_report.pdf` dopo l'aggiornamento Markdown.
+- [x] Riepiloghi aggregati E2 matched-L2 ed E4 TRAIN-only aggiunti sotto `results/`.
+- [x] README essenziale e guida operativa `REPRODUCIBILITY.md` aggiornati.
 - [x] Licenza e metadati di citazione.
 
 ## Verifiche registrate
@@ -39,9 +41,15 @@ Repository canonica: `main`.
 
 - [x] `v1.2-consegna` è conservato e punta al commit `21a53bfa1b2961ddeeca20cc52e6f5e34c9c5a7e`.
 - [x] `v1.3-consegna` è un tag Git annotato pubblicato su GitHub e punta al commit `9b73d509ef63c4bfe9db84ef3a54d2edba1cf3eb`.
-- [ ] Dopo le successive correzioni documentali su README e guida di riproducibilità, ripetere `bash scripts/check_setup.sh` sul nuovo `main` pulito e creare il tag patch `v1.3.1-consegna` se si desidera che il tag identifichi anche queste correzioni.
+- [ ] Dopo l'integrazione dei nuovi risultati E2/E4, eseguire `bash scripts/check_setup.sh` sul `main` pulito e conservare l'output. I test registrati nei paragrafi precedenti si riferiscono a commit storici.
+- [ ] Aggiornare il tag di consegna soltanto dopo le verifiche finali; `v1.3-consegna` non identifica i risultati integrati l'8 dicembre 2026.
 
 Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è presente nella pagina Tags; non è stata creata una Release associata.
+
+## Presentazione orale
+
+- [x] Sorgente LaTeX Beamer aggiunto in `presentation/main.tex`.
+- [ ] Compilare e controllare visivamente il PDF della presentazione con `latexmk -pdf -interaction=nonstopmode main.tex` nella cartella `presentation/`.
 
 ## Controllo finale dal clone locale
 
@@ -61,8 +69,9 @@ Restano fuori da Git i checkpoint e i pesi originali, i dataset derivati, i bund
 
 - E2 valuta un encoder spread-spectrum specifico del progetto, non MaleficNet originale.
 - E3 è un controllo retrospettivo sugli output appaiati, non un nuovo holdout.
-- E4 B/C sono vicini al caso già sulla validation pulita: il confronto di remediation è inconclusivo e manca un controllo positivo QIM efficace.
+- E4 v1 B/C sono vicini al caso sulla validation pulita. I follow-up TRAIN-only forniscono un controllo diagnostico moderato solo per QIM shared-layout ad alta ridondanza; non costituiscono un controllo positivo per il QIM v1 originale. Il noise-aware non mostra vantaggio.
 - La matrice E4 deriva dai due pool GHRP/STL10 fixed/random; sono pubblicati i relativi hash, ma il manifesto riga-per-riga resta locale.
 - E5 usa una sola famiglia CNN-small e non misura la funzionalità della CNN host.
 - Lo sweep E5 gamma 1/2/5 è validation-only, esplorativo e non è un nuovo test indipendente.
+- E2 detector-level matched-L2 ed E4 shared-layout/noise-aware sono follow-up TRAIN-only e non sostituiscono le valutazioni held-out ufficiali.
 - Non riaprire o riutilizzare i TEST held-out per selezione di modelli, soglie o parametri.
