@@ -40,11 +40,13 @@ A successful aggregate audit prints PUBLISHED E2/E3 SUMMARY QA OK. These checks 
 | E2 — spread-spectrum transfer | Historical entry points in scripts/, including run_e2_paired_v0.py and e2_synthetic_spread.py | docs/E2_*.md and shared E1 split manifest | results/e2_final/ |
 | E2 — matched-L2 geometry audit (exploratory) | scripts/e2_matched_l2_train_analysis.py and frozen E1/E2 helpers | 20 deterministic TRAIN identities; no detector, validation or test access | results/e2_matched_l2_train/ |
 | E2 — matched-payload recovery audit (exploratory) | scripts/e2_matched_payload_train_audit.py | Same 16-bit message; 20 TRAIN identities; exact recovery and per-identity L2 matching; no detector or validation/test access | results/e2_matched_payload_train_v1/ |
+| E2 — matched-L2 detector follow-up (exploratory) | scripts/run_e2_matched_l2_internal.py; scripts/finalize_e2_matched_l2_internal.py | 200 support-pool / 100 calibration / 300 evaluation TRAIN identities; 10 fits; VAL/TEST not indexed | results/e2/matched_l2_detector_train_only_v1/ (aggregate CSVs only; raw run remains local) |
 | E3 — matched controls | scripts/e3/ | Retrospective paired analysis of E2 outputs | results/e3_final/ |
-| E4 — QIM/AWGN | scripts/e4/ | manifests/e4/ and docs/e4/ | results/e4/, including heldout_test_v1/ |
-| E5 — CIFAR-10 QIM | scripts/e5/ | manifests/e5/cifar10_seed_v1/ | results/e5/validation_v1/, heldout_test_v1/ and exploratory_validation_gamma_1_2_5/ |
+| E4 — QIM/AWGN official v1 | scripts/e4/ | manifests/e4/ and docs/e4/ | results/e4/, including heldout_test_v1/ |
+| E4 — supplementary TRAIN-only diagnostics | scripts/e4/run_e4_qim_train_only_positive_control.py; scripts/e4/run_e4_qim_shared_key_replication.py; scripts/e4/run_e4_sharedkey_bc_noiseaware.py | 3,583 TRAIN identities; disjoint support/calibration/evaluation; no VAL/TEST vectors indexed | results/e4/train_only_diagnostics_v2/ (aggregate CSVs only; raw runs remain local) |
+| E5 — CIFAR-10 QIM | scripts/e5/ | manifests/e5/cifar10_seed_v1/ and manifests/e5/cifar10_hyprand_v2/ | results/e5/validation_v1/, heldout_test_v1/, heldout_test_v2/ and exploratory_validation_gamma_1_2_5/ |
 
-The E5 high-gamma sweep is validation-only and exploratory. It reuses existing fits, does not retrain or recalibrate, and is not an independent held-out test.
+The E5 high-gamma sweep (gamma 1/2/5) is validation-only and exploratory. It reuses existing fits, does not retrain or recalibrate, and is not an independent held-out test. E5 v2 is a second hash-disjoint cohort from the same Zenodo record and CNN-small family, not an independent provider/architecture replication.
 
 ### E2 matched-L2 geometry audit (exploratory, TRAIN-only)
 
@@ -107,6 +109,18 @@ Verify the published artifacts:
 
 `sha256sum scripts/e2_matched_payload_train_audit.py`
 
+### E2 detector-level matched-L2 follow-up (TRAIN-only)
+
+The follow-up uses `scripts/run_e2_matched_l2_internal.py` and `scripts/finalize_e2_matched_l2_internal.py`. The completed local run is `$HOME/mlsec-local/runs/e2/matched_l2_internal_repeat10_seed20261208/`; it partitions the 600 E1/E2 TRAIN identities into a support pool of 200, calibration of 100 and evaluation of 300, and uses 10 fit repeats. It does not index VALIDATION or TEST. Finalize without retraining:
+
+~~~bash
+PY="$HOME/mlsec-local/venvs/modelxray/bin/python"
+OUT="$HOME/mlsec-local/runs/e2/matched_l2_internal_repeat10_seed20261208"
+"$PY" scripts/finalize_e2_matched_l2_internal.py --out-dir "$OUT" --bootstrap 1000
+~~~
+
+Published aggregate transcriptions are under `results/e2/matched_l2_detector_train_only_v1/`. The raw `run_config.json`, per-fit metrics, per-identity score pairs and coding audit remain local; the repository does not contain all raw run outputs. The run is a TRAIN-only development follow-up, not a held-out confirmation. The matched-L2 design does not match payload redundancy (4,117 X-LSB repeats versus 16 spread-spectrum codes).
+
 ## 4. Historical paths and protocol integrity
 
 Do not move or rename the E1/E2 entry points that remain directly in scripts/. Frozen E2 integrity gates check exact paths, hashes and historical Git provenance. Relocating them would require a new protocol version and new audits, not a cosmetic cleanup.
@@ -114,6 +128,16 @@ Do not move or rename the E1/E2 entry points that remain directly in scripts/. F
 Likewise, results/test/, results/replicas/, results/e2_final/ and results/e3_final/ retain historical identifiers referenced by scripts, tests and provenance records. Code, manifests, results and tests are grouped by experiment where frozen paths permit it.
 
 The E2 runner has a historical local branch-name guard. Its temporary local alias is described in Appendix A of the report; do not publish extra branches or bypass integrity gates.
+
+### E4 supplementary TRAIN-only diagnostics
+
+These post-freeze follow-ups use only the 3,583 E4 TRAIN identities and do not read VALIDATION or TEST vectors. Aggregate CSVs and interpretation are in `results/e4/train_only_diagnostics_v2/`.
+
+- `run_e4_qim_train_only_positive_control.py`: one-fit-per-gamma screening at gamma 0.05, 1 and 5, with per-checkpoint layout; AUROC remains near 0.5 even at large distortion.
+- `run_e4_qim_shared_key_replication.py`: five fits comparing X-LSB X=23 with QIM gamma 0.52, 179 repetitions and layout shared across checkpoints. QIM reaches mean AUROC 0.648 centroid / 0.625 1-NN, but this is a distinct, high-redundancy embedding and only a diagnostic positive control.
+- `run_e4_sharedkey_bc_noiseaware.py`: five paired fits comparing clean B and noise-aware C on shared-layout QIM; no noise-aware benefit is observed. Its `run_config.json` records `project_worktree_dirty=true`; current hashes for the runner and QIM module were checked against the run record, but this remains an exploratory provenance caveat.
+
+The raw per-identity scores, representation audits and trained fit bundles remain local. Do not mix these TRAIN-only diagnostics with the frozen E4 v1 TEST metrics or claim they provide an independent cohort confirmation.
 
 ## 5. Data sources and integrity
 
@@ -127,9 +151,9 @@ Appendix A of the report gives the acquisition/extraction commands, required dir
 
 ## 6. Frozen TEST and local-only artifacts
 
-The E1/E2/E4/E5 held-out evaluations have already been performed under their recorded protocols. Do not reopen, rerun, retune thresholds on, or use these TEST sets for new model selection. The E5 gamma 1/2/5 sweep is restricted to VALIDATION and must remain labelled exploratory.
+The E1/E2/E4/E5 held-out evaluations have already been performed under their recorded protocols. Do not reopen, rerun, retune thresholds on, or use these TEST sets for new model selection. The E5 gamma 1/2/5 sweep is restricted to VALIDATION and must remain labelled exploratory. The additional E2/E4 analyses described above use TRAIN only and do not create new held-out TEST results.
 
-The following remain local and are not independently reconstructible from Git alone: original archives/checkpoints and extracted matrices; derived datasets; full per-checkpoint/per-fit scores and predictions for E4/E5; detector bundles, caches and some run ledgers/configuration; intermediate training outputs and logs.
+The following remain local and are not independently reconstructible from Git alone: original archives/checkpoints and extracted matrices; derived datasets; full per-checkpoint/per-fit scores and predictions for E4/E5 and the E2/E4 TRAIN-only follow-ups; detector bundles, caches and some run ledgers/configuration; intermediate training outputs and logs. The new E2/E4 diagnostic result directories publish aggregate tables, not all raw outputs.
 
 These omissions limit full independent reconstruction; they do not change the reported aggregate results. The exact public/local boundary and its implications are detailed in the report.
 
