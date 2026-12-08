@@ -127,7 +127,7 @@ def main() -> None:
         scores.groupby(["x_anchor", "train_mode", "eval_mode", "method"])
         .apply(lambda frame: pd.Series({
             "n_fit_repeats": frame["repeat"].nunique(),
-            "mean_auroc": float(roc_auc_score(frame["label"], frame["score_margin"])),
+            "pooled_auroc": float(roc_auc_score(frame["label"], frame["score_margin"])),
             "mean_per_fit_auroc": float(np.mean([
                 roc_auc_score(g["label"], g["score_margin"])
                 for _, g in frame.groupby("repeat")
