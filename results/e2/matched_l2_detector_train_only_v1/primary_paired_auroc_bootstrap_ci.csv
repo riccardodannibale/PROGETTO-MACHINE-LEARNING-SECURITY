@@ -1,0 +1,5 @@
+detector_train_family,method,comparison,mean_delta_auroc,bootstrap_ci95_low,bootstrap_ci95_high,bootstrap_replicates,n_fit_repeats,cluster_unit,fit_resampling,warning
+XLSB,centroid,SPREAD_MATCHED_minus_XLSB,-0.26756777777777774,-0.40167597222222234,-0.1395246944444445,1000,10,source checkpoint identity; paired benign/stego scores,repeat-level bootstrap,
+XLSB,nn,SPREAD_MATCHED_minus_XLSB,-0.4566633333333333,-0.5194874444444444,-0.3681275555555557,1000,10,source checkpoint identity; paired benign/stego scores,repeat-level bootstrap,
+SPREAD_MATCHED,centroid,SPREAD_MATCHED_minus_XLSB,-0.007243888888888933,-0.15833522222222224,0.15119533333333332,1000,10,source checkpoint identity; paired benign/stego scores,repeat-level bootstrap,
+SPREAD_MATCHED,nn,SPREAD_MATCHED_minus_XLSB,0.028026111111111085,-0.12188691666666666,0.19869868055555542,1000,10,source checkpoint identity; repeat-level bootstrap,
