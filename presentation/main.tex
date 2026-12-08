@@ -59,9 +59,9 @@ Un detector few-shot addestrato su una specifica modifica dei pesi riesce a rico
 \begin{frame}{Pipeline sperimentale}
 \centering
 \begin{tikzpicture}[
-  node distance=8mm and 7mm,
-  box/.style={draw=DeepBlue,rounded corners,thick,fill=blue!4,minimum height=11mm,text width=27mm,align=center},
-  proc/.style={draw=Teal,rounded corners,thick,fill=teal!7,minimum height=11mm,text width=31mm,align=center},
+  node distance=6mm and 3mm,
+  box/.style={draw=DeepBlue,rounded corners,thick,fill=blue!4,minimum height=10mm,text width=21mm,align=center},
+  proc/.style={draw=Teal,rounded corners,thick,fill=teal!7,minimum height=10mm,text width=25mm,align=center},
   arr/.style={-{Latex[length=2mm]},thick,draw=DeepBlue}
 ]
 \node[box] (host) {Checkpoint\\benigno};
@@ -73,8 +73,8 @@ Un detector few-shot addestrato su una specifica modifica dei pesi riesce a rico
 \draw[arr] (embed)--(repr);
 \draw[arr] (repr)--(gf);
 \draw[arr] (gf)--(det);
-\node[proc,below=13mm of repr,text width=34mm] (decoder) {Decoder\\BER / recupero payload};
-\node[proc,below=13mm of det,text width=34mm] (hostfn) {Modello host\\accuracy / utilità};
+\node[proc,below=12mm of repr,text width=27mm] (decoder) {Decoder\\BER / recupero payload};
+\node[proc,below=12mm of det,text width=27mm] (hostfn) {Modello host\\accuracy / utilità};
 \draw[arr] (repr.south) -- (decoder.north);
 \draw[arr] (repr.south east) |- (hostfn.west);
 \end{tikzpicture}
