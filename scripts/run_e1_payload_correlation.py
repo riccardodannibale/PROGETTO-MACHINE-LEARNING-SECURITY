@@ -38,7 +38,8 @@ from run_e1_final_v2 import (  # noqa: E402
 EXPECTED_UPSTREAM = "a880e332f556fc71faf8d3753931005d5d019339"
 DEFAULT_WEIGHTS = Path.home() / "mlsec-local/datasets/ghrp_zoos/d1_uniform_real/weights.npy"
 DEFAULT_SPLITS = ROOT / "manifests/e1_uniform_v1"
-BASE_PAYLOAD_NBYTES = 32_768
+BASE_PAYLOAD_NBYTES = 358
+BATCH_STREAM_BLOCKS = 69
 
 TRAIN_MODES = ("batch_A", "aligned_A", "independent_permuted", "independent_random")
 EVAL_MODES = (
@@ -86,6 +87,33 @@ def shared_batch_segment(source: bytes, position: int, per_row_bytes: int) -> tu
     repeated = source * ((offset + per_row_bytes + len(source) - 1) // len(source))
     return offset, repeated[offset:offset + per_row_bytes]
 
+
+
+
+def make_batch_stream(payload_base: bytes, *, master_seed: int, repeat: int,
+                     x: int, variant: str) -> bytes:
+    """Build a shared byte stream from equal-histogram 358-byte permuted blocks.
+
+    Each block is a permutation of the exact base payload. Per-row capacities
+    at X in {8,16,23} are exactly 8,16,23 blocks, so every assigned row segment
+    has exactly the same byte histogram, regardless of its stream offset.
+    """
+    if len(payload_base) != BASE_PAYLOAD_NBYTES:
+        raise ValueError("Batch stream base payload must be exactly 358 bytes")
+    if variant not in ("A", "B"):
+        raise ValueError("Batch stream variant must be A or B")
+    base = np.frombuffer(payload_base, dtype=np.uint8)
+    blocks = []
+    for block_index in range(BATCH_STREAM_BLOCKS):
+        permutation = keyed_rng(
+            "payload-correlation-batch-stream", master_seed, repeat, x,
+            variant, block_index,
+        ).permutation(len(base))
+        blocks.append(base[permutation].tobytes())
+    stream = b"".join(blocks)
+    if len(stream) != BASE_PAYLOAD_NBYTES * BATCH_STREAM_BLOCKS:
+        raise AssertionError("Unexpected shared batch stream length")
+    return stream
 
 
 def segment_audit(segment: bytes) -> dict:
@@ -158,7 +186,11 @@ def apply_policy(
         tmpdir = Path(tmp)
 
         if mode in ("batch_A", "batch_B"):
-            source = payload_a if mode.endswith("_A") else payload_b
+            variant = "A" if mode.endswith("_A") else "B"
+            source = make_batch_stream(
+                payload_a, master_seed=master_seed, repeat=repeat,
+                x=x, variant=variant,
+            )
             payload_path = tmpdir / "shared_stream.bin"
             payload_path.write_bytes(source)
             attacked = img_pp_xlsb_attack(
@@ -438,8 +470,9 @@ def main() -> None:
         "train_modes": args.train_modes,
         "eval_modes": args.eval_modes,
         "base_payload_bytes": BASE_PAYLOAD_NBYTES,
-        "payload_A_B_relation": "B is a permutation of the exact 256 bytes in A; byte histograms identical",
-        "independent_permuted": "one deterministic permutation of A per source checkpoint; exact byte histogram preserved",
+        "payload_A_B_relation": "B is a permutation of the exact 358 bytes in A; byte histograms identical",
+        "batch_stream": "69 deterministic 358-byte blocks; each block is a permutation of A; per-row capacities at X=8/16/23 are exactly 8/16/23 blocks so every row's effective batch segment has exactly the same byte histogram",
+        "independent_permuted": "one deterministic permutation of A per source checkpoint; repeated to capacity; exact byte histogram preserved for X=8/16/23",
         "independent_random": "same deterministic per-checkpoint PRNG payload policy as historical E1 runner",
         "partition": "E1 TRAIN only, deterministic 100 support candidates / 200 internal calibration / 300 internal evaluation",
         "few_shot_support": "3 paired host identities (E1 protocol)" if args.support_design == "e1_paired" else "3 benign + 3 stego examples from six distinct host identities (paper-style support)",
@@ -494,9 +527,12 @@ def main() -> None:
 
     for x in args.x_anchors:
         per_row_bytes = (x * 2864 + 7) // 8
-        support_batch_capacity = 3 * per_row_bytes
-        if len(payload_a) <= support_batch_capacity:
-            raise AssertionError("Payload A must exceed 3-row support batch capacity to avoid tiling in the support batch")
+        if per_row_bytes != x * BASE_PAYLOAD_NBYTES:
+            raise AssertionError("Selected X anchor is not an exact multiple of the 358-byte payload block")
+        if len(make_batch_stream(
+            payload_a, master_seed=args.seed, repeat=0, x=x, variant="A"
+        )) < 3 * per_row_bytes:
+            raise AssertionError("Shared batch stream is shorter than the 3-row support capacity")
         for repeat in range(args.n_repeats):
             support_rng = np.random.default_rng(args.seed + repeat)
             if args.support_design == "e1_paired":
