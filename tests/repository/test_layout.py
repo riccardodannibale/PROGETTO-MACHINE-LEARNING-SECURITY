@@ -30,6 +30,13 @@ required = (
     "scripts/verify_published_results.py",
     "scripts/run_e2_paired_v0.py",
     "scripts/e2/INDEX.md",
+    "presentation/main.tex",
+    "presentation/main.pdf",
+    "presentation/README.md",
+    "Beyond_the_X-Ray_final_report.pdf",
+    "results/e2/matched_l2_detector_train_only_v1/README.md",
+    "results/e4/train_only_diagnostics_v2/README.md",
+    "results/e5/heldout_test_v2/README.md",
 
     "scripts/e1/make_e1_frozen_splits.py",
     "scripts/e1/plot_e1_comparison.py",
@@ -69,11 +76,28 @@ tracked = subprocess.run(
     check=True,
     capture_output=True,
 ).stdout.decode("utf-8").split(chr(0))
-readmes = [p for p in tracked if p.endswith("/README.md") and p != "README.md"
-           and not p.startswith("external/")]
-if readmes:
-    raise SystemExit("Only the root README.md is retained; tracked nested files: "
-                     + ", ".join(sorted(readmes)))
+readmes = {
+    p for p in tracked
+    if p.endswith("/README.md") and p != "README.md" and not p.startswith("external/")
+}
+# The root README remains the project entry point. These scoped READMEs are
+# intentionally retained because they document the oral slides and published
+# result bundles; unexpected nested README files still fail the layout check.
+allowed_readmes = {
+    "presentation/README.md",
+    "results/e2/matched_l2_detector_train_only_v1/README.md",
+    "results/e4/train_only_diagnostics_v2/README.md",
+    "results/e5/heldout_test_v2/README.md",
+}
+if readmes != allowed_readmes:
+    unexpected = sorted(readmes - allowed_readmes)
+    missing_docs = sorted(allowed_readmes - readmes)
+    details = []
+    if unexpected:
+        details.append("unexpected: " + ", ".join(unexpected))
+    if missing_docs:
+        details.append("missing: " + ", ".join(missing_docs))
+    raise SystemExit("Nested README allowlist mismatch (" + "; ".join(details) + ")")
 
 missing = [p for p in required if not (ROOT / p).exists()]
 if missing:
