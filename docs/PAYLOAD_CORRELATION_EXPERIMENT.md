@@ -127,6 +127,8 @@ git fetch origin
 git switch --track -c research/payload-correlation origin/research/payload-correlation
 
 PY="$HOME/mlsec-local/venvs/modelxray/bin/python"
+"$PY" -m pytest tests/e1/test_payload_correlation_protocol.py -q
+
 OUT="$HOME/mlsec-local/runs/e1_payload_correlation_pilot_20261208"
 
 "$PY" scripts/run_e1_payload_correlation.py \
