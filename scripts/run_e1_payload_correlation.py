@@ -203,6 +203,51 @@ def apply_policy(
     return stego.astype(np.float32, copy=False), records
 
 
+
+def make_support_data(
+    weights: np.ndarray,
+    benign_indices: np.ndarray,
+    stego_indices: np.ndarray,
+    *,
+    x: int,
+    imsize: int,
+    mode: str,
+    payload_a: bytes,
+    payload_b: bytes,
+    master_seed: int,
+    repeat: int,
+    order_seed: int,
+) -> tuple[np.ndarray, np.ndarray, list[dict]]:
+    """Paper-sized support set: 3 benign and 3 distinct attacked host identities."""
+    from model_xray.data.attack_pipeline import img_pp_xlsb_attack
+
+    benign_ids = np.asarray(benign_indices, dtype=int)
+    stego_ids = np.asarray(stego_indices, dtype=int)
+    if len(benign_ids) != 3 or len(stego_ids) != 3:
+        raise ValueError("Support must contain exactly three benign and three stego hosts")
+    if set(benign_ids) & set(stego_ids):
+        raise ValueError("Benign and stego support hosts must be distinct")
+    benign = np.asarray(weights[benign_ids], dtype=np.float32)
+    covers = img_pp_xlsb_attack(benign.copy(), imsize=imsize, x=0)
+    stegos, manifest = apply_policy(
+        weights, stego_ids, x=x, imsize=imsize, mode=mode,
+        payload_a=payload_a, payload_b=payload_b,
+        master_seed=master_seed, repeat=repeat, order_seed=order_seed,
+    )
+    if covers.shape != stegos.shape:
+        raise ValueError("Support cover/stego representation shape mismatch")
+    images = np.concatenate([covers, stegos], axis=0).astype(np.float32, copy=False)
+    labels = np.concatenate([
+        np.zeros(len(benign_ids), dtype=np.int32),
+        np.ones(len(stego_ids), dtype=np.int32),
+    ])
+    for record in manifest:
+        record["x_anchor"] = int(x)
+        record["repeat"] = int(repeat)
+        record["support_class"] = "stego"
+    return images, labels, manifest
+
+
 def make_pairs(
     weights: np.ndarray,
     indices: np.ndarray,
@@ -379,7 +424,7 @@ def main() -> None:
         "independent_permuted": "one deterministic permutation of A per source checkpoint; exact byte histogram preserved",
         "independent_random": "same deterministic per-checkpoint PRNG payload policy as historical E1 runner",
         "partition": "E1 TRAIN only, deterministic 100 support candidates / 200 internal calibration / 300 internal evaluation",
-        "few_shot_support": "3 benign + 3 stego examples per fit",
+        "few_shot_support": "3 benign + 3 stego examples from six distinct host identities per fit",
         "primary_metric": "AUROC",
         "threshold": "Youden threshold estimated separately on internal TRAIN calibration for each eval mode and method",
         "project_commit": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
@@ -431,9 +476,11 @@ def main() -> None:
     for x in args.x_anchors:
         per_row_bytes = (x * 2864 + 7) // 8
         for repeat in range(args.n_repeats):
-            support_ids = np.random.default_rng(args.seed + repeat).choice(
-                support_candidates, size=args.n_support, replace=False
+            support_sample = np.random.default_rng(args.seed + repeat).choice(
+                support_candidates, size=2 * args.n_support, replace=False
             )
+            support_benign_ids = support_sample[:args.n_support]
+            support_stego_ids = support_sample[args.n_support:]
             fit_seed = args.seed + repeat * 1000 + x
             order_base = args.seed + repeat * 100000 + x * 1000
 
@@ -478,8 +525,9 @@ def main() -> None:
                 random.seed(fit_seed)
                 np.random.seed(fit_seed)
                 tf.keras.utils.set_random_seed(fit_seed)
-                Xtr, ytr, train_manifest = make_pairs(
-                    weights, support_ids, x=x, imsize=args.imsize, mode=train_mode,
+                Xtr, ytr, train_manifest = make_support_data(
+                    weights, support_benign_ids, support_stego_ids,
+                    x=x, imsize=args.imsize, mode=train_mode,
                     payload_a=payload_a, payload_b=payload_b,
                     master_seed=args.seed, repeat=repeat,
                     order_seed=order_base + ROLE_CODES["support"],
@@ -540,7 +588,8 @@ def main() -> None:
                     "repeat": repeat,
                     "fit_seed": fit_seed,
                     "train_mode": train_mode,
-                    "support_identity_indices": [int(v) for v in support_ids],
+                    "support_benign_identity_indices": [int(v) for v in support_benign_ids],
+                    "support_stego_identity_indices": [int(v) for v in support_stego_ids],
                     "calibration_identity_indices": [int(v) for v in calibration_ids],
                     "evaluation_identity_indices": [int(v) for v in evaluation_ids],
                     "validation_rows_indexed": False,
