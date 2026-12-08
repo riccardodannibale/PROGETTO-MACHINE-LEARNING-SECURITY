@@ -143,10 +143,10 @@ Spread, $\alpha=0,16$ & 0,495 & circa 0,48\\
 \vspace{3mm}
 \begin{itemize}
   \item E2 usa un encoder keyed educativo, non MaleficNet.
-  \item MaleficNet originale: smoke test su un DenseNet121; payload inerte recuperato esattamente.
-  \item Follow-up sulla coppia: a X=23 AUROC validation 0,883/0,802, ma decisioni corrette sulla coppia 0/10.
-  \item A X=1--3, AUROC validation circa 0,50: anchor poco informativi in E1.
-  \item Una sola coppia e shift CNN-small $\rightarrow$ DenseNet121: nessuna stima generale.
+  \item Smoke test MaleficNet: payload inerte recuperato da un DenseNet121.
+  \item Diagnostica sulla coppia (40 fit): X=23 AUROC validation 0,883/0,802, ma separazione 0/10.
+  \item X=1--3: AUROC validation circa 0,50; controlli deboli in E1.
+  \item Una coppia e shift CNN-small $\rightarrow$ DenseNet121: esito non generalizzabile.
 \end{itemize}
 \smallnote{A X=23 lo score medio MaleficNet--benign è lievemente negativo; il detector non separa i due checkpoint.}
 \end{frame}
