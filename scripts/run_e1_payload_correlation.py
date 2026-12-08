@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import csv
 import hashlib
 import json
@@ -681,6 +682,7 @@ def main() -> None:
                     if model is not None:
                         del model
                     tf.keras.backend.clear_session()
+                    gc.collect()
 
                 pd.DataFrame(metric_rows).to_csv(partial_dir / "metrics.csv", index=False)
                 pd.DataFrame(prediction_rows).to_csv(
@@ -710,7 +712,7 @@ def main() -> None:
                     flush=True,
                 )
                 del Xtr, ytr
-                import gc
+                del eval_cache, payload_records
                 gc.collect()
 
     expected_fit_dirs = [
