@@ -1,0 +1,13 @@
+# LaTeX build intermediates; keep main.pdf as a submission artifact
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
