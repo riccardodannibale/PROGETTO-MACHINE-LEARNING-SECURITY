@@ -338,16 +338,26 @@ def main():
         # new runner only stops comparing the continuous score sign to sklearn's
         # discrete tie-broken class. All other frozen inputs/configuration must
         # still match exactly before reusing completed fit rows.
+        resume_metadata = {
+            "project_commit",
+            "resumed_from_project_commit",
+            "resumed_from_run_config_sha256",
+            "resume_note",
+        }
         for key, value in previous_config.items():
-            if key == "project_commit":
+            if key in resume_metadata:
                 continue
             if config.get(key) != value:
                 raise ValueError(
                     f"Cannot resume: run_config field {key!r} differs "
                     f"({value!r} != {config.get(key)!r})"
                 )
-        config["resumed_from_project_commit"] = previous_config.get("project_commit")
-        config["resumed_from_run_config_sha256"] = sha256_file(config_path)
+        config["resumed_from_project_commit"] = previous_config.get(
+            "resumed_from_project_commit", previous_config.get("project_commit")
+        )
+        config["resumed_from_run_config_sha256"] = previous_config.get(
+            "resumed_from_run_config_sha256", sha256_file(config_path)
+        )
         config["resume_note"] = (
             "Reuses completed fit rows from the pre-tie-check runner. "
             "Centroid/1-NN distance-margin calculations are unchanged; "
