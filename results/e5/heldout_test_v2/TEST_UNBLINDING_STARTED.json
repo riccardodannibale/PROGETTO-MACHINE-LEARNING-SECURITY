@@ -1,0 +1,10 @@
+{
+  "evaluated_detectors": [
+    "A",
+    "B",
+    "C"
+  ],
+  "fits_per_detector": 10,
+  "protocol_sha256": "a45dea8c6a8d4f0ca201c3122622fe8b811002518aa7de61d13a1c8b4ff2c7ec",
+  "test_unblinding_started": true
+}

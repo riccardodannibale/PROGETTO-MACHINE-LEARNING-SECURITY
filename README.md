@@ -11,13 +11,13 @@ This is an empirical study of a few-shot steganalysis detector inspired by Model
 - **E2 — spread-spectrum transfer:** project-specific keyed orthogonal encoder; not the original MaleficNet implementation.
 - **E3 — matched controls:** retrospective analysis of paired benign/stego conditions; not a new independent holdout.
 - **E4 — QIM/AWGN:** scalar-dithered QIM, noise, payload decoding and a limited host-function audit. The B/C detector and noise-aware-remediation comparison is inconclusive because the detectors are near chance on clean validation and no effective positive control was established.
-- **E5 — CIFAR-10 collection:** QIM and controls on a separate CNN-small checkpoint collection. The high-gamma comparison is exploratory and validation-only.
+- **E5 — CIFAR-10 collections:** QIM and controls on two hash-disjoint CNN-small cohorts from the same CIFAR-10 Model Zoo record. E5 v1 includes a validation-only high-gamma exploration; E5 v2 adds a frozen 1,279-identity hyperparameter-random cohort with 193 TEST identities and ten fits per detector. E5 v2 confirms near-chance QIM detectability for the tested few-shot detectors; it is not an independent provider/dataset replication.
 
 ## Dataset sources and provenance
 
 - **E1/E2 — GHRP/STL10:** checkpoints from the GHRP Small CNN Zoo, Zenodo [record 6631784](https://zenodo.org/records/6631784). E1 uses the uniform-seed collection as its reference; E2 reuses the E1 source split.
 - **E4 — QIM/AWGN:** a separate pool of **5,119 source identities** is derived from the fixed-seed and random-seed STL10 pools in the same Zenodo record. The preparation script excludes E1 identity/hash overlaps and duplicate checkpoint hashes. The derived `weights.npy` SHA-256 is `1e3b24093286d85715e3a2377639e33444d7ad5c9b8449f82ecac4d02b1fb4b0`; the E4 source-manifest SHA-256 is `e6802239d48564654464768ca33af31001de08efb4f63b8d79bba2946fba83b8`. The full row-level E4 source manifest remains local, so its public hash documents integrity but does not enable independent reconstruction of every source identity.
-- **E5 — CIFAR-10:** CNN-small checkpoints from Zenodo [record 6620869](https://zenodo.org/records/6620869), DOI `10.5281/zenodo.6620869`, CC BY 4.0.
+- **E5 — CIFAR-10:** CNN-small checkpoints from Zenodo [record 6620869](https://zenodo.org/records/6620869), DOI `10.5281/zenodo.6620869`, CC BY 4.0. E5 v2 uses a hash-disjoint hyperparameter-random cohort from the same record; this is a distinct cohort, not an independent source.
 
 Acquisition commands, extraction rules, checksums and public/local artifact boundaries are documented in [REPRODUCIBILITY.md](REPRODUCIBILITY.md). Dataset licences are those declared by their original records and are distinct from the project-code licence.
 ## Main findings and limits
@@ -27,6 +27,9 @@ Acquisition commands, extraction rules, checksums and public/local artifact boun
 3. In the E5 validation-only high-gamma comparison, QIM gamma=5 and X-LSB X=23 have similar mean relative L2 distortion (0.3074 and 0.3117), while detector A AUROC is approximately 0.507 and 0.790. This suggests perturbation structure matters beyond magnitude alone, but is not an independent held-out confirmation.
 4. Two post-freeze E2 audits on 20 TRAIN checkpoints match per-identity relative L2; the second also uses the same nominal 16-bit message and verifies exact recovery. X-LSB repeats it 4,117 times, so redundancy and perturbation geometry remain unmatched. Neither audit evaluates the detector or changes official E2 AUROC results. See [L2 audit](docs/E2_MATCHED_L2_TRAIN_AUDIT.md) and [matched-payload audit](docs/E2_MATCHED_PAYLOAD_TRAIN_AUDIT.md).
 
+5. In E5 v2 (193 TEST identities, ten fits per detector), QIM AUROC at `gamma=0.10`, `eta=0` is 0.487–0.520 across A/B/C and centroid/1-NN; TPR at nominal 5% FPR is about 5–6%. X-LSB X=23 is only a moderate positive control for detector A (AUROC 0.663/0.687); B/C do not detect it reliably. The cache-only recovery and its provenance are published under `results/e5/heldout_test_v2/`.
+6. E5 v2 payload recovery is exact for `gamma=0.10` through `eta=0.01` and for `gamma=0.20` through `eta=0.02`, but the reported mean relative-L2 ratios are 8.2888 and 16.5804 (about 829% and 1,658%). These are very large weight perturbations; E5 v2 does not measure host-model accuracy or utility.
+
 We do not claim universal undetectability of QIM or spread-spectrum, general preservation of host utility, superiority over other steganalysis systems, or invention of QIM/Model X-Ray.
 
 ## Repository map
@@ -35,7 +38,7 @@ We do not claim universal undetectability of QIM or spread-spectrum, general pre
 - **scripts/e1, e3, e4, e5/** — experiment-specific helpers and runners.
 - **scripts/** root — shared tools and historical E1/E2 entry points whose paths and hashes are frozen. See scripts/e2/INDEX.md.
 - **manifests/** — frozen protocols, splits and support selections.
-- **results/** — published aggregate results and figures.
+- **results/** — published aggregate results and figures. The E5 v2 cached-test recovery aggregates and per-fit metrics are in `results/e5/heldout_test_v2/`.
 - **tests/** — automated checks grouped by experiment.
 - **docs/** — frozen protocol records and technical specifications.
 - **configs/** and **external/ModelXRay/** — reference dependency lock and pinned upstream submodule.

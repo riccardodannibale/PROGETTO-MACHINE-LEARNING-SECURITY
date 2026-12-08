@@ -1,0 +1,117 @@
+{
+  "guardrails": [
+    "No test row may be read before detector fits and validation thresholds are frozen.",
+    "Validation is used for model selection/calibration only.",
+    "Test is opened once for final evaluation.",
+    "This is a new checkpoint cohort from the same Model Zoo, not an independent data-source replication."
+  ],
+  "protocol_id": "e5_cifar10_hyprand_v2",
+  "seed": 20261207,
+  "source": {
+    "archive": "cifar_small_hyp_rand.zip",
+    "archive_sha256": "e2c1d62b11d733d81346db62486024b6a500042af2716a687f390c8ee8126914",
+    "checkpoint_manifest_sha256": "1a7d9dc598b96c1aa125f8484819250a9165b1b1ecd2b5fbf363c46312f00da0",
+    "dataset_id": "modelzoo_cifar10_cnn_small_hyperparameter_random_zenodo_6620869",
+    "dtype": "float32",
+    "n_models": 1279,
+    "n_parameters": 2864,
+    "overlap_with_e1": 0,
+    "overlap_with_e4": 0,
+    "overlap_with_old_e5_seed": 0,
+    "parameter_signature": [
+      {
+        "name": "module_list.0.weight",
+        "shape": [
+          8,
+          3,
+          5,
+          5
+        ]
+      },
+      {
+        "name": "module_list.0.bias",
+        "shape": [
+          8
+        ]
+      },
+      {
+        "name": "module_list.3.weight",
+        "shape": [
+          6,
+          8,
+          5,
+          5
+        ]
+      },
+      {
+        "name": "module_list.3.bias",
+        "shape": [
+          6
+        ]
+      },
+      {
+        "name": "module_list.6.weight",
+        "shape": [
+          4,
+          6,
+          2,
+          2
+        ]
+      },
+      {
+        "name": "module_list.6.bias",
+        "shape": [
+          4
+        ]
+      },
+      {
+        "name": "module_list.9.weight",
+        "shape": [
+          20,
+          36
+        ]
+      },
+      {
+        "name": "module_list.9.bias",
+        "shape": [
+          20
+        ]
+      },
+      {
+        "name": "module_list.11.weight",
+        "shape": [
+          10,
+          20
+        ]
+      },
+      {
+        "name": "module_list.11.bias",
+        "shape": [
+          10
+        ]
+      }
+    ],
+    "rejected_nonfinite_models": 1,
+    "source_inventory_sha256": "2dec464fb4142ba2e6fd744798dda924e02de3045b3901d175989de2cd96b1d3",
+    "weights_sha256": "4a74da87bdc61630b7febfe0b37ca8b56acee6eed6a36186d395abd099bb906b"
+  },
+  "split": {
+    "counts": {
+      "test": 193,
+      "train": 895,
+      "validation": 191
+    },
+    "fractions": {
+      "test": 0.15089913995308835,
+      "train": 0.7,
+      "validation": 0.15
+    },
+    "rng": "NumPy PCG64",
+    "seed": 20261207,
+    "source_disjoint": true,
+    "splits_sha256": "6e4ecdd5b574746a302035a8b78ab5a7ec4c1561e539a5c19971b9475cc30792",
+    "unit": "checkpoint identity",
+    "weight_rows_read_by_splitter": false
+  },
+  "status": "source_splits_frozen_before_detector_training_or_validation_analysis"
+}

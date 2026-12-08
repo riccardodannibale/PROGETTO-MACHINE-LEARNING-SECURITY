@@ -22,12 +22,12 @@ Il progetto affronta cinque obiettivi collegati, mantenendo distinti il comporta
 | Obiettivo | Esperimento | Evidenza principale | Stato |
 |---|---|---|---|
 | Replica controllata del detector Model X-Ray su X-LSB | E1 | AUROC centroid circa 0,90 per X=23; valori vicini al caso per X=1, 8 e 16 | Completato sul protocollo adottato; non è una replica bit-per-bit del paper |
-| Generalizzazione a un secondo embedding spread-spectrum | E2, con controlli E3 | AUROC OOD circa 0,47–0,49 e forte calo della TPR sui modificati | Completato per l'encoder sintetico specifico del progetto |
+| Generalizzazione a un secondo embedding spread-spectrum | E2, con controlli E3 | AUROC OOD circa 0,47–0,49 e forte calo della TPR sui modificati | Completato per l'encoder sintetico specifico del progetto; E3 resta retrospettivo |
 | Valutazione di micro-perturbazioni sui pesi | Pilot E4 QIM | A gamma=0,05, norma L2 relativa media 0,468% su 100 modelli | Pilot completato |
-| Valutare il noisy channel e la remediation | Protocollo, training, validation e TEST E4 | 30 fit su 769 identità TEST; AUROC detector circa 0,50, decoder BER fino a 44,12%, delta di accuracy host molto piccolo | Esecuzione E4 completata secondo il run locale; decoder/host misurati; quesito detector/remediation inconclusivo perché B/C sono già al caso in validation pulita e manca un controllo positivo |
-| Caratterizzare la rilevabilità QIM su una seconda collezione di modelli | E5, CIFAR-10 CNN-small | TEST QIM vicino a 0,50; sweep esplorativo VALIDATION fino a gamma=5 ancora vicino al caso, anche con L2 relativo circa 30,7% | Protocollo congelato completato; sweep aggiuntivo esplorativo, senza accesso al TEST |
+| Valutare il noisy channel e la remediation | Protocollo, training, validation e TEST E4 | 30 fit su 769 identità TEST; AUROC detector circa 0,50; decoder e funzione host misurati | Esecuzione E4 completata; il quesito detector/remediation resta inconclusivo perché B/C sono al caso in validation pulita e manca un controllo positivo efficace |
+| Caratterizzare la rilevabilità QIM su cohort CIFAR-10 distinti | E5 v1/v2 | E5 v2: 1.279 checkpoint validi, split 895/191/193, 10 fit per A/B/C; QIM AUROC 0,487–0,520 e TPR circa 5–6% al FPR nominale 5% | Test E5 v2 recuperato dalle cache già aperte e analizzato; cohort hash-disgiunto ma proveniente dallo stesso record e dalla stessa famiglia CNN-small |
 
-**Conclusione complessiva:** E1-E3 costituiscono la valutazione principale del trasferimento X-LSB/spread-spectrum. E4 ha studiato QIM/AWGN sulla collezione GHRP/STL10, includendo detector, decoder e funzione host. E5 estende la caratterizzazione QIM a una distinta collezione di 1.000 checkpoint CNN-small CIFAR-10. Sul TEST E5, l'AUROC medio QIM resta vicino a 0,50 per tutti i detector e metodi; il controllo X-LSB X=23 è riconosciuto soprattutto dal detector A. Un'analisi esplorativa separata, condotta solo su VALIDATION e senza riaprire il TEST, estende gamma fino a 5: anche a una distorsione L2 relativa media di circa 30,7%, il ranking QIM resta vicino al caso, mentre X-LSB di norma comparabile è riconosciuto dal detector A. Il decoder E5 recupera il payload QIM esattamente nella griglia esplorativa senza AWGN. E5 non misura direttamente l'accuracy dei modelli host e non dimostra una generalizzazione universale del risultato.
+**Conclusione complessiva:** E1–E3 costituiscono la valutazione del trasferimento X-LSB/spread-spectrum; il confronto matched-L2 e payload è stato approfondito con audit TRAIN-only, senza modificare le metriche ufficiali. E4 ha studiato QIM/AWGN sulla collezione GHRP/STL10, includendo detector, decoder e funzione host, ma non dimostra un vantaggio della remediation noise-aware. E5 comprende ora due cohort hash-disgiunti di CNN-small CIFAR-10 provenienti dallo stesso record Zenodo. Nel nuovo TEST E5 v2, su 193 identità e dieci fit per detector, le AUROC QIM restano fra 0,4868 e 0,5195 nelle condizioni pulite e la TPR al FPR nominale 5% è circa 5–6%; il controllo X-LSB è moderatamente riconosciuto soltanto da A. Il decoder recupera il payload con maggiore affidabilità aumentando gamma, ma a gamma 0,10 e 0,20 la norma L2 relativa media registrata è rispettivamente 8,2888 e 16,5804 (rapporti, equivalenti a circa 828,9% e 1.658,0%): non è una perturbazione di piccola entità e non dimostra la conservazione della funzionalità host. E5 v2 rafforza la conclusione circoscritta alla collezione e ai detector testati, ma non costituisce una replica indipendente per provider o architettura.
 
 La repository contiene anche alcuni **documenti di protocollo storici e immutabili** relativi all'esperimento E2. Non sono manuali aggiuntivi: sono registri di integrità e autorizzazione che il codice sperimentale controlla tramite hash e percorso. Per questo motivo vengono conservati separatamente e non riscritti dentro questa relazione.
 
@@ -40,17 +40,24 @@ Il progetto non propone un nuovo algoritmo di embedding né un nuovo detector. L
 ### Contributi effettivamente prodotti
 
 1. **Trasferimento dipendente dall'implementazione (E1-E3).** Model X-Ray riporta trasferimento OOD dalla condizione X-LSB verso MaleficNet. E2 non riproduce MaleficNet: implementa un encoder keyed a codici ortogonali distinto e verifica se il trasferimento si estende anche a quella realizzazione. Nelle condizioni adottate l'AUROC scende da circa 0,90 su X-LSB X=23 a circa 0,47-0,49 sullo spread-spectrum del progetto. Il contributo è la caratterizzazione di questa specifica variante, non una confutazione del risultato OOD di Model X-Ray. E3 aiuta a diagnosticare la caduta della TPR, ma è un controllo retrospettivo sugli stessi risultati E2. Un audit geometrico esplorativo successivo, limitato a 20 identità TRAIN, ha inoltre appaiato per identità la norma relativa L2 di X-LSB e spread-spectrum; non ha però valutato il detector e non modifica i risultati ufficiali di trasferimento E2.
-2. **Separazione tra rilevabilità e recupero (E4-E5).** QIM è una tecnica consolidata e la sua applicazione al watermarking statico DNN è già stata studiata. Il progetto ne valuta una specifica variante scalar-dithered sui vettori di pesi, sotto AWGN e con detector few-shot Model X-Ray. La valutazione separa AUROC del detector, BER/recupero esatto del decoder e, solo dove effettivamente misurata, funzione host. In E5 il payload QIM può essere recuperato in molte condizioni mentre le AUROC detector restano prossime a 0,50: il recupero del messaggio e la rilevabilità del modello sono proprietà distinte nelle condizioni testate. In E4, invece, il confronto tra training clean e noise-aware non dimostra un vantaggio: il detector B era già al livello del caso sulla validation pulita e mancava un controllo positivo QIM rilevabile.
-3. **Struttura della perturbazione rispetto alla sua magnitudine (E5).** I controlli random L2-matched restano vicini al caso nel range ufficiale testato. Nello sweep aggiuntivo VALIDATION-only, QIM gamma=5 e X-LSB X=23 hanno distorsioni relative L2 medie comparabili (circa 0,307 e 0,312), ma il detector A ottiene AUROC centroid circa 0,507 su QIM e 0,790 su X-LSB. Questo è un indizio che la norma L2 da sola non spiega la risposta del detector; poiché il confronto è esplorativo e su VALIDATION, non viene presentato come risultato confermativo sul TEST.
+2. **Separazione tra rilevabilità e recupero (E4–E5).** QIM è una tecnica consolidata e la sua applicazione al watermarking statico DNN è già stata studiata. Il progetto ne valuta una specifica variante scalar-dithered sui vettori di pesi, sotto AWGN e con detector few-shot Model X-Ray. La valutazione separa AUROC del detector, BER/recupero esatto del decoder e, solo dove effettivamente misurata, funzione host. E5 v1 e il cohort E5 v2 mostrano che il payload può essere recuperabile mentre le AUROC detector restano prossime a 0,50; il recupero del messaggio e la rilevabilità del modello sono proprietà distinte nelle condizioni testate. E5 v2 aggiunge 193 identità TEST e dieci fit per detector, ma proviene dallo stesso record Zenodo e dalla stessa famiglia CNN-small. In E4 il confronto tra training clean e noise-aware non dimostra un vantaggio: B è già al livello del caso sulla validation pulita e manca un controllo positivo QIM rilevabile.
+3. **Struttura della perturbazione rispetto alla sua magnitudine (E5).** I controlli random L2-matched restano vicini al caso nel range ufficiale testato. Nello sweep aggiuntivo VALIDATION-only di E5 v1, QIM gamma=5 e X-LSB X=23 hanno distorsioni relative L2 medie comparabili (circa 0,307 e 0,312), ma il detector A ottiene AUROC centroid circa 0,507 su QIM e 0,790 su X-LSB: è un risultato esplorativo, non confermativo. E5 v2 non seleziona un gamma post hoc: sull'intera griglia congelata gamma=0,025–0,20 le AUROC QIM restano vicine al caso. I valori L2 E5 v2 sono riportati come rapporti ||stego−clean||₂/||clean||₂, non come percentuali già moltiplicate per 100.
 4. **Protocollo sperimentale tracciabile.** Il lavoro documenta split per identità, manifest e hash, soglie calibrate su validation e mantenute sul test, fit ripetuti, controlli matched e la distinzione tra output aggregati pubblici e artefatti raw conservati localmente.
 
 ### Cosa non viene rivendicato
 
-Non rivendichiamo la prima applicazione di QIM ai pesi DNN, una nuova variante universale di spread-spectrum, un nuovo detector, la riproduzione di MaleficNet o la superiorità di Model X-Ray rispetto ai metodi di steganalisi statistici e black-box. Non affermiamo che QIM o spread-spectrum siano generalmente invisibili, né che l'utility dei modelli host sia preservata in E5. La seconda collezione E5 è distinta da quella GHRP/STL10, ma appartiene ancora alla stessa famiglia generale di CNN-small e non dimostra generalizzazione ad architetture indipendenti.
+Non rivendichiamo la prima applicazione di QIM ai pesi DNN, una nuova variante universale di spread-spectrum, un nuovo detector, la riproduzione integrale di MaleficNet o la superiorità di Model X-Ray rispetto ai metodi di steganalisi statistici e black-box. Non affermiamo che QIM o spread-spectrum siano generalmente invisibili, né che l'utility dei modelli host sia preservata in E5. I cohort E5 v1 e v2 sono distinti per identità/hash ma provengono dallo stesso record Zenodo e dalla stessa famiglia generale CNN-small; non dimostrano generalizzazione a provider, architetture o task indipendenti.
 
 ### Sintesi della novità sostenibile
 
 Il contributo è una **caratterizzazione sperimentale comparativa**: documenta come una specifica implementazione spread-spectrum e una specifica variante scalar-dithered QIM si comportano quando vengono analizzate da Model X-Ray, distinguendo trasferimento del detector, recupero del payload, distorsione e funzionalità host. L'osservazione più interessante è che, nel confronto esplorativo E5, perturbazioni con distorsione L2 simile inducono risposte molto diverse nel detector A. È un risultato circoscritto e utile per formulare ipotesi successive, non una nuova soluzione generale alla steganalisi dei modelli.
+
+
+
+
+
+
+
 
 ## Workflow generale e perimetro della relazione
 
@@ -462,8 +469,8 @@ Gli artefatti, gli input G2, lo script, le configurazioni e i relativi hash sono
 
 # 9. Limiti e validità delle conclusioni
 
-1. **Una sola collezione di checkpoint.** Non viene dimostrata la generalizzazione a zoo indipendenti, altre architetture o modelli di dimensioni differenti.
-2. **Identità di test riutilizzate.** Le dieci ripetizioni riutilizzano le stesse 200 identità; non sono dieci test set indipendenti.
+1. **Provenienza e famiglie di architetture limitate.** E1/E2/E4 derivano dalla raccolta GHRP/STL10 del record Zenodo 6631784; E5 v1/v2 derivano da due cohort hash-disgiunti del record CIFAR-10 CNN-small 6620869. Le fonti sono due record, ma non rappresentano una verifica su provider indipendenti né su famiglie architetturali eterogenee; il secondo cohort E5 non è una replica esterna indipendente.
+2. **Le ripetizioni non sono nuovi test set.** I dieci fit riutilizzano la stessa popolazione TEST all'interno di ciascun esperimento: 200 identità E1/E2, 769 E4, 150 E5 v1 e 193 E5 v2. Le differenze tra fit descrivono variabilità di training/supporto, non dieci campioni indipendenti della popolazione né un intervallo bootstrap sulle identità.
 3. **Confronto del payload solo parzialmente appaiato.** Il confronto ufficiale E2 resta quello congelato, con X-LSB X=23 e spread-spectrum da 16 bit. Due audit post-freeze su 20 identità TRAIN hanno approfondito i confondenti: il primo ha appaiato la norma L2; il secondo ha usato lo stesso messaggio nominale di 16 bit in entrambe le codifiche, verificandone il recupero esatto e appaiando nuovamente la norma L2. Nel secondo audit X-LSB ripete il messaggio 4.117 volte nei propri slot, mentre spread lo distribuisce su 16 codici ortogonali. La ridondanza e la geometria non sono quindi appaiate. Nessuno dei due audit ha valutato il detector: le AUROC ufficiali restano invariate e il confronto causale tra tecniche rimane limitato.
 4. **E3 retrospettivo.** E3 analizza i punteggi di E2 dopo l'apertura del test; non costituisce un nuovo holdout cieco.
 5. **Payload sintetici.** Non sono stati incorporati né eseguiti malware o contenuti eseguibili.
@@ -477,23 +484,93 @@ Gli artefatti, gli input G2, lo script, le configurazioni e i relativi hash sono
 13. **Remediation E4 non dimostrata.** B e C sono entrambi al livello del caso sulla validation QIM pulita; in assenza di un controllo positivo, il confronto non consente di stabilire se C avrebbe potuto migliorare un detector con capacità di base. Inoltre C è addestrato fino a eta=0,005, mentre il TEST include anche livelli maggiori.
 14. **Confronto A vs B/C non appaiato per collezione sorgente.** A proviene dalla collezione E1 da 1.000 modelli, mentre B/C e il TEST E4 usano una matrice sorgente distinta da 5.119 identità; le prestazioni non isolano il solo effetto dell'embedding.
 15. **Tracciabilità E4 pubblica parziale.** I riepiloghi aggregati sono versionati, ma ledger di accesso, configurazione esecutiva e risultati per checkpoint restano locali; l'esecuzione completa non è ricostruibile dalla sola repository.
-16. **Popolazione E5 circoscritta.** E5 usa 1.000 checkpoint CNN-small CIFAR-10 provenienti da una singola collezione; lo split TEST è separato per identità, ma non costituisce una validazione esterna su ulteriori dataset o famiglie di architetture.
-17. **Controllo positivo E5 limitato.** X-LSB X=23 è riconosciuto soprattutto dal detector A; B e C restano vicini al caso su questo controllo. Non si può quindi affermare che tutti i detector abbiano superato un controllo positivo.
+16. **Popolazione E5 circoscritta.** E5 v1 usa 1.000 checkpoint CNN-small CIFAR-10; E5 v2 usa 1.279 checkpoint validi del cohort hyperparameter-random (1.280 richiesti, uno escluso per vettore di pesi non finito), suddivisi in 895 TRAIN, 191 VALIDATION e 193 TEST. I due cohort sono distinti per identità/hash ma provengono dallo stesso record Zenodo e dalla stessa famiglia CNN-small: non dimostrano generalizzazione a ulteriori provider, dataset o architetture.
+17. **Controllo positivo E5 limitato.** In E5 v2 X-LSB X=23 è riconosciuto moderatamente soltanto dal detector A (AUROC 0,663 centroid e 0,687 1-NN); B e C restano vicini al caso (rispettivamente 0,498/0,538 e 0,449/0,464). Il controllo positivo supporta la sensibilità di A alla condizione X-LSB adottata, non la sensibilità generale dei tre detector né quella al QIM.
 18. **Funzionalità host E5 non misurata.** La norma L2 relativa quantifica la distorsione dei pesi, ma non sostituisce una valutazione dell'accuracy o della funzionalità della CNN. E5 non autorizza conclusioni sulla conservazione dell'utilità del modello.
-19. **Ripetizioni E5.** I dieci fit valutano le stesse 150 identità TEST: non rappresentano 1.500 identità indipendenti. Le medie AUROC riportate nella sezione 12 sono medie descrittive sulle 16 condizioni gamma-AWGN, non una singola AUROC ottenuta aggregando tutti gli score.
-20. **Tracciabilità E5.** I riepiloghi aggregati, `run_config.json` e il marcatore di apertura del test sono versionati; i risultati per-fit, le predizioni per checkpoint e le cache restano locali. Inoltre `run_config.json` riporta `project_commit` 88061c7b..., mentre gli script e i manifest E5 sono stati aggiunti al repository successivamente con il commit c23337c. Il run non contiene un hash SHA-256 autonomo del file runner eseguito: questa limitazione di provenienza va mantenuta esplicita.
+19. **Ripetizioni E5.** I dieci fit usano le stesse identità TEST: 150 in E5 v1 e 193 in E5 v2; non sono rispettivamente 1.500 o 1.930 identità indipendenti. Le AUROC sono medie descrittive sulle ripetizioni per ciascuna condizione; non si devono confondere con una singola AUROC aggregata sugli score o con incertezza campionaria sulle identità.
+20. **Tracciabilità E5.** Per E5 v1 i riepiloghi aggregati, `run_config.json` e il marcatore di apertura sono versionati, mentre risultati per-fit, predizioni e cache restano locali; inoltre il run registra `project_commit` 88061c7b..., mentre script e manifest sono stati aggiunti successivamente con il commit c23337c, e non contiene un hash SHA-256 autonomo del runner eseguito. Per E5 v2 sono pubblicati protocollo, split, selezioni supporto, riepiloghi aggregati e per-fit, configurazione sorgente, marker di apertura e manifest di recupero con hash; predizioni complete, cache e checkpoint restano locali.
 
+
+21. **Apertura E5 v2 interrotta e recuperata.** Il runner originale ha creato il marker write-once di avvio e materializzato le cache TEST/payload, ma non ha scritto i CSV finali dei detector né il marker finale. Lo scoring è stato completato in un output separato, riusando cache, fit e soglie congelate. La sequenza è tracciata e descritta nella sezione 12.8; non va presentata come una seconda apertura indipendente né come una procedura originale terminata senza interruzioni.
 
 La conclusione sostenibile è: **per la collezione GHRP/STL10, il rilevatore Siamese few-shot e i livelli di perturbazione testati, un sistema addestrato e calibrato su X-LSB X=23 non trasferisce le proprie prestazioni di ranking alla specifica implementazione spread-spectrum sintetica valutata in E2.**
 
+**Nota aggiuntiva E5 v2.** Il cohort hyperparameter-random è hash-disgiunto dal precedente E5 ma proviene dallo stesso record Zenodo e dalla stessa famiglia CNN-small. Il controllo positivo X-LSB è moderato soltanto per A; B e C non mostrano sensibilità convincente. I dieci fit riutilizzano le stesse 193 identità TEST: la variabilità tra fit non equivale a un intervallo di confidenza bootstrap sulla popolazione delle identità.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # 10. Conclusioni
 
-Il progetto fornisce una valutazione controllata di un rilevatore few-shot per modifiche steganografiche dei pesi di reti neurali. E1 mostra che il detector riconosce la condizione X-LSB X=23 nella collezione studiata, ma non le intensità X=1, 8 e 16. E2 mostra che la capacità ID non si trasferisce alla specifica tecnica spread-spectrum sintetica implementata per il progetto: le AUROC OOD sono al livello del caso entro la variabilità osservata. E3 documenta una forte perdita di TPR sui campioni modificati, mentre la FPR invariata è un controllo strutturale atteso perché i punteggi benigni e la soglia restano invariati.
+Il progetto fornisce una valutazione controllata di un rilevatore few-shot per modifiche steganografiche dei pesi di reti neurali. E1 mostra che il detector riconosce la condizione X-LSB X=23 nella collezione studiata, ma non le intensità X=1, 8 e 16. E2 mostra che la capacità ID non si trasferisce alla specifica tecnica spread-spectrum sintetica implementata per il progetto: le AUROC OOD sono al livello del caso entro la variabilità osservata. E3 documenta una forte perdita di TPR sui campioni modificati, mentre la FPR invariata è un controllo strutturale atteso perché i punteggi benigni e la soglia restano invariati; E3 resta retrospettivo e non fornisce un nuovo holdout indipendente.
 
-Il lavoro combina un encoder keyed a codici ortogonali sviluppato per questo studio con un protocollo paired ID/OOD e controlli retrospettivi. Il metodo è un prototipo didattico: non è una nuova implementazione di MaleficNet e non permette di concludere che il detector sia superiore o inferiore al paper. Le estensioni scientifiche più rilevanti sono il matching della norma L2 e della capacità del payload, il confronto con la pipeline MaleficNet originale, l'uso di più architetture e collezioni indipendenti, un holdout esterno e una valutazione di utilità su più task.
+Il progetto ha inoltre verificato la pipeline upstream originale MaleficNet end-to-end su un singolo DenseNet121, con payload sintetico e inerte recuperato byte-per-byte. Questa esecuzione distingue l'audit dell'implementazione originale dal prototipo spread-spectrum educativo di E2, ma un singolo modello non dimostra riproducibilità generale o robustezza su più architetture.
 
-L'estensione E5 aggiunge un secondo risultato QIM su una collezione distinta: il detector non mostra capacità discriminativa utile sul QIM alle intensità e ai livelli AWGN esaminati. Il recupero del payload migliora aumentando gamma, ma con distorsione relativa L2 maggiore. Il risultato è circoscritto alla collezione CIFAR-10 CNN-small e ai detector, support set e condizioni congelati nel protocollo E5; non è una dimostrazione che ogni implementazione QIM sia invisibile. A differenza di E4, E5 non include una misurazione diretta della funzione host.
+E4 ed E5 valutano una specifica variante scalar-dithered QIM. In E4, il training noise-aware non dimostra un vantaggio misurabile e la domanda di remediation resta inconclusiva perché B/C sono già al livello del caso in validation pulita. E5 v1 e v2 mostrano che il recupero del payload e la rilevabilità del modello sono proprietà distinte. Nel nuovo cohort E5 v2, su 193 identità TEST e dieci fit per detector, le AUROC QIM restano 0,4868–0,5195 per gamma=0,10 senza rumore; sull'intera griglia gamma a eta=0 non emerge una separazione utile. A FPR nominale 5%, la TPR QIM resta circa 5–6%. Il controllo X-LSB è moderatamente riconosciuto soltanto da A, non da B/C.
 
+Il decoder E5 v2 recupera esattamente il payload gamma=0,10 fino a eta=0,01 e gamma=0,20 fino a eta=0,02, ma la norma L2 relativa media registrata (||stego−clean||₂/||clean||₂) è rispettivamente 8,2888 e 16,5804, cioè circa 828,9% e 1.658,0%. La robustezza di decodifica a questi livelli è quindi ottenuta con una perturbazione molto grande; non è un risultato di watermarking a bassa distorsione e non dimostra la conservazione della funzionalità host. E5 non misura direttamente l'accuracy delle CNN.
+
+Nel complesso, il lavoro fornisce una caratterizzazione comparativa e circoscritta, non una nuova tecnica universale di embedding o un detector nuovo. E5 v2 rafforza l'evidenza sul secondo cohort, ma non è una replica indipendente per fonte o architettura perché riutilizza lo stesso record Zenodo e la stessa famiglia CNN-small. Le conclusioni non vanno generalizzate a tutti i metodi QIM/spread-spectrum, a tutte le reti o a tutte le pipeline di steganalisi.
 
 ## Stato conclusivo della FASE 1
 
@@ -503,7 +580,8 @@ La FASE 1 è composta da tre esperimenti conclusi:
 2. **E2 — Generalizzazione OOD:** valutazione dello stesso detector su SPREAD_v0, mai presentato durante il training.
 3. **E3 — Experimental controls:** controlli retrospettivi sui risultati E2, senza nuovo training e senza un nuovo test set indipendente.
 
-I risultati, le figure e le limitazioni di E1-E3 costituiscono il nucleo della valutazione sul trasferimento tra famiglie di embedding. L'estensione E4 è stata implementata, addestrata e valutata sul TEST held-out congelato; il detector resta al livello del caso sul QIM esaminato e il confronto B/C sulla remediation noise-aware è inconclusivo. E5 estende la caratterizzazione QIM a una distinta collezione CIFAR-10 CNN-small: anche sul suo TEST held-out le AUROC restano prossime a 0,50 per A, B e C. Il decoder E5 mostra invece un trade-off tra recupero del payload e distorsione L2 al variare di gamma e AWGN. E5 non misura direttamente la funzione host. Le due estensioni QIM sono quindi coerenti sul risultato di detectability, ma restano esperimenti distinti su collezioni e protocolli distinti.
+I risultati, le figure e le limitazioni di E1-E3 costituiscono il nucleo della valutazione sul trasferimento tra famiglie di embedding. L'estensione E4 è stata implementata, addestrata e valutata sul TEST held-out congelato; il detector resta al livello del caso sul QIM esaminato e il confronto B/C sulla remediation noise-aware è inconclusivo. E5 comprende due cohort hash-disgiunti della raccolta CIFAR-10 CNN-small. Nel TEST E5 v2, A/B/C restano al livello del caso sul QIM; X-LSB X=23 è riconosciuto moderatamente soltanto da A. Il decoder E5 v2 mostra un trade-off tra recupero del payload e norma L2 relativa, che ai gamma più alti diventa molto grande. E5 non misura direttamente la funzione host. Le due estensioni QIM E4/E5 e i due cohort E5 sono distinti per protocolli e popolazioni, ma E5 v1/v2 condividono la fonte Zenodo e la famiglia generale CNN-small: non sono repliche indipendenti per provider o architettura.
+
 
 ## Rispondenza alla proposta comunicata il 24 novembre 2026
 
@@ -519,6 +597,9 @@ La proposta discussa con i docenti comprendeva la baseline X-LSB, il trasferimen
 | Estendere la caratterizzazione QIM a una collezione distinta | E5 usa 1.000 checkpoint CNN-small CIFAR-10 con split 700/150/150 e valutazione held-out su 150 identità | E5 fornisce evidenza su una nuova collezione e su un protocollo separato; non è però un confronto controllato di trasferimento STL10-to-CIFAR10, né una valutazione della funzionalità host |
 
 Il TEST E4 include inoltre eta=0,0075, 0,01 e 0,02, valori superiori al massimo eta=0,005 usato per il training noise-aware di C: sono condizioni di stress fuori dal range di augmentation, non una conferma di robustezza entro il range di training. Il detector A è un riferimento di trasferimento: è addestrato/calibrato sulla collezione E1 da 1.000 modelli, mentre E4 usa una diversa matrice sorgente da 5.119 identità con hash differente. Il confronto A contro B/C può quindi riflettere anche una differenza di collezione sorgente e non va interpretato come confronto controllato tra soli metodi di embedding.
+
+
+E5 v2 aggiunge un secondo cohort hash-disgiunto della stessa fonte CIFAR-10. Le AUROC QIM restano fra 0,487 e 0,520 per A/B/C e centroid/1-NN, con TPR circa 5–6% alla FPR nominale del 5%. Il controllo X-LSB è moderatamente riconosciuto soltanto da A; B e C non superano un controllo positivo efficace. Il risultato rafforza la conclusione circoscritta alla famiglia CNN-small studiata, ma non è una replica esterna indipendente.
 
 # 11. Estensione FASE 2 — E4 QIM/AWGN: stato al 30 novembre 2026
 
@@ -825,6 +906,55 @@ i riepiloghi per-fit, i riepiloghi aggregati, le condizioni di distorsione
 e il run metadata sono artefatti separati dai risultati ufficiali E5.
 
  
+## 12.8 Secondo cohort CIFAR-10: E5 v2 (dicembre 2026)
+
+E5 v2 aggiunge un secondo cohort di checkpoint CNN-small CIFAR-10, selezionato dalla raccolta hyperparameter-random dello stesso record Zenodo 6620869. Il cohort è distinto per identità e hash dal precedente E5, E1 ed E4, ma **non costituisce una replica esterna indipendente**: la fonte pubblica e la famiglia generale di modelli restano le stesse. L'archivio acquisito ha SHA-256 `e2c1d62b11d733d81346db62486024b6a500042af2716a687f390c8ee8126914`. Dei 1.280 checkpoint richiesti, 1.279 sono stati accettati e uno è stato escluso perché il vettore dei 2.864 pesi float32 conteneva esclusivamente valori non finiti (NaN). L'hash SHA-256 della matrice dei pesi accettati è `4a74da87bdc61630b7febfe0b37ca8b56acee6eed6a36186d395abd099bb906b`.
+
+Lo split congelato contiene 895 identità TRAIN, 191 VALIDATION e 193 TEST; il relativo hash è `6e4ecdd5b574746a302035a8b78ab5a7ec4c1561e539a5c19971b9475cc30792`. Il protocollo detector, congelato prima del training, ha SHA-256 `a45dea8c6a8d4f0ca201c3122622fe8b811002518aa7de61d13a1c8b4ff2c7ec`; il manifest dei supporti ha SHA-256 `d2d7eed5297e0fb9437627140f7e492c735a98e5af2d65d2e74068b53f20aff5`. Sono stati eseguiti dieci fit per ciascuno dei tre detector A, B e C, con supporti selezionati soltanto da TRAIN e soglie calibrate su VALIDATION. La griglia TEST comprende 33 condizioni: controllo X-LSB X=23, quattro valori QIM (`gamma=0,025; 0,05; 0,10; 0,20`) e i corrispondenti controlli random L2-matched, ciascuno per quattro livelli AWGN (`eta=0; 0,005; 0,01; 0,02`). Ogni condizione contiene 193 identità sorgente, ciascuna rappresentata da una coppia benign/stego.
+
+### 12.8.1 Apertura del TEST e recupero tracciabile
+
+Il runner originale ha creato `TEST_UNBLINDING_STARTED.json` e ha materializzato le cache TEST e le metriche di recupero del payload, ma non ha lasciato i CSV finali delle metriche detector né il marker finale `TEST_UNBLINDED_MARKER.json`. La valutazione dei detector è stata quindi ricostruita successivamente con `scripts/e5/recover_e5_hyprand_v2_test.py`, usando esclusivamente le 33 cache TEST già materializzate, i 30 fit esportati e le soglie già salvate in VALIDATION. Il recupero non ha caricato la matrice sorgente dei pesi, rigenerato le cache, riaddestrato i detector, modificato le soglie o alterato i marker originali. Non si tratta di una seconda apertura indipendente del TEST: è il completamento post-interruzione dello scoring sul TEST che era già stato aperto.
+
+Il recupero è terminato con 30/30 fit, 3.960 righe per-fit di metriche e 764.280 predizioni. Il riepilogo aggregato contiene 396 righe. `RECOVERY_COMPLETE.json` registra gli hash del protocollo, delle cache e degli output. Nella repository sono pubblicati i riepiloghi e le metriche per-fit; le predizioni complete (circa 68 MB), le cache, i checkpoint e gli artefatti dei modelli restano locali. Il file `source_run_config.json` è conservato come fotografia della configurazione iniziale: i campi `test_rows_loaded` e `test_vectors_accessed` descrivono lo stato registrato all'avvio e **non** attestano che il TEST sia rimasto sigillato. Per la cronologia dell'apertura e del recupero fanno fede `TEST_UNBLINDING_STARTED.json` e `RECOVERY_COMPLETE.json`.
+
+### 12.8.2 Rilevabilità dei detector
+
+La tabella riporta AUROC media ± deviazione standard sui dieci fit, con `eta=0` e `gamma=0,10` per QIM. La soglia a FPR nominale 5% è quella congelata su VALIDATION; centroid e 1-NN sono i due metodi di scoring.
+
+| Detector | Condizione | AUROC centroid | AUROC 1-NN |
+|---|---|---:|---:|
+| A | QIM, gamma=0,10 | 0,4868 ± 0,0159 | 0,4904 ± 0,0138 |
+| B | QIM, gamma=0,10 | 0,5086 ± 0,0113 | 0,5177 ± 0,0228 |
+| C | QIM, gamma=0,10 | 0,5068 ± 0,0141 | 0,5195 ± 0,0297 |
+| A | X-LSB, X=23 | 0,6632 ± 0,1280 | 0,6865 ± 0,0862 |
+| B | X-LSB, X=23 | 0,4981 ± 0,1024 | 0,5376 ± 0,0799 |
+| C | X-LSB, X=23 | 0,4488 ± 0,0674 | 0,4642 ± 0,0918 |
+
+Il controllo X-LSB fornisce quindi una risposta positiva moderata soltanto per A; non è un controllo positivo efficace per B e C. Sul QIM pulito, le AUROC dei tre detector restano fra 0,4868 e 0,5195. A FPR nominale 5%, la TPR QIM è 5,08%/4,97% per A (centroid/1-NN), 5,28%/5,08% per B e 5,80%/5,70% per C; la FNR corrispondente resta circa 94–95%. Nel sweep a eta=0, le AUROC QIM sui quattro gamma variano fra 0,4868 e 0,5216; per gamma=0,10, sull'intera griglia AWGN, variano fra 0,4802 e 0,5195. Non emerge una configurazione con separazione stabile e utile.
+
+### 12.8.3 Confronti appaiati con X-LSB e random
+
+Le differenze seguenti sono calcolate, per ciascun detector e metodo, appaiando i dieci fit: `AUROC(QIM gamma=0,10, eta=0) − AUROC(controllo)`. Gli intervalli sono IC t bilaterali nominali al 95% sulle dieci differenze tra fit (9 gradi di libertà). Non sono intervalli bootstrap sulle identità TEST e non è stata applicata una correzione per confronti multipli.
+
+| Detector | Metodo | QIM − X-LSB (IC 95%) | QIM − random L2-matched (IC 95%) |
+|---|---|---:|---:|
+| A | centroid | −0,1763 [−0,2771; −0,0756] | +0,0306 [−0,0270; +0,0883] |
+| A | 1-NN | −0,1962 [−0,2630; −0,1293] | +0,0390 [+0,0005; +0,0775] |
+| B | centroid | +0,0106 [−0,0679; +0,0890] | −0,0903 [−0,1282; −0,0523] |
+| B | 1-NN | −0,0199 [−0,0864; +0,0466] | +0,0013 [−0,0435; +0,0461] |
+| C | centroid | +0,0580 [+0,0100; +0,1061] | −0,0677 [−0,0997; −0,0356] |
+| C | 1-NN | +0,0553 [−0,0086; +0,1193] | −0,0230 [−0,0674; +0,0213] |
+
+Le differenze nominalmente positive non implicano un detector utile quando l'AUROC assoluta resta prossima a 0,50: ad esempio, il vantaggio QIM-random di A 1-NN (+0,0390) si osserva con AUROC QIM pari a 0,4904. Analogamente, il confronto C centroid con X-LSB è influenzato dal fatto che C non riconosce il controllo X-LSB (AUROC 0,4488). Per B e C, il confronto centroid QIM-random favorisce invece il controllo random; per i metodi 1-NN gli intervalli includono zero. Questi confronti sono diagnostici e non dimostrano una proprietà universale di QIM o dei controlli random.
+
+### 12.8.4 Recupero del payload e interpretazione
+
+Sul TEST v2, per `gamma=0,10` il recupero del payload è esatto nel 100% delle 193 identità a `eta=0`, `0,005` e `0,01`; scende al 49,74% a `eta=0,02` (BER medio 0,0444). Con `gamma=0,20` il recupero esatto è del 100% su tutti i livelli di rumore testati, fino a `eta=0,02`. Il BER blind sui modelli benigni resta vicino a 0,5, coerente con assenza di informazione utile. La funzione `relative_l2()` definisce `mean_relative_l2_clean` come il rapporto `||stego−clean||₂/||clean||₂`, non come una percentuale: il valore 8,2888 a gamma 0,10 equivale a circa 828,9%; il valore 16,5804 a gamma 0,20 equivale a circa 1.658,0%. Sono perturbazioni molto grandi. La maggiore robustezza di decodifica è quindi accompagnata da una distorsione dei pesi elevata. E5 v2 non misura l'accuracy né la funzionalità dei modelli host; non si può dedurre da questi numeri che l'utilità delle CNN sia preservata.
+
+**Conclusione E5 v2.** Nel secondo cohort hash-disgiunto della stessa raccolta CIFAR-10, i detector few-shot considerati non mostrano capacità discriminativa utile sul QIM alle intensità e ai livelli AWGN congelati. Il risultato è coerente con E5 v1 e rafforza la conclusione circoscritta alle due collezioni CNN-small studiate; non costituisce una conferma esterna indipendente, non dimostra l'invisibilità universale di QIM e non risolve il limite di generalizzazione a fonti o famiglie architetturali indipendenti.
+
+
 # Riferimenti
 
 1. D. Gilkarov e R. Dubin, *Model X-Ray: Detection of Hidden Malware in AI Model Weights Using Few Shot Learning*, arXiv:2409.19310 (2024); versione journal in *Journal of Information Security and Applications*, vol. 101, settembre 2026, art. 104517, DOI: `10.1016/j.jisa.2026.104517`. Codice: <https://github.com/danigil/ModelXRay>.
@@ -987,7 +1117,7 @@ Gli script sono raggruppati per esperimento nelle sottocartelle E1/E3/E4/E5. Alc
 | E4 detector training | `scripts/e4/run_detector_a_xlsb.py`, `scripts/e4/run_detectors_bc_qim.py` | Addestrare i detector A/B/C secondo il protocollo congelato. |
 | E4 preflight | `scripts/e4/preflight_detector_training.py`, `scripts/e4/preflight_e4_test_evaluation.py` | Verificare ambiente, hash, selezioni, artefatti e isolamento del test set. |
 | E4 test evaluator | `scripts/e4/evaluate_e4_test.py` | Valutare A/B/C, decoder QIM e funzione host sul test held-out con soglie congelate. |
-| E5 detector | `scripts/e5/run_e5_detector_experiment.py` | Addestrare i detector E5, calibrare su VALIDATION e valutare una sola volta sul TEST secondo il protocollo congelato. |
+| E5 detector | `scripts/e5/run_e5_detector_experiment.py`, `scripts/e5/run_e5_hyprand_v2.py`, `scripts/e5/recover_e5_hyprand_v2_test.py` | Runner E5 v1 e protocollo E5 v2; il secondo runner addestra/calibra e il recovery scoring valuta le cache TEST già materializzate senza riaprire o rigenerare il test. |
 | E5 sweep esplorativo | `scripts/e5/run_e5_qim_high_gamma_validation_exploratory.py` | Analisi opzionale gamma 1/2/5 solo su VALIDATION, senza retraining, ricalibrazione o accesso alle righe TEST. Non è parte del protocollo ufficiale E5. |
 | Risultati | `scripts/verify_published_results.py` | Verificare le tabelle aggregate pubblicate. |
 
@@ -1035,6 +1165,7 @@ La repository è organizzata per separare codice, protocolli, risultati e verifi
 | `results/e4/heldout_test_v1/` | Riepiloghi aggregati versionati della valutazione TEST finale: detector, differenze appaiate B/C, decoder e funzione host. |
 | `results/e5/validation_v1/` | Riepiloghi aggregati E5 di validation per detector e recupero payload. |
 | `results/e5/heldout_test_v1/` | Riepiloghi aggregati E5 del TEST, configurazione e marcatore di apertura write-once. |
+| `results/e5/heldout_test_v2/` | Risultati aggregati, metriche per-fit, riepilogo payload e manifest del recupero post-interruzione cache-only. |
 | `results/figures/e1/` | Figure E1 selezionate. |
 | `report/final_report.md` | Sorgente Markdown canonico della relazione scientifica completa. |
 | `report/figures/` | Diagrammi di workflow e architettura del sistema. |
@@ -1066,6 +1197,7 @@ La repository è organizzata per separare codice, protocolli, risultati e verifi
 | `results/e5/validation_v1/validation_summary.csv` | Metriche aggregate dei detector E5 sulle 16 condizioni gamma-AWGN. |
 | `results/e5/validation_v1/validation_payload_recovery_summary.csv` | BER, recupero esatto e distorsione E5 in validation. |
 | `results/e5/heldout_test_v1/test_summary.csv` | Metriche aggregate centroid e nearest-neighbour dei detector E5 sul TEST. |
+| `results/e5/heldout_test_v2/test_summary.csv`, `test_per_fit.csv`, `test_payload_recovery_summary.csv`, `RECOVERY_COMPLETE.json` e `TEST_UNBLINDING_STARTED.json` | Metriche aggregate e per-fit del secondo cohort, riepilogo decoder e tracciabilità del recupero cache-only. Le predizioni complete, le cache e i checkpoint restano locali. |
 | `results/e5/heldout_test_v1/test_payload_recovery_summary.csv` | BER, recupero esatto e distorsione E5 sul TEST. |
 | `results/e5/heldout_test_v1/run_config.json` e `TEST_UNBLINDED_MARKER.json` | Configurazione, hash e tracciabilità dell'apertura unica del TEST E5. |
 | `docs/SUBMISSION_CHECKLIST.md` | Verifiche finali, esportazione PDF e distinzione tra file pubblicati e artefatti locali. |
@@ -1078,7 +1210,7 @@ La repository è organizzata per separare codice, protocolli, risultati e verifi
 - **E3:** `scripts/e3/e3_matched_controls.py` e `scripts/e3/e3_compare_controls.py`.
 - **Verifica e distribuzione:** `scripts/verify_published_results.py`, `scripts/export_report_pdf.sh`.
 - **E4 QIM/AWGN:** `scripts/e4/`, con preparazione dataset, embedding, pilot, host accuracy, detector, preflight e valutatore held-out.
-- **E5 QIM/CIFAR-10:** `scripts/e5/`, con bootstrap, split, freeze protocollo, runner detector e sweep esplorativo validation-only.
+- **E5 QIM/CIFAR-10:** `scripts/e5/` contiene bootstrap, split, freeze, runner v1/v2, sweep validation-only e `recover_e5_hyprand_v2_test.py` per recuperare lo scoring dalle cache TEST già materializzate senza riaprire i pesi sorgente.
 - **E4 QIM/AWGN:** `e4/prepare_e4_dataset.py`, `e4/run_qim_pilot.py`, `e4/run_qim_awgn_pilot.py`, `e4/eval_qim_awgn_host_accuracy.py`, `e4/e4_bc_data_generator.py`, `e4/preflight_detector_training.py`, `e4/preflight_e4_test_evaluation.py`, `e4/evaluate_e4_test.py`, `e4/run_detector_a_xlsb.py`, `e4/run_detectors_bc_qim.py`, `e4/qim_embedding.py`.
 - **E5 QIM/CIFAR-10:** `e5/e5_bootstrap_cifar10.sh`, `e5/prepare_e5_splits.py`, `e5/freeze_e5_detector_protocol.py`, `e5/run_e5_detector_experiment.py`, `e5/run_e5_qim_high_gamma_validation_exploratory.py` (quest'ultimo è un audit opzionale su VALIDATION, separato dal protocollo congelato).
 

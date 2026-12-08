@@ -1,0 +1,164 @@
+{
+  "awgn": {
+    "channel_model_id": "iid-awgn-train-rms-scaled-v1",
+    "eta_grid": [
+      0.0,
+      0.005,
+      0.01,
+      0.02
+    ],
+    "paired_noise": "identical realization added to benign and modified member of each pair",
+    "reference_rms_source": "all and only E5 v2 TRAIN checkpoint weights",
+    "scale_mode": "pooled-rms",
+    "support_noise_repeat_domain": "repeat index",
+    "test_noise_repeat": 200,
+    "validation_noise_repeat": 100
+  },
+  "design_basis": "Evaluation gamma/eta grid and few-shot architecture are carried forward unchanged from the prior E5 protocol; no v2 validation or test observations were used to set them.",
+  "detectors": {
+    "A": {
+      "role": "CIFAR-10 in-domain positive control",
+      "support_condition": "upstream Model X-Ray X-LSB X=23"
+    },
+    "B": {
+      "role": "QIM few-shot baseline",
+      "support_condition": "QIM gamma=0.10, eta=0 for all 3 support identities"
+    },
+    "C": {
+      "role": "QIM noise-aware few-shot detector",
+      "support_condition": "QIM gamma=0.10, one each at eta=0,0.005,0.01"
+    }
+  },
+  "frozen_date": "2026-12-07",
+  "implementation": {
+    "model_xray_submodule_commit": "a880e332f556fc71faf8d3753931005d5d019339",
+    "project_commit_at_freeze": "3065afc6028dd68fed533d53be3b313f349b7be3",
+    "sha256": {
+      "awgn_channel": "1c002fcab9cd41aab202e6072163c43aacf58d78b54376d48c4c747018c7f23f",
+      "detector_runner": "59f9965ec788f1d9f3793fdc1a8b50caf785cc4176b14c0e8c376097c034f2cb",
+      "few_shot_export_helpers": "81e80bb0ca9d9afde5f3872d12e00ce7a8b4e2795c3c6dbf0868b14ced59291a",
+      "qim_embedding": "d5871618da33b1c98c30df696cdf653d1bf6590db957ee6898ed9d65045c9d21",
+      "xlsb_detector_helpers": "d5006e3df5efe8662eda0fc218d16ccee3e7b8d03a68ef4d6bda7a58e0b9691f"
+    }
+  },
+  "matched_random_control": {
+    "definition": "independent isotropic Gaussian perturbation rescaled per checkpoint to exactly match the clean QIM perturbation L2 norm for the corresponding gamma; same AWGN realization as its benign pair",
+    "enabled": true,
+    "purpose": "test whether detection is specific to QIM structure or responds to generic weight perturbation"
+  },
+  "primary_metrics": [
+    "AUROC",
+    "AUPRC",
+    "TPR_at_validation_calibrated_FPR_0.01",
+    "FPR",
+    "BER",
+    "exact_payload_recovery",
+    "relative_L2_distortion"
+  ],
+  "protocol_id": "e5_cifar10_hyprand_v2_qim_detectability_v1",
+  "qim": {
+    "algorithm_id": "scalar-dithered-qim-v1",
+    "bits": 16,
+    "evaluation_gamma_grid": [
+      0.025,
+      0.05,
+      0.1,
+      0.2
+    ],
+    "master_seed": 20261207,
+    "payload": "deterministic inert per-checkpoint synthetic payload",
+    "repetitions": 8,
+    "training_gamma": 0.1
+  },
+  "scope_limitations": [
+    "Synthetic inert payloads; not a claim of malicious payload functionality.",
+    "CIFAR-10 source population is one CNN architecture/family with 2,864 flattened parameters.",
+    "The cohort is checkpoint-disjoint from E1/E4/old E5 but remains from the same Model Zoo source record.",
+    "Detector A is an in-domain CIFAR-10 X-LSB positive control, not the STL10-to-CIFAR10 transfer result."
+  ],
+  "source": {
+    "archive": "cifar_small_hyp_rand.zip",
+    "archive_sha256": "e2c1d62b11d733d81346db62486024b6a500042af2716a687f390c8ee8126914",
+    "dataset_id": "modelzoo_cifar10_cnn_small_hyperparameter_random_zenodo_6620869",
+    "dtype": "float32",
+    "n_models": 1279,
+    "n_parameters": 2864,
+    "overlap_with_e1": 0,
+    "overlap_with_e4": 0,
+    "overlap_with_old_e5_seed": 0,
+    "source_inventory_sha256": "2dec464fb4142ba2e6fd744798dda924e02de3045b3901d175989de2cd96b1d3",
+    "source_manifest_sha256": "1a7d9dc598b96c1aa125f8484819250a9165b1b1ecd2b5fbf363c46312f00da0",
+    "source_splits_sha256": "6e4ecdd5b574746a302035a8b78ab5a7ec4c1561e539a5c19971b9475cc30792",
+    "split_counts": {
+      "test": 193,
+      "train": 895,
+      "validation": 191
+    },
+    "split_protocol_sha256": "a4aab1117e94a7b48f187e6828711a504d0f92d8ce7020c8b7f55a00453cfb77",
+    "split_unit": "source checkpoint identity / checkpoint SHA-256",
+    "weights_sha256": "4a74da87bdc61630b7febfe0b37ca8b56acee6eed6a36186d395abd099bb906b"
+  },
+  "status": "frozen_before_detector_training_and_validation_analysis",
+  "support_selection": {
+    "A_B_C_share_support_identities_and_fit_seed": true,
+    "C_eta_assignment_seed_rule": "20261207 + 10000 + repeat",
+    "csv": "e5_support_selection_v1.csv",
+    "csv_sha256": "d2d7eed5297e0fb9437627140f7e492c735a98e5af2d65d2e74068b53f20aff5",
+    "fit_seed_rule": "20261207 + 1000 * repeat",
+    "fits_per_detector": 10,
+    "seed_rule": "20261207 + repeat",
+    "selection_rng": "NumPy PCG64",
+    "support_identities_per_fit": 3
+  },
+  "test": {
+    "access_before_all_training_and_validation_artifacts_frozen": false,
+    "evaluation_allowed_only_with_explicit_unblind_flag": true,
+    "n_source_identities": 193,
+    "single_final_evaluation": true,
+    "source_split": "test"
+  },
+  "training": {
+    "architecture": "osl_siamese_cnn",
+    "batch_size": 16,
+    "distance": "l2",
+    "dropout_rate": 0.5,
+    "early_stop_training_loss_range": [
+      0.1,
+      0.4
+    ],
+    "imsize": 100,
+    "learning_rate": 6e-05,
+    "max_epochs": 100,
+    "mode": "ub",
+    "support_examples": 6,
+    "support_label_order": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "triplets_per_class": 10
+  },
+  "validation": {
+    "conditions": [
+      "xlsb_x23_eta0",
+      "qim_gamma_grid_x_awgn_eta_grid",
+      "random_l2_matched_gamma_grid_x_awgn_eta_grid"
+    ],
+    "n_source_identities": 191,
+    "source_split": "validation",
+    "threshold_calibration": {
+      "A": "X-LSB X=23, eta=0 validation condition",
+      "B": "QIM gamma=0.10, eta=0 validation condition",
+      "C": "QIM gamma=0.10, eta=0 validation condition",
+      "target_fpr": [
+        0.01,
+        0.05
+      ],
+      "threshold_rule": "max TPR subject to empirical FPR <= target, strict score > threshold, conservative largest-threshold tie-break",
+      "thresholds_reused_unchanged_across_all_gamma_eta_and_random-control_conditions": true
+    }
+  }
+}
