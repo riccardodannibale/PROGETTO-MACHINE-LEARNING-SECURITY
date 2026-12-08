@@ -41,6 +41,8 @@ Il detector viene addestrato su tre identità TRAIN per fit. Le soglie sono cali
 
 Per il target MaleficNet, lo script segue la pipeline di preprocessing upstream dell'Experiment 2.5: rappresentazione Grayscale-Fourpart a 50×50 e ridimensionamento PIL bicubico a 100×100. I checkpoint E1 per supporto e validation seguono invece il runner E1 congelato.
 
+**Confondente da dichiarare:** il detector è addestrato su piccole CNN STL-10 E1 (2.864 pesi per checkpoint), mentre il target è DenseNet121. Un risultato negativo rifletterebbe quindi uno shift combinato di famiglia di embedding, architettura e rappresentazione; non isolerebbe l'effetto MaleficNet. È un caso di trasferimento diagnostico coerente con la domanda OOD, non un confronto controllato fra soli embedding.
+
 ## Interpretazione obbligatoria
 
 La valutazione contiene un solo checkpoint benigno e un solo checkpoint MaleficNet. Le ripetizioni cambiano supporto/inizializzazione del detector, **non** il numero di modelli MaleficNet indipendenti. Perciò gli output riportano:
