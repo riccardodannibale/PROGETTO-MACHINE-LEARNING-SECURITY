@@ -35,6 +35,8 @@ required = (
     "docs/PAYLOAD_CORRELATION_EXPERIMENT.md",
     "scripts/run_e1_payload_correlation.py",
     "scripts/finalize_e1_payload_correlation.py",
+    "scripts/run_maleficnet_payload_transfer.py",
+    "tests/e1/test_maleficnet_payload_transfer.py",
     "tests/e1/test_payload_correlation_protocol.py",
     "presentation/main.tex",
     "presentation/main.pdf",
