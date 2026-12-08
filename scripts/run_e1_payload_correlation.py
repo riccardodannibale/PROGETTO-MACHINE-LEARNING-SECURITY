@@ -712,8 +712,10 @@ def main() -> None:
                     flush=True,
                 )
                 del Xtr, ytr
-                del eval_cache, payload_records
                 gc.collect()
+
+            del eval_cache, payload_records
+            gc.collect()
 
     expected_fit_dirs = [
         out_dir / f"fit_x{x:02d}_rep{repeat:02d}_train_{train_mode}"
