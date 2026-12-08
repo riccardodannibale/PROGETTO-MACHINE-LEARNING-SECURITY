@@ -321,6 +321,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--x-anchors", nargs="+", type=int, default=[8, 23])
     parser.add_argument("--n-repeats", type=int, default=10)
     parser.add_argument("--n-support", type=int, default=3)
+    parser.add_argument("--support-design", choices=["e1_paired", "paper_distinct"], default="e1_paired")
     parser.add_argument("--support-pool-size", type=int, default=100)
     parser.add_argument("--n-calibration", type=int, default=200)
     parser.add_argument("--n-evaluation", type=int, default=300)
@@ -424,7 +425,8 @@ def main() -> None:
         "independent_permuted": "one deterministic permutation of A per source checkpoint; exact byte histogram preserved",
         "independent_random": "same deterministic per-checkpoint PRNG payload policy as historical E1 runner",
         "partition": "E1 TRAIN only, deterministic 100 support candidates / 200 internal calibration / 300 internal evaluation",
-        "few_shot_support": "3 benign + 3 stego examples from six distinct host identities per fit",
+        "few_shot_support": "3 paired host identities (E1 protocol)" if args.support_design == "e1_paired" else "3 benign + 3 stego examples from six distinct host identities (paper-style support)",
+        "support_design": args.support_design,
         "primary_metric": "AUROC",
         "threshold": "Youden threshold estimated separately on internal TRAIN calibration for each eval mode and method",
         "project_commit": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
@@ -476,11 +478,18 @@ def main() -> None:
     for x in args.x_anchors:
         per_row_bytes = (x * 2864 + 7) // 8
         for repeat in range(args.n_repeats):
-            support_sample = np.random.default_rng(args.seed + repeat).choice(
-                support_candidates, size=2 * args.n_support, replace=False
-            )
-            support_benign_ids = support_sample[:args.n_support]
-            support_stego_ids = support_sample[args.n_support:]
+            support_rng = np.random.default_rng(args.seed + repeat)
+            if args.support_design == "e1_paired":
+                support_benign_ids = support_rng.choice(
+                    support_candidates, size=args.n_support, replace=False
+                )
+                support_stego_ids = support_benign_ids.copy()
+            else:
+                support_sample = support_rng.choice(
+                    support_candidates, size=2 * args.n_support, replace=False
+                )
+                support_benign_ids = support_sample[:args.n_support]
+                support_stego_ids = support_sample[args.n_support:]
             fit_seed = args.seed + repeat * 1000 + x
             order_base = args.seed + repeat * 100000 + x * 1000
 
@@ -525,13 +534,21 @@ def main() -> None:
                 random.seed(fit_seed)
                 np.random.seed(fit_seed)
                 tf.keras.utils.set_random_seed(fit_seed)
-                Xtr, ytr, train_manifest = make_support_data(
-                    weights, support_benign_ids, support_stego_ids,
-                    x=x, imsize=args.imsize, mode=train_mode,
-                    payload_a=payload_a, payload_b=payload_b,
-                    master_seed=args.seed, repeat=repeat,
-                    order_seed=order_base + ROLE_CODES["support"],
-                )
+                if args.support_design == "e1_paired":
+                    Xtr, ytr, train_manifest = make_pairs(
+                        weights, support_benign_ids, x=x, imsize=args.imsize,
+                        mode=train_mode, payload_a=payload_a, payload_b=payload_b,
+                        master_seed=args.seed, repeat=repeat,
+                        order_seed=order_base + ROLE_CODES["support"],
+                    )
+                else:
+                    Xtr, ytr, train_manifest = make_support_data(
+                        weights, support_benign_ids, support_stego_ids,
+                        x=x, imsize=args.imsize, mode=train_mode,
+                        payload_a=payload_a, payload_b=payload_b,
+                        master_seed=args.seed, repeat=repeat,
+                        order_seed=order_base + ROLE_CODES["support"],
+                    )
                 payload_rows = [
                     {"split_role": "support", **record} for record in train_manifest
                 ] + payload_records
@@ -588,6 +605,7 @@ def main() -> None:
                     "repeat": repeat,
                     "fit_seed": fit_seed,
                     "train_mode": train_mode,
+                    "support_design": args.support_design,
                     "support_benign_identity_indices": [int(v) for v in support_benign_ids],
                     "support_stego_identity_indices": [int(v) for v in support_stego_ids],
                     "calibration_identity_indices": [int(v) for v in calibration_ids],
