@@ -234,9 +234,10 @@ Layout condiviso, $\gamma=0,52$, 179 rip. & 5 & 0,648 & 0,625\\
 QIM shared-layout: L2 relativo medio 25,86\%; recupero esatto 100\%. QIM--X-LSB: $\Delta$AUROC centroid $-0,111$ [IC: $-0,196$; $-0,039$].
 \end{block}
 \begin{itemize}
-  \item La pipeline è in grado di rilevare moderatamente questa variante più ridondante e strutturalmente correlata.
+  \item AUROC moderata per la configurazione completa ad alta ridondanza.
+  \item Il confronto pubblicato non isola il layout: cambiano anche gamma, ripetizioni e numero di fit.
+  \item Esiste uno screen a parametri uguali (un fit per condizione), non una conferma replicata.
   \item Non è un controllo positivo per il QIM v1 originale.
-  \item Il risultato non dimostra che ogni QIM sia rilevabile.
 \end{itemize}
 \end{frame}
 
@@ -277,10 +278,11 @@ C & 0,507 & 0,520\\
 \end{tabular}
 \vspace{2mm}
 \begin{itemize}
-  \item E5 v2: 1.279 checkpoint validi; 193 identità TEST; 10 fit per detector.
-  \item Cohort hash-disgiunto ma stessa fonte Zenodo e famiglia CNN-small.
-  \item Il recupero migliora a gamma più alto, ma L2 relativo medio: 8,2888 a gamma 0,10 e 16,5804 a gamma 0,20.
-  \item La funzionalità host non è misurata in E5.
+  \item 1.279 checkpoint validi, 193 identità TEST e 10 fit; stessa fonte Zenodo/famiglia CNN-small.
+  \item Reference RMS: 19,2084 in v2 contro 0,1107 in v1 (circa 173,5$\times$).
+  \item Recupero robusto, ma L2 relativo medio: 8,2888 a gamma 0,10 e 16,5804 a gamma 0,20.
+  \item V2 è uno stress test ad alta distorsione, non una replica a bassa distorsione; la causa del salto non è verificata.
+  \item La funzionalità host non è misurata.
 \end{itemize}
 \end{frame}
 
@@ -295,7 +297,7 @@ C & 0,507 & 0,520\\
   \item Trasferimento debole allo spread testato.
   \item L2 appaiata non elimina il gap E2.
   \item Recupero payload e rilevabilità sono distinti.
-  \item La struttura del layout influenza la rilevabilità QIM.
+  \item Una configurazione QIM ad alta ridondanza è rilevabile moderatamente; l'effetto del solo layout non è isolato.
 \end{itemize}
 \end{block}
 \column{0.49\textwidth}
@@ -317,7 +319,7 @@ C & 0,507 & 0,520\\
 \begin{enumerate}
   \item La rilevabilità dipende dalla famiglia e dalla struttura della perturbazione, non soltanto dalla sua norma.
   \item Il detector X-LSB non trasferisce bene allo spread-spectrum del progetto, anche a L2 appaiata.
-  \item QIM può essere recuperabile senza essere rilevabile; una variante shared-layout molto ridondante è moderatamente rilevabile.
+  \item QIM può essere recuperabile senza essere rilevabile; una configurazione ad alta ridondanza è moderatamente rilevabile, senza attribuire l'effetto al solo layout.
   \item Il training noise-aware non mostra un beneficio nelle configurazioni testate.
   \item Le conclusioni sono circoscritte agli encoder, detector, collezioni e protocolli effettivamente valutati.
 \end{enumerate}
