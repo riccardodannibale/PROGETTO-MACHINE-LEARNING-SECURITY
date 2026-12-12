@@ -1,0 +1,4 @@
+x_anchor,train_mode,method,contrast,left_eval_mode,right_eval_mode,delta_auroc_left_minus_right,bootstrap_95ci_low,bootstrap_95ci_high,n_fit_repeats,n_positive_identities,n_negative_identities,bootstrap_replicates,bootstrap
+8,aligned_A,centroid,aligned_A_minus_aligned_B,aligned_A,aligned_B,0.29024277777777774,0.25193208333333333,0.3272288425925925,30,300,300,2000,two-level resample of fit repeats and paired source-identity clusters
+8,aligned_A,centroid,aligned_A_minus_independent_permuted,aligned_A,independent_permuted,0.4509635185185185,0.434698462962963,0.46627004629629626,30,300,300,2000,two-level resample of fit repeats and paired source-identity clusters
+8,batch_A,centroid,batch_A_minus_independent_permuted,batch_A,independent_permuted,0.01868333333333333,0.009533435185185178,0.02849497222222223,30,300,300,2000,two-level resample of fit repeats and paired source-identity clusters

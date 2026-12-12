@@ -117,23 +117,24 @@ E5 v2 & 1.279 CNN-small CIFAR-10 & 895 TRAIN / 191 VALIDATION / 193 TEST\\
 X=23: centroid AUROC circa \textbf{0,90}; X=8/16: vicino al caso. Il preprint v1 riporta accuracy centroid 0,85--1 per X=8--18 (ER $=X/32$).
 \end{block}
 \vspace{1mm}
-\textbf{Pilot TRAIN-only, X=8, cinque fit; detector centroid trainato su aligned\_A}
+\textbf{Ablation TRAIN-only: supporto \texttt{paper\_distinct}, 30 ripetizioni}
 \begin{center}
 \begin{tabular}{lcc}
 \toprule
-Confronto & $\Delta$AUROC & IC bootstrap 95\% \\
+Contrasto a X=8 & $\Delta$AUROC & IC bootstrap 95\% \\
 \midrule
-aligned\_A -- aligned\_B & +0,154 & [0,104; 0,221] \\
-aligned\_A -- independent\_permuted & +0,440 & [0,408; 0,472] \\
-batch\_A -- independent\_permuted* & +0,026 & [0,001; 0,050] \\
+aligned\_A -- aligned\_B & +0,290 & [0,252; 0,327] \\
+aligned\_A -- independent\_permuted & +0,451 & [0,435; 0,466] \\
+batch\_A -- independent\_permuted* & +0,019 & [0,010; 0,028] \\
 \bottomrule
 \end{tabular}
 \end{center}
 \begin{itemize}
-  \item L'esatto allineamento della sequenza è fortemente rilevabile.
-  \item *Nel confronto upstream-like batch\_A, AUROC su batch\_A è 0,513: vicino al caso.
+  \item Detector aligned\_A: AUROC 0,9995 su aligned\_A, 0,7093 su aligned\_B e 0,5486 su independent\_permuted.
+  \item Detector batch\_A: AUROC 0,5287 su batch\_A e 0,5101 su independent\_permuted.
+  \item A X=16 solo aligned\_A resta alto; X=23 mantiene il controllo positivo.
 \end{itemize}
-\smallnote{40 fit totali, solo TRAIN. Cinque ripetizioni; IC pointwise. Accuracy del preprint e AUROC del progetto sono metriche diverse. L'emulazione upstream-like non spiega da sola la discrepanza X=8/16.}
+\smallnote{360 fit, supporto 3+3 distinto, 2.000 bootstrap; solo TRAIN. *Contrasto secondario tra due condizioni vicine al caso. Ablation paper\_distinct distinta dal pilot e1\_paired da 40 fit/5 ripetizioni: non è un confronto paired fra support design. La discrepanza E1 X=8/16 resta irrisolta.}
 \end{frame}
 
 % 6

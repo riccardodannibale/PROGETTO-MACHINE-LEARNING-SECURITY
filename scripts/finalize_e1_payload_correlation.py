@@ -21,6 +21,11 @@ EVAL_PAIRS = {
 }
 
 
+PRESPECIFIED_CONTRASTS = {
+    (8, "aligned_A", "centroid", "aligned_A_minus_aligned_B"),
+    (8, "aligned_A", "centroid", "aligned_A_minus_independent_permuted"),
+    (8, "batch_A", "centroid", "batch_A_minus_independent_permuted"),
+}
 
 def file_sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -120,6 +125,11 @@ def main() -> None:
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--n-bootstrap", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=20261209)
+    parser.add_argument(
+        "--prespecified-only",
+        action="store_true",
+        help="Bootstrap only the two primary and one secondary prespecified contrasts",
+    )
     args = parser.parse_args()
     if args.n_bootstrap < 200:
         parser.error("Use at least 200 bootstrap replicates")
@@ -236,6 +246,10 @@ def main() -> None:
     for (x, train_mode, method), group in top_groups:
         available_modes = set(group["eval_mode"].unique())
         for contrast_name, mode_pair in EVAL_PAIRS.items():
+            if args.prespecified_only and (
+                int(x), str(train_mode), str(method), contrast_name
+            ) not in PRESPECIFIED_CONTRASTS:
+                continue
             if not set(mode_pair).issubset(available_modes):
                 continue
             per_fit = {}

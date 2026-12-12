@@ -4,7 +4,7 @@
 
 **Progetto di Machine Learning Security**  
 **Autori:** Riccardo D'Annibale e Fabrizio Giuseppe Mazzilli  
-**Data di aggiornamento:** 8 dicembre 2026
+**Data di aggiornamento:** 12 dicembre 2026
 
 # Come leggere questa relazione
 
@@ -21,7 +21,7 @@ Il progetto affronta cinque obiettivi collegati, mantenendo distinti il comporta
 
 | Obiettivo | Esperimento | Evidenza principale | Stato |
 |---|---|---|---|
-| Replica controllata adattata del detector Model X-Ray su X-LSB | E1 | AUROC centroid circa 0,90 per X=23; X=8 e X=16 vicini al caso, in contrasto con il preprint v1 | Pilot TRAIN-only sul payload completato (40/40 fit, X=8/23): forte effetto per sequenze esattamente allineate, ma confronto upstream-like `batch_A` vicino al caso; la discrepanza X=8/16 resta irrisolta |
+| Replica controllata adattata del detector Model X-Ray su X-LSB | E1 | AUROC centroid circa 0,90 per X=23; X=8 e X=16 vicini al caso, in contrasto con il preprint v1 | Pilot `e1_paired` da 40 fit e ablation `paper_distinct` da 360 fit: forte effetto per sequenze esattamente allineate, ma confronto upstream-like `batch_A` vicino al caso a X=8; la discrepanza X=8/16 resta irrisolta |
 | Generalizzazione a un secondo embedding spread-spectrum | E2, con controlli E3 e follow-up matched-L2 | AUROC OOD ufficiale circa 0,47–0,49; nel follow-up TRAIN-only matched-L2, il detector X-LSB perde 0,268 centroid e 0,457 1-NN AUROC rispetto a X-LSB | Evidenza rafforzata per l'encoder specifico; payload redundancy ancora non appaiata e follow-up non è un holdout indipendente |
 | Valutazione di micro-perturbazioni sui pesi | Pilot E4 QIM | A gamma=0,05, norma L2 relativa media 0,468% su 100 modelli | Pilot completato |
 | Valutare il noisy channel e la remediation | E4 congelato v1 + follow-up TRAIN-only | E4 v1: detector QIM vicino al caso; follow-up shared-layout: AUROC 0,648 centroid e 0,625 1-NN; B/C noise-aware senza vantaggio sul rumore | Evidenza diagnostica rafforzata; il controllo shared-layout è una variante QIM distinta e non risolve il quesito del protocollo v1 |
@@ -46,6 +46,8 @@ Il progetto non propone un nuovo algoritmo di embedding né un nuovo detector. L
 
 
 5. **Dipendenza dalla sequenza/correlazione del payload (follow-up E1 TRAIN-only).** Il pilot controllato a X=8 mostra che un detector centroid addestrato su `aligned_A` raggiunge AUROC media per-fit 1,000 su `aligned_A`, 0,846 su `aligned_B` e 0,560 su `independent_permuted`; i contrasti appaiati preregistrati sono rispettivamente +0,154 [0,104; 0,221] e +0,440 [0,408; 0,472]. Tuttavia il confronto secondario upstream-like `batch_A` vs `independent_permuted` per il detector addestrato su `batch_A` è +0,026 [0,001; 0,050], con AUROC batch_A vicina al caso. Quindi la sequenza esattamente allineata conta nel setup controllato, ma il pilot non conferma che il flusso condiviso segmentato come upstream spieghi la discrepanza del paper. Cinque fit, intervalli pointwise e solo TRAIN: evidenza esplorativa, non confermativa.
+6. **Ablation del support design E1.** Il run `paper_distinct` da 360 fit estende l'analisi a X=8/16/23 e al supporto 3+3 con identità distinte. A X=8 conferma la forte risposta all'allineamento esatto, ma il confronto upstream-like `batch_A` resta piccolo e vicino al caso. Non è un confronto paired a 30 ripetizioni con il pilot `e1_paired` da cinque ripetizioni e non risolve la discrepanza del paper.
+
 ### Cosa non viene rivendicato
 
 Non rivendichiamo la prima applicazione di QIM ai pesi DNN, una nuova variante universale di spread-spectrum, un nuovo detector, la riproduzione integrale di MaleficNet o la superiorità di Model X-Ray rispetto ai metodi di steganalisi statistici e black-box. Non affermiamo che QIM o spread-spectrum siano generalmente invisibili, né che l'utility dei modelli host sia preservata in E5. I cohort E5 v1 e v2 sono distinti per identità/hash ma provengono dallo stesso record Zenodo e dalla stessa famiglia generale CNN-small; non dimostrano generalizzazione a provider, architetture o task indipendenti.
@@ -378,7 +380,7 @@ A X=1, X=8 e X=16 AUROC e AUPRC rimangono vicine al caso: in queste condizioni i
 
 La discrepanza non riguarda soltanto la metrica di ranking: usando il centroid a margine zero, l'accuracy E1 è circa 0,502 a X=8 e 0,498 a X=16, mentre il preprint v1 di Model X-Ray riporta per il proprio esperimento SCZ un intervallo di confidenza circa [0,85; 1] per X∈[8,18]. I due protocolli non sono identici e il nostro risultato non è una replica riuscita di quel claim. In particolare, il preprint usa un payload condiviso tra i modelli della collezione, mentre E1 usa payload indipendenti per checkpoint. Il pilot TRAIN-only ha manipolato questa differenza: la sequenza identica allineata per ogni checkpoint è fortemente rilevabile, ma l'emulazione upstream-like a flusso batch condiviso resta vicina al caso a X=8. L'esito non sostiene quindi che la sola politica di payload spieghi il divario; la causa della discrepanza resta aperta e viene analizzata nella sezione seguente.
 
-### Audit esplorativo della politica del payload (TRAIN-only; 8 dicembre 2026)
+### Audit esplorativo della politica del payload: pilot `e1_paired` (TRAIN-only; 8 dicembre 2026)
 
 Il pilot ha usato `support_design=e1_paired`, 600 identità E1 TRAIN suddivise in 100 candidate support, 200 calibrazione e 300 valutazione; gli anchor erano X=8 e X=23, con cinque ripetizioni per ciascuna delle quattro politiche di training (`batch_A`, `aligned_A`, `independent_permuted`, `independent_random`), per un totale di 40/40 fit. Ogni fit è stato valutato sulle sei politiche previste. Il finalizer ha prodotto le tabelle aggregate con 2.000 replicazioni bootstrap appaiate. Il run non ha indicizzato E1 VALIDATION/TEST né E4/E5 TEST; questi risultati non modificano le metriche ufficiali.
 
@@ -405,6 +407,34 @@ Questi risultati mostrano che il detector risponde fortemente alla sequenza esat
 Il controllo secondario più vicino al comportamento upstream è però diverso. Con detector addestrato su `batch_A`, l'AUROC media per-fit su `batch_A` è 0,513 ± 0,036 (AUROC pooled 0,514); il contrasto `batch_A - independent_permuted` è soltanto +0,026 [0,001; 0,050]. L'intervallo pointwise esclude di poco zero, ma la dimensione dell'effetto è piccola e le due condizioni restano entrambe vicine al caso. A X=23 il controllo positivo funziona: il detector `batch_A` ottiene AUROC media per-fit 1,000 sulla valutazione `batch_A`, e mantiene AUROC elevata anche sulle altre politiche. Il sistema è quindi in grado di rilevare l'embedding più intenso, ma l'esito a X=8 non è spiegato dalla sola segmentazione di un flusso sintetico condiviso.
 
 L'interpretazione è circoscritta. `aligned_A` assegna a ogni checkpoint la stessa sequenza a partire dall'offset zero; `batch_A` riproduce invece la segmentazione in segmenti consecutivi del flusso batch dell'implementazione upstream. Le due condizioni non sono intercambiabili. Il forte effetto di `aligned_A` non dimostra che la politica del paper produca la stessa firma. Il test `batch_A` è un'emulazione meccanica con payload sintetici inerti, non una replica del payload malware né dell'intero protocollo SCZ. Inoltre il pilot ha cinque fit; gli intervalli bootstrap sono pointwise, non corretti per confronti multipli, e non sostituiscono una fase confermativa a X=8/16. Pertanto la discrepanza E1 X=8/16 rispetto al preprint v1 resta **irrisolta**: il risultato esclude una spiegazione semplicistica basata sul solo payload allineato, ma non tutte le differenze di protocollo.
+
+### Ablation del support design `paper_distinct` (TRAIN-only; 9 dicembre 2026)
+
+Per verificare separatamente il disegno di supporto 3+3, è stato completato un run `paper_distinct` con tre identità benigne e tre identità stego distinte per fit. Il run ha coperto X=8/16/23, 30 ripetizioni per ciascuna delle quattro politiche di training e sei politiche di valutazione: **360/360 fit**. Sono state mantenute le partizioni TRAIN interne da 100 candidate support, 200 identità di calibrazione e 300 di valutazione. Non sono state indicizzate E1 VALIDATION/TEST né E4/E5 TEST.
+
+A X=8, per il detector centroid addestrato su `aligned_A`:
+
+| Payload di valutazione | AUROC media per-fit ± SD |
+|---|---:|
+| `aligned_A` | **0,9995 ± 0,0013** |
+| `aligned_B` | 0,7093 ± 0,1043 |
+| `independent_permuted` | 0,5486 ± 0,0200 |
+
+I contrasti preregistrati a X=8, con 2.000 replicazioni bootstrap a due livelli, sono:
+
+| Contrasto | Delta AUROC | IC bootstrap 95% |
+|---|---:|---:|
+| `aligned_A - aligned_B` (primario) | +0,2902 | [0,2519; 0,3272] |
+| `aligned_A - independent_permuted` (primario) | +0,4510 | [0,4347; 0,4663] |
+| `batch_A - independent_permuted` (secondario, detector addestrato su `batch_A`) | +0,0187 | [0,0095; 0,0285] |
+
+Per il detector addestrato su `batch_A`, le AUROC medie per-fit a X=8 sono 0,5287 ± 0,0305 su `batch_A` e 0,5101 ± 0,0228 su `independent_permuted`. Il contrasto secondario è piccolo anche se l'intervallo pointwise esclude zero: entrambe le condizioni restano vicine al caso.
+
+A X=16, il detector `aligned_A` mantiene AUROC 1,000 sulla valutazione `aligned_A`, mentre `aligned_B` e `independent_permuted` sono vicini al caso (0,5213 e 0,5156). A X=23 il controllo positivo resta forte: AUROC 1,000 su `aligned_A`, 0,8954 su `aligned_B` e 0,8297 su `independent_permuted`. Il detector `batch_A` raggiunge AUROC 0,99997 sulla propria valutazione `batch_A` a X=23.
+
+L'ablation conferma la forte sensibilità alla sequenza esattamente allineata nelle condizioni controllate. Non dimostra però che la politica upstream-like a flusso batch condiviso spieghi la discrepanza originaria E1 X=8/16: a X=8 le due condizioni del confronto `batch_A` restano entrambe vicine al caso. La discrepanza rimane irrisolta.
+
+Il disegno `paper_distinct` è una **ablation del support design**, non un confronto appaiato a 30 ripetizioni con `e1_paired`: il pilot `e1_paired` precedente ha cinque ripetizioni e usa un diverso disegno del supporto. I due run non isolano quindi causalmente l'effetto del support design. Gli intervalli bootstrap sono pointwise e non corretti per confronti multipli. I risultati aggregati sono pubblicati in `results/e1/payload_correlation_paper_distinct_20261209/`; metriche per-fit, score per identità e manifest completo dei payload restano nell'archivio locale. Le metriche ufficiali E1 e gli split congelati non sono stati modificati.
 
 ![E1 - AUROC centroid per intensità X-LSB su Ubuntu e Mac M4](../results/figures/e1/e1_platform_auroc.png)
 

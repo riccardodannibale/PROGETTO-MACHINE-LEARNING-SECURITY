@@ -8,8 +8,8 @@ Repository canonica: `main`.
 - [x] Submodule Model X-Ray fissato a `a880e332f556fc71faf8d3753931005d5d019339`.
 - [x] Manifest, split e protocolli congelati.
 - [x] Risultati aggregati pubblici E1–E5, con limiti di provenienza dichiarati.
-- [x] Relazione scientifica Markdown aggiornata al 8 dicembre 2026.
-- [ ] Rigenerare e verificare `Beyond_the_X-Ray_final_report.pdf` dopo l'aggiornamento Markdown dell'8 dicembre; il PDF attualmente tracciato precede le ultime correzioni E1/MaleficNet.
+- [x] Relazione scientifica Markdown aggiornata al 12 dicembre 2026, includendo il follow-up E1 `paper_distinct`.
+- [ ] Rigenerare e verificare `Beyond_the_X-Ray_final_report.pdf` dopo l'aggiornamento Markdown del 12 dicembre 2026.
 - [x] Riepiloghi aggregati E2 matched-L2 ed E4 TRAIN-only aggiunti sotto `results/`.
 - [x] README essenziale e guida operativa `REPRODUCIBILITY.md` aggiornati.
 - [x] Licenza e metadati di citazione.
@@ -44,7 +44,9 @@ Repository canonica: `main`.
 - [x] Smoke test upstream MaleficNet distinta chiaramente dall'encoder educativo E2.
 - [x] Pipeline upstream MaleficNet verificata end-to-end su un DenseNet121 con payload sintetico inerte di 256 byte e recupero byte-per-byte.
 - [x] Diagnostica Model X-Ray sulla coppia DenseNet121 eseguita: 40 fit, anchor X=1/2/3/23, soglie calibrate su E1 VALIDATION. Il risultato è case study su una sola coppia, non una stima OOD di popolazione.
-- [x] Pilot payload-correlation E1 TRAIN-only completato: 40/40 fit, X=8/23, cinque ripetizioni, quattro politiche di training, sei politiche di valutazione e 2.000 bootstrap replicates. CSV aggregati e payload inerti pubblicati.
+- [x] Pilot payload-correlation E1 `e1_paired` TRAIN-only completato: 40/40 fit, X=8/23, cinque ripetizioni e 2.000 bootstrap replicates. Aggregati e payload inerti pubblicati.
+- [x] Ablation E1 `paper_distinct` TRAIN-only completata il 9 dicembre: 360/360 fit, X=8/16/23, 30 ripetizioni, supporto 3+3 distinto. 144 righe AUROC e tre contrasti preregistrati con 2.000 bootstrap pubblicati.
+- [x] SHA-256 dei file pubblicati nel bundle `results/e1/payload_correlation_paper_distinct_20261209/` verificati; payload inerti inclusi nel versionamento.
 - [x] Interpretazione inserita: forte dipendenza dalla sequenza esattamente allineata; confronto upstream-like `batch_A` vicino al caso a X=8. La causa della discrepanza X=8/16 resta aperta; non è rivendicata una spiegazione dimostrata.
 - [x] E1 VALIDATION/TEST ed E4/E5 TEST non sono stati usati nel pilot payload-correlation; split e metriche ufficiali congelate sono invariati.
 
@@ -52,6 +54,7 @@ Repository canonica: `main`.
 
 - [x] `v1.2-consegna` è conservato e punta al commit `21a53bfa1b2961ddeeca20cc52e6f5e34c9c5a7e`.
 - [x] `v1.3-consegna` è un tag Git annotato pubblicato su GitHub e punta al commit `9b73d509ef63c4bfe9db84ef3a54d2edba1cf3eb`.
+- [x] `v1.4.2-consegna` punta allo snapshot precedente all'integrazione dell'ablation E1 (`c8db46d`).
 - [x] Sul commit `171733b` (8 dicembre 2026) `bash scripts/check_setup.sh` ha completato con **53 test superati**. I commit successivi hanno aggiunto un runner diagnostico e due test unitari, oltre a modifiche a report/README/slide; l'intera suite deve essere rieseguita dopo il pull.
 - [ ] Aggiornare il tag di consegna soltanto dopo test, rigenerazione e revisione visiva dei due PDF; `v1.3-consegna` non identifica i risultati integrati l'8 dicembre 2026.
 
@@ -67,7 +70,7 @@ Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è pr
 
 ## Stato della revisione documentale del pilot
 
-- [x] README, report, protocollo E1 payload-correlation, README degli artefatti e sorgente slide aggiornati per riflettere il pilot e i suoi limiti.
+- [x] README, report, protocollo E1 payload-correlation, README degli artefatti e sorgente slide aggiornati per riflettere il pilot `e1_paired` e l'ablation `paper_distinct`, mantenendo distinti i due support design.
 - [ ] Ricompilare localmente i PDF del report e della presentazione: i file PDF tracciati non vengono aggiornati dalla modifica delle sorgenti Markdown/LaTeX.
 - [ ] Eseguire `bash scripts/check_setup.sh` sul commit finale e registrare il risultato reale.
 - [ ] Controllare `sha256sum -c SHA256SUMS` nella cartella del pilot e verificare che entrambi i payload binari siano versionati.

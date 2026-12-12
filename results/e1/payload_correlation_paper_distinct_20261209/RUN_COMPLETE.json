@@ -1,0 +1,13 @@
+{
+  "complete": true,
+  "e4_e5_test_indexed": false,
+  "execution_mode": "one fresh Python process per detector fit",
+  "metrics_per_fit_sha256": "1d91dc8388df3b885de53028093f15ffb4f93882c86877a692dad1577d96c5a9",
+  "n_completed_fits": 360,
+  "n_expected_fits": 360,
+  "official_e1_test_indexed": false,
+  "official_e1_validation_indexed": false,
+  "payload_manifest_sha256": "728ee2ce6c2caaf34d4082877d77c726a8d4f366ecdad53998a06e112178897e",
+  "run_config_sha256": "4900b1cb573c8d470851ee7accc9430d6fe9c9fc345bba1830fc103212707105",
+  "scores_per_identity_sha256": "7de99e59f152e41203d304d34b651e07a6b614f28a5b050b8c7df779a87fbacd"
+}

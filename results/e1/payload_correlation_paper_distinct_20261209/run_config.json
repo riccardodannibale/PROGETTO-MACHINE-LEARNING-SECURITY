@@ -1,0 +1,45 @@
+{
+  "base_payload_bytes": 358,
+  "batch_stream": "69 deterministic 358-byte blocks; each block is a permutation of A; per-row capacities at X=8/16/23 are exactly 8/16/23 blocks so every row's effective batch segment has exactly the same byte histogram",
+  "eval_modes": [
+    "batch_A",
+    "batch_B",
+    "aligned_A",
+    "aligned_B",
+    "independent_permuted",
+    "independent_random"
+  ],
+  "experiment_id": "payload_correlation_train_only_v1",
+  "few_shot_support": "3 benign + 3 stego examples from six distinct host identities (paper-style support)",
+  "imsize": 100,
+  "independent_permuted": "one deterministic permutation of A per source checkpoint; repeated to capacity; exact byte histogram preserved for X=8/16/23",
+  "independent_random": "same deterministic per-checkpoint PRNG payload policy as historical E1 runner",
+  "model_mode": "ub",
+  "n_calibration": 200,
+  "n_evaluation": 300,
+  "n_repeats": 30,
+  "n_support": 3,
+  "partition": "E1 TRAIN only, deterministic 100 support candidates / 200 internal calibration / 300 internal evaluation",
+  "payload_A_B_relation": "B is a permutation of the exact 358 bytes in A; byte histograms identical",
+  "primary_metric": "AUROC",
+  "project_commit": "c8db46d54c9911c2162d0c4562ec61952b12ea0a",
+  "scope": "exploratory internal E1 TRAIN-only; E1 VALIDATION/TEST and E4/E5 TEST are never indexed",
+  "seed": 20261208,
+  "splits_sha256": "3f4236bf2b3e7a91e11dd67037c5dc3262382fd8c77ce333b49f30d6e4b93a6f",
+  "support_design": "paper_distinct",
+  "support_pool_size": 100,
+  "threshold": "Youden threshold estimated separately on internal TRAIN calibration for each eval mode and method",
+  "train_modes": [
+    "batch_A",
+    "aligned_A",
+    "independent_permuted",
+    "independent_random"
+  ],
+  "upstream_commit": "a880e332f556fc71faf8d3753931005d5d019339",
+  "weights_sha256": "5a03ff6349010405fd05c7c27aee746143259fdf0a000acb4c9e05cbc8dd60ad",
+  "x_anchors": [
+    8,
+    16,
+    23
+  ]
+}

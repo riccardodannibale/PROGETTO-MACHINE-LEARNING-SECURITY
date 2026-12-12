@@ -74,12 +74,43 @@ The runner writes configuration and payload manifests, per-fit metrics and per-i
 
 - Initial sanity pilot: X=8 and X=23, 5 repeats.
 - Extended pilot, conditional on passing the sanity checks: X=8 and X=23, 10 repeats.
-- Confirmatory expansion, conditional on stable positive controls and variance: X=8, X=16 and X=23, 30 repeats.
+- Support-design ablation (completed 9 December 2026): X=8, X=16 and X=23, 30 repeats using `paper_distinct`.
 
 X=8 is the primary discrepancy anchor; X=23 is the existing positive-control anchor. X=16 is a secondary discrepancy anchor.
 
-The pilot is exploratory and TRAIN-only. The completed first-stage run uses `e1_paired` to isolate the payload-policy change from the project's original E1 support design. A separate `paper_distinct` follow-up could quantify the support-design difference relative to upstream, but it has not been run and is not required to interpret this pilot. Do not select or alter payload policies after looking at official E1 VALIDATION/TEST. Do not reopen E1 TEST, E4 TEST or E5 TEST.
+Both payload-correlation runs are exploratory and TRAIN-only. The first-stage pilot uses `e1_paired`, preserving the project's original E1 support construction. A separate `paper_distinct` support-design ablation was completed on 9 December 2026 with 30 repeats at X=8/16/23. It matches the upstream 3+3 support-identity structure, but it is not a 30-repeat paired comparison against `e1_paired`: the earlier `e1_paired` pilot has five repeats. The two runs therefore do not isolate the causal effect of support design. Do not select or alter payload policies after looking at official E1 VALIDATION/TEST. Do not reopen E1 TEST, E4 TEST or E5 TEST.
 
+
+## Recorded support-design ablation (`paper_distinct`, 9 December 2026)
+
+The separate ablation completed **360/360 fits** using the existing E1 TRAIN partition:
+
+- Support design: `paper_distinct`, with three distinct benign and three distinct stego support identities per fit.
+- X anchors: 8, 16 and 23.
+- 30 repeats for each of four training policies: `batch_A`, `aligned_A`, `independent_permuted` and `independent_random`.
+- Six evaluation policies and two scoring methods (centroid and 1-NN).
+- 144 aggregate AUROC rows.
+- The two primary and one secondary preregistered contrasts were finalized with 2,000 two-level bootstrap replicates each.
+
+The run uses the 600 E1 TRAIN identities, partitioned into 100 support candidates, 200 internal calibration identities and 300 internal evaluation identities. Official E1 VALIDATION/TEST and E4/E5 TEST were not indexed.
+
+At X=8, for the centroid detector trained on `aligned_A`, mean per-fit AUROC is 0.9995 ± 0.0013 on `aligned_A`, 0.7093 ± 0.1043 on `aligned_B` and 0.5486 ± 0.0200 on `independent_permuted`.
+
+| Preregistered contrast at X=8 | Delta AUROC | Pointwise two-level bootstrap 95% CI |
+|---|---:|---:|
+| `aligned_A - aligned_B` (primary) | +0.2902 | [0.2519; 0.3272] |
+| `aligned_A - independent_permuted` (primary) | +0.4510 | [0.4347; 0.4663] |
+| `batch_A - independent_permuted` (secondary; `batch_A`-trained detector) | +0.0187 | [0.0095; 0.0285] |
+
+For the `batch_A`-trained detector, the corresponding X=8 mean per-fit AUROCs are 0.5287 ± 0.0305 on `batch_A` and 0.5101 ± 0.0228 on `independent_permuted`. The secondary contrast is small even though its pointwise interval excludes zero: both conditions remain close to chance.
+
+At X=16, the `aligned_A`-trained detector obtains AUROC 1.000 on `aligned_A`, while `aligned_B` and `independent_permuted` are near chance (0.5213 and 0.5156). At X=23, the positive control remains strong: `aligned_A` evaluation is 1.000, `aligned_B` 0.8954 and `independent_permuted` 0.8297. The `batch_A`-trained detector also performs strongly on `batch_A` at X=23 (0.99997).
+
+This result supports sensitivity to exactly aligned sequence structure under the controlled conditions. It does **not** show that the upstream-like shared batch stream explains the original E1 X=8/16 discrepancy: at X=8 its two compared conditions remain near chance. The discrepancy remains unresolved.
+
+This is a support-design ablation, not a 30-repeat paired comparison against `e1_paired`. The earlier `e1_paired` pilot has five repeats and uses a different support construction. The two runs must not be compared as if support design were the only changed factor in an otherwise paired design. Bootstrap intervals are pointwise and not adjusted for multiple comparisons.
+
+Published aggregate artifacts are in `results/e1/payload_correlation_paper_distinct_20261209/`. The per-fit metrics, per-identity scores and complete payload manifest remain in the local run archive. The official E1 metrics and frozen splits are unchanged.
 
 ## MaleficNet transfer follow-up (second stage)
 

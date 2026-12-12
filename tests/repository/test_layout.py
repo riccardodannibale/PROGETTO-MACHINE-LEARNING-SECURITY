@@ -42,6 +42,7 @@ required = (
     "presentation/main.pdf",
     "presentation/README.md",
     "results/e1/payload_correlation_pilot_20261208/README.md",
+    "results/e1/payload_correlation_paper_distinct_20261209/README.md",
     "Beyond_the_X-Ray_final_report.pdf",
     "results/e2/matched_l2_detector_train_only_v1/README.md",
     "results/e4/train_only_diagnostics_v2/README.md",
@@ -97,6 +98,7 @@ readmes = {
 allowed_readmes = {
     "presentation/README.md",
     "results/e1/payload_correlation_pilot_20261208/README.md",
+    "results/e1/payload_correlation_paper_distinct_20261209/README.md",
     "results/e2/matched_l2_detector_train_only_v1/README.md",
     "results/e4/train_only_diagnostics_v2/README.md",
     "results/e5/heldout_test_v2/README.md",
