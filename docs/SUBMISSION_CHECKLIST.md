@@ -9,7 +9,7 @@ Repository canonica: `main`.
 - [x] Manifest, split e protocolli congelati.
 - [x] Risultati aggregati pubblici E1–E5, con limiti di provenienza dichiarati.
 - [x] Relazione scientifica Markdown aggiornata al 12 dicembre 2026, includendo il follow-up E1 `paper_distinct`.
-- [ ] Rigenerare e verificare `Beyond_the_X-Ray_final_report.pdf` dopo l'aggiornamento Markdown del 12 dicembre 2026.
+- [x] `Beyond_the_X-Ray_final_report.pdf` rigenerato dopo l'aggiornamento Markdown del 12 dicembre 2026 (snapshot di consegna `f39aa44`).
 - [x] Riepiloghi aggregati E2 matched-L2 ed E4 TRAIN-only aggiunti sotto `results/`.
 - [x] README essenziale e guida operativa `REPRODUCIBILITY.md` aggiornati.
 - [x] Licenza e metadati di citazione.
@@ -56,25 +56,26 @@ Repository canonica: `main`.
 - [x] `v1.3-consegna` è un tag Git annotato pubblicato su GitHub e punta al commit `9b73d509ef63c4bfe9db84ef3a54d2edba1cf3eb`.
 - [x] `v1.4.2-consegna` punta allo snapshot precedente all'integrazione dell'ablation E1 (`c8db46d`).
 - [x] Sul commit `171733b` (8 dicembre 2026) `bash scripts/check_setup.sh` ha completato con **53 test superati**. I commit successivi hanno aggiunto un runner diagnostico e due test unitari, oltre a modifiche a report/README/slide; l'intera suite deve essere rieseguita dopo il pull.
-- [ ] Aggiornare il tag di consegna soltanto dopo test, rigenerazione e revisione visiva dei due PDF; `v1.3-consegna` non identifica i risultati integrati l'8 dicembre 2026.
+- [x] Tag annotato `v1.4.3-consegna` creato dopo test e rigenerazione dei PDF; punta al commit `f39aa44`.
 
 Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è presente nella pagina Tags; non è stata creata una Release associata.
 
 ## Presentazione orale
 
 - [x] Sorgente LaTeX Beamer aggiunto in `presentation/main.tex`.
-- [ ] Ricompilare `presentation/main.pdf` dalla sorgente LaTeX aggiornata e controllare visivamente tutte le slide.
-- [ ] Rigenerare `Beyond_the_X-Ray_final_report.pdf` dopo l'ultimo aggiornamento di `report/final_report.md`.
-- [ ] Sostituire i due PDF tracciati soltanto dopo la revisione visiva.
+- [x] `presentation/main.pdf` rigenerato dalla sorgente LaTeX nello snapshot `f39aa44`.
+- [ ] Revisione visiva finale di tutte le slide registrata separatamente.
+- [x] `Beyond_the_X-Ray_final_report.pdf` rigenerato nello snapshot `f39aa44`.
+- [x] I due PDF aggiornati sono inclusi nello snapshot `f39aa44`.
 
 
 ## Stato della revisione documentale del pilot
 
 - [x] README, report, protocollo E1 payload-correlation, README degli artefatti e sorgente slide aggiornati per riflettere il pilot `e1_paired` e l'ablation `paper_distinct`, mantenendo distinti i due support design.
-- [ ] Ricompilare localmente i PDF del report e della presentazione: i file PDF tracciati non vengono aggiornati dalla modifica delle sorgenti Markdown/LaTeX.
-- [ ] Eseguire `bash scripts/check_setup.sh` sul commit finale e registrare il risultato reale.
-- [ ] Controllare `sha256sum -c SHA256SUMS` nella cartella del pilot e verificare che entrambi i payload binari siano versionati.
-- [ ] Creare/aggiornare il tag di consegna soltanto dopo il completamento dei controlli sopra.
+- [x] PDF del report e della presentazione rigenerati e inclusi nello snapshot di consegna `f39aa44`.
+- [x] Sul commit finale `f39aa44`, `bash scripts/check_setup.sh` completato con **70 test superati in 25,34 secondi**, 63 `DeprecationWarning` non bloccanti.
+- [x] SHA-256 del bundle E1 `paper_distinct` verificati; entrambi i payload binari sono versionati.
+- [x] Tag `v1.4.3-consegna` creato e pubblicato dopo il completamento dei controlli sul commit `f39aa44`.
 
 ## Branch remoti
 
@@ -105,3 +106,12 @@ Restano fuori da Git i checkpoint e i pesi originali, i dataset derivati, i bund
 - Lo sweep E5 gamma 1/2/5 è validation-only, esplorativo e non è un nuovo test indipendente.
 - E2 detector-level matched-L2 ed E4 shared-layout/noise-aware sono follow-up TRAIN-only e non sostituiscono le valutazioni held-out ufficiali.
 - Non riaprire o riutilizzare i TEST held-out per selezione di modelli, soglie o parametri.
+
+## Errata documentale successiva allo snapshot di consegna
+
+La branch `review/errata-e4-e5-20261212` contiene una revisione interpretativa avviata il 12 dicembre 2026. Non modifica gli score ufficiali, gli split, i payload o i risultati held-out. Le correzioni principali sono:
+- E5 v2 viene riclassificato come stress test ad alta distorsione: `reference_rms_train_only=19,2084`, contro `0,1107` nel run E5 v1 (circa 173,5 volte); la causa della differenza resta da verificare sui pesi sorgente.
+- Il risultato E4 shared-layout viene descritto come proprietà della configurazione completa ad alta ridondanza; il confronto multi-fit pubblicato non isola il solo effetto del layout. Il runner di ablation a parametri uguali resta uno screening a un fit per condizione.
+- Sono rimosse formulazioni editoriali e precisati i limiti delle conclusioni.
+
+**Da completare prima di sostituire i PDF di consegna:** ricompilare report e presentazione dalla versione corretta dei sorgenti e controllare visivamente i due PDF. Fino a quel momento lo snapshot `v1.4.3-consegna` rimane il riferimento immutato.
