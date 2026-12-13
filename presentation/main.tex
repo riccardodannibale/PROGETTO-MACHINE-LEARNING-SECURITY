@@ -219,24 +219,23 @@ C (QIM noise-aware) & 0,500 & vicino al caso\\
 \end{frame}
 
 % 10
-\begin{frame}{E4 -- Follow-up QIM: struttura del layout}
+\begin{frame}{E4 -- Follow-up QIM: confronto non isolato}
 \small
 \begin{tabular}{lccc}
 \toprule
 Variante & Fit & AUROC centroid & AUROC 1-NN\\
 \midrule
-Layout per-checkpoint, $\gamma=5$ & 1 & 0,508 & 0,512\\
-Layout condiviso, $\gamma=0,52$, 179 rip. & 5 & 0,648 & 0,625\\
+Per-checkpoint, $\gamma=5$, 8 rip. & 1 & 0,508 & 0,512\\
+Shared-layout, $\gamma=0,52$, 179 rip. & 5 & 0,648 & 0,625\\
 \bottomrule
 \end{tabular}
-\vspace{3mm}
-\begin{block}{Controllo positivo diagnostico}
-QIM shared-layout: L2 relativo medio 25,86\%; recupero esatto 100\%. QIM--X-LSB: $\Delta$AUROC centroid $-0,111$ [IC: $-0,196$; $-0,039$].
+\vspace{2mm}
+\begin{block}{Interpretazione prudente}
+La variante shared-layout è moderatamente rilevabile, ma il confronto pubblicato cambia insieme layout, gamma, ripetizioni e numero di fit: non isola l'effetto del layout.
 \end{block}
 \begin{itemize}
-  \item La pipeline è in grado di rilevare moderatamente questa variante più ridondante e strutturalmente correlata.
-  \item Non è un controllo positivo per il QIM v1 originale.
-  \item Il risultato non dimostra che ogni QIM sia rilevabile.
+  \item Un runner dedicato confronta i layout a gamma=0,52 e 179 ripetizioni, ma ha un solo fit per condizione e nessun riepilogo aggregato pubblicato.
+  \item Nessun risultato è un controllo positivo del QIM v1 originale (gamma=0,05; 8 ripetizioni).
 \end{itemize}
 \end{frame}
 
