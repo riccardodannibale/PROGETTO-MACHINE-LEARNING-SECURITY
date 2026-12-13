@@ -54,9 +54,12 @@ def get_upstream_segments(payload_path: Path, *, n_models: int, x: int) -> tuple
     bytes_per_row = math.ceil(x * N_WEIGHTS / 8)
     total_bytes = n_models * bytes_per_row
     cfg = EmbedPayloadConfig.ret_filebytes_x_lsb_attack_fill_config(x, str(payload_path))
-    flattened = MalBytes(embed_payload_config=cfg, appended_bytes=None).get_bytes(n_bytes=total_bytes)
-    if len(flattened) != total_bytes:
-        raise AssertionError(f"Upstream MalBytes returned {len(flattened)} bytes, expected {total_bytes}")
+    # Upstream MalBytes tiles a short file but does not truncate a long one;
+    # _x_lsb_attack_numpy_bin subsequently slices the leading batch prefix.
+    raw_payload = MalBytes(embed_payload_config=cfg, appended_bytes=None).get_bytes(n_bytes=total_bytes)
+    if len(raw_payload) < total_bytes:
+        raise AssertionError(f"Upstream MalBytes returned only {len(raw_payload)} bytes, expected at least {total_bytes}")
+    flattened = raw_payload[:total_bytes]
     matrix = np.frombuffer(flattened, dtype=np.uint8).reshape(n_models, bytes_per_row)
     return [matrix[i].tobytes() for i in range(n_models)], bytes_per_row
 
