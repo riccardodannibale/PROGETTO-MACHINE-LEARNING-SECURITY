@@ -1,6 +1,6 @@
 # Checklist di consegna
 
-Repository canonica: `main`. La revisione post-consegna è isolata nel branch `revision/e4-e5-claims-and-docs`, creato dal tag `v1.4.3-consegna`; `main` e il tag non vengono modificati da questa revisione.
+Repository canonica: `main`. Le correzioni documentali post-consegna sono state integrate in `main` tramite PR #35 e commit merge `a896295`; il tag `v1.4.3-consegna` resta invariato e punta alla consegna originale `f39aa44`.
 
 ## Contenuto della consegna
 
@@ -9,7 +9,7 @@ Repository canonica: `main`. La revisione post-consegna è isolata nel branch `r
 - [x] Manifest, split e protocolli congelati.
 - [x] Risultati aggregati pubblici E1–E5, con limiti di provenienza dichiarati.
 - [x] Relazione scientifica Markdown aggiornata al 12 dicembre 2026, includendo il follow-up E1 `paper_distinct`.
-- [ ] Rigenerare e verificare `Beyond_the_X-Ray_final_report.pdf` dopo le correzioni E4/E5 di questa revisione.
+- [ ] Rigenerare e verificare `Beyond_the_X-Ray_final_report.pdf` dopo le correzioni E4/E5 integrate in `main`.
 - [x] Riepiloghi aggregati E2 matched-L2 ed E4 TRAIN-only aggiunti sotto `results/`.
 - [x] README essenziale e guida operativa `REPRODUCIBILITY.md` aggiornati.
 - [x] Licenza e metadati di citazione.
@@ -79,7 +79,7 @@ Nota: un tag Git non equivale a una GitHub Release. Il tag `v1.3-consegna` è pr
 ## Branch remoti
 
 - [x] PR #32 chiusa; le modifiche documentali sono state portate direttamente su `main`.
-- [x] Branch remoto di revisione `revision/e4-e5-claims-and-docs` creato dal tag `v1.4.3-consegna`; `main` e il tag restano invariati.
+- [x] PR #35 integrata in `main` con le correzioni documentali E4/E5; il tag `v1.4.3-consegna` resta invariato.
 
 ## Controllo finale dal clone locale
 
@@ -109,7 +109,7 @@ Restano fuori da Git i checkpoint e i pesi originali, i dataset derivati, i bund
 
 ## Revisione post-consegna E4/E5 — 13 dicembre 2026
 
-- [x] Creato il branch isolato `revision/e4-e5-claims-and-docs` a partire da `v1.4.3-consegna`; nessuna modifica a `main` o al tag.
+- [x] Le correzioni documentali E4/E5 sono state integrate in `main` tramite PR #35; il tag `v1.4.3-consegna` non è stato spostato.
 - [x] Report e README: ridimensionata l'interpretazione di E5 v2. Il riferimento RMS pooled TRAIN è 19,2084 contro 0,1107 nel run E5 v1; non si presenta più E5 v2 come conferma diretta o replica a scala comparabile. La causa della differenza non è attribuita senza l'audit dei quantili RMS per checkpoint.
 - [x] Report e presentazione: chiarito che il confronto pubblicato E4 per-checkpoint/shared-layout confonde layout, gamma, ripetizioni e numero di fit. Documentato il runner di ablation a parametri uguali come screening a un solo fit, non come evidenza confermativa.
 - [x] Report: rimossa la formulazione editoriale in seconda persona relativa ai risultati E1 e il riferimento all'“utente” nella sezione E4.
