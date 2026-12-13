@@ -12,6 +12,12 @@ This experiment isolates three factors that were confounded in the original comp
 
 It uses synthetic inert payloads only. It does not contain malware or executable code.
 
+## Important scope correction: synthetic batch stream versus original payload
+
+The existing `batch_A` / `batch_B` detector experiment uses a deliberately constructed 69-block (24,702-byte) synthetic stream. It reproduces the upstream mechanics of tiling/truncating one file and assigning consecutive byte segments to batch rows, but it does **not** reproduce the unknown length or contents of the malware payload used for the paper's reported result. The exact payload length matters: Model X-Ray repeats the whole file only when it is shorter than the total bytes requested by a batch; otherwise it truncates to the requested prefix. Row boundaries then fall at successive multiples of `X * 358` bytes. A different file length can therefore change which sequence each support/evaluation checkpoint receives.
+
+Before interpreting `batch_A` as evidence about the paper's original data-generation path, run [`scripts/e1/audit_e1_upstream_payload_semantics.py`](../scripts/e1/audit_e1_upstream_payload_semantics.py). It invokes the pinned upstream `MalBytes.get_bytes()` implementation and reports segment hashes for batch sizes 3, 200 and 300 across synthetic payload lengths (or a locally supplied original payload file). It does not load model weights or train a detector. This audit establishes the exact segmentation effect; it does not by itself resolve the detector-performance discrepancy.
+
 ## Why this protocol is needed
 
 The upstream x_lsb_attack does not simply copy one payload from offset zero into every row of a batch. It requests enough bytes for the entire batch, tiles the configured payload to that length, reshapes the stream into one consecutive segment per row, then writes each segment into the corresponding checkpoint. For a batch of three checkpoints, rows therefore receive consecutive portions of one repeated stream.
@@ -54,7 +60,7 @@ For every X anchor and repeat, the same support identities, fit seed, calibratio
 
 Default training policies:
 
-- batch_A: upstream-like shared block stream;
+- batch_A: controlled 69-block synthetic shared stream; upstream batch segmentation mechanics are reproduced, but the original malware-file length/content are not;
 - aligned_A: same payload sequence aligned at offset zero in every checkpoint;
 - independent_permuted: unique per-checkpoint permutation with exactly matched byte histogram;
 - independent_random: the historical E1 per-checkpoint PRNG policy.
