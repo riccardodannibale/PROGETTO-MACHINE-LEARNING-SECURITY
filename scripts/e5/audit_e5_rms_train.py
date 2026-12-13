@@ -10,12 +10,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from scripts.e5.run_e5_hyprand_v2 import load_inputs
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.e5.run_e5_hyprand_v2 import load_inputs  # noqa: E402
 
 
 def summarize(values: np.ndarray) -> dict[str, float]:
