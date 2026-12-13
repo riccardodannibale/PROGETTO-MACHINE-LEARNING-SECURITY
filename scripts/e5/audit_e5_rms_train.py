@@ -65,10 +65,24 @@ def main() -> None:
     if len(rows) != 895 or len(np.unique(rows)) != len(rows):
         raise ValueError("Unexpected E5 TRAIN identity set")
 
+    signature = protocol["source"].get("parameter_signature", [])
+    layer_slices: list[tuple[str, int, int]] = []
+    cursor = 0
+    for item in signature:
+        name = str(item["name"])
+        size = int(np.prod(item["shape"], dtype=np.int64))
+        if size < 1:
+            raise ValueError(f"Invalid parameter group size for {name}")
+        layer_slices.append((name, cursor, cursor + size))
+        cursor += size
+    if cursor != 2864 or len({name for name, _, _ in layer_slices}) != len(layer_slices):
+        raise ValueError(f"Parameter signature does not partition 2,864 weights: {cursor}")
+
     # Read one TRAIN checkpoint at a time; validation/test rows are never indexed.
     records: list[dict] = []
     pooled_sum_sq = 0.0
     pooled_count = 0
+    layer_sum_sq = {name: 0.0 for name, _, _ in layer_slices}
     for metadata in train.itertuples(index=False):
         row = int(metadata.row_index)
         vector = np.asarray(weights[row], dtype=np.float64)
@@ -78,7 +92,7 @@ def main() -> None:
         rms = float(np.sqrt(np.mean(squares, dtype=np.float64)))
         pooled_sum_sq += float(np.sum(squares, dtype=np.float64))
         pooled_count += int(vector.size)
-        records.append({
+        record = {
             "row_index": row,
             "model_id": str(metadata.model_id),
             "source_id": str(metadata.source_id),
@@ -91,12 +105,30 @@ def main() -> None:
             "checkpoint_min": float(np.min(vector)),
             "checkpoint_max": float(np.max(vector)),
             "sum_sq": float(np.sum(squares, dtype=np.float64)),
-        })
+        }
+        for name, start, stop in layer_slices:
+            layer_weights = vector[start:stop]
+            layer_sq = np.square(layer_weights)
+            layer_sum_sq[name] += float(np.sum(layer_sq, dtype=np.float64))
+            record[f"layer_rms::{name}"] = float(np.sqrt(np.mean(layer_sq, dtype=np.float64)))
+        records.append(record)
 
     per_model = pd.DataFrame.from_records(records).sort_values("row_index")
     pooled_rms = float(np.sqrt(pooled_sum_sq / pooled_count))
     per_row_rms = per_model["checkpoint_rms"].to_numpy(dtype=np.float64)
     median_row_rms = float(np.median(per_row_rms))
+    layer_summary = pd.DataFrame.from_records([
+        {
+            "parameter_group": name,
+            "n_parameters": int(stop - start),
+            "pooled_rms": float(np.sqrt(layer_sum_sq[name] / (len(per_model) * (stop - start)))),
+            "median_checkpoint_rms": float(per_model[f"layer_rms::{name}"].median()),
+            "p95_checkpoint_rms": float(per_model[f"layer_rms::{name}"].quantile(0.95)),
+            "max_checkpoint_rms": float(per_model[f"layer_rms::{name}"].max()),
+            "share_of_total_squared_energy": float(layer_sum_sq[name] / pooled_sum_sq),
+        }
+        for name, start, stop in layer_slices
+    ])
     reference_v1 = float(args.e5_v1_reference_rms)
     if reference_v1 <= 0 or not np.isfinite(reference_v1):
         raise ValueError("E5 v1 reference RMS must be positive and finite")
@@ -131,6 +163,7 @@ def main() -> None:
         "per_checkpoint_rms_distribution": summarize(per_row_rms),
         "per_checkpoint_mean_abs_distribution": summarize(per_model["checkpoint_mean_abs"].to_numpy()),
         "per_checkpoint_max_abs_distribution": summarize(per_model["checkpoint_max_abs"].to_numpy()),
+        "parameter_group_rms": layer_summary.to_dict("records"),
         "pooled_rms_over_e5_v1_reference_ratio": pooled_rms / reference_v1,
         "median_checkpoint_rms_over_e5_v1_reference_ratio": median_row_rms / reference_v1,
         "e5_v1_reference_rms": reference_v1,
@@ -158,6 +191,9 @@ def main() -> None:
     )
     source_summary.to_csv(
         out_dir / "e5_v2_train_rms_by_source.csv", index=False, lineterminator="\n"
+    )
+    layer_summary.to_csv(
+        out_dir / "e5_v2_train_rms_by_parameter_group.csv", index=False, lineterminator="\n"
     )
     (out_dir / "e5_v2_train_rms_summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
