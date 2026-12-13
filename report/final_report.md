@@ -4,7 +4,7 @@
 
 **Progetto di Machine Learning Security**  
 **Autori:** Riccardo D'Annibale e Fabrizio Giuseppe Mazzilli  
-**Data di aggiornamento:** 12 dicembre 2026
+**Data di aggiornamento:** 13 dicembre 2026
 
 # Come leggere questa relazione
 
