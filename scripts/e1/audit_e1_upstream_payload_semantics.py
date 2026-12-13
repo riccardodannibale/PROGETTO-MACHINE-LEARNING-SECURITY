@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import math
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -151,6 +152,15 @@ def main() -> None:
     if not args.batch_sizes or len(set(args.batch_sizes)) != len(args.batch_sizes):
         parser.error("Provide unique batch sizes")
 
+    actual_upstream = subprocess.check_output(
+        ["git", "-C", str(UPSTREAM), "rev-parse", "HEAD"], text=True
+    ).strip()
+    if actual_upstream != EXPECTED_UPSTREAM:
+        raise RuntimeError(
+            f"Unexpected Model X-Ray submodule revision: {actual_upstream}; "
+            f"expected {EXPECTED_UPSTREAM}"
+        )
+
     out_dir = args.out_dir.expanduser().resolve()
     if out_dir.exists() and any(out_dir.iterdir()):
         raise RuntimeError(f"Output directory is not empty: {out_dir}")
@@ -193,7 +203,7 @@ def main() -> None:
     config = {
         "experiment_id": "e1_upstream_payload_length_audit_v1",
         "purpose": "deterministically quantify exact upstream batch payload segmentation",
-        "upstream_commit_expected": EXPECTED_UPSTREAM,
+        "upstream_commit": actual_upstream,
         "weights_or_detector_accessed": False,
         "training_performed": False,
         "validation_test_accessed": False,
