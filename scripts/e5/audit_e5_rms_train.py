@@ -9,6 +9,7 @@ measurements unless they are needed for a reported aggregate.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -48,12 +49,15 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    weights, table, protocol, support_path, weights_path, protocol_path = load_inputs(
+    out_dir = args.out_dir.expanduser().resolve()
+    if out_dir.exists() and any(out_dir.iterdir()):
+        raise RuntimeError(f"Output directory is not empty: {out_dir}")
+
+    weights, table, protocol, _support_path, weights_path, protocol_path = load_inputs(
         args.data_dir.expanduser().resolve(strict=True),
         args.manifest.expanduser().resolve(strict=True),
         args.protocol_dir.expanduser().resolve(strict=True),
     )
-    out_dir = args.out_dir.expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
     train = table.loc[table["split"].astype(str) == "train"].copy()
@@ -138,7 +142,7 @@ def main() -> None:
         ].head(10).to_dict("records"),
         "weights_sha256": protocol["source"]["weights_sha256"],
         "source_splits_sha256": protocol["source"]["source_splits_sha256"],
-        "protocol_sha256": __import__("hashlib").sha256(protocol_path.read_bytes()).hexdigest(),
+        "protocol_sha256": hashlib.sha256(protocol_path.read_bytes()).hexdigest(),
         "support_selection_sha256": protocol["support_selection"]["csv_sha256"],
         "pooled_rms_definition": "sqrt(sum of squared TRAIN weights / (895 * 2864))",
         "per_checkpoint_rms_definition": "sqrt(mean of squared float64 weights within one checkpoint)",
